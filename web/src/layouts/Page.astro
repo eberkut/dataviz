@@ -1,0 +1,73 @@
+---
+import "@fontsource-variable/dm-sans/wght.css";
+import "@fontsource-variable/fraunces/wght.css";
+import "../styles/site.css";
+import { href, repository, projects, routes } from "../lib/registry";
+import build from "../../.prepared/build.json";
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  lang?: string;
+}
+const { title, description, path, lang = "fr" } = Astro.props;
+if (path !== "404.html" && !routes.includes(path))
+  throw Error("Unregistered page: " + path);
+const current = projects.find((project) => project.slug === path);
+const featured = current ?? projects[0];
+const canonical = new URL(href(path), Astro.site);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · dataviz</title>
+    <meta name="build-revision" content={build.revision} />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={href("icon.svg")} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content={new URL(href(featured.image), Astro.site)}
+    />
+    <meta property="og:image:alt" content={featured.alt} />
+    {path === "404.html" && <meta name="robots" content="noindex" />}
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Aller au contenu
+    </a>
+    {build.profile === "fixtures" && (
+      <div class="watermark">Démonstration · {featured.fixtureNotice}</div>
+    )}
+    <header class="wrap">
+      <a class="brand" href={href()}>
+        <img src={href("icon.svg")} width="30" height="30" alt="" />
+        dataviz
+      </a>
+      <nav aria-label="Navigation principale">
+        <a href={href("about/")}>À propos</a>
+        <a href={repository}>GitHub ↗</a>
+      </nav>
+    </header>
+    <main id="main" class="wrap">
+      <slot />
+    </main>
+    <footer class="wrap">
+      <a href={href()}>← Collection</a>
+      {(current ? [current] : projects).map((project) => (
+        <a href={href(project.slug) + "#sources"}>
+          Sources et méthode
+          {!current && projects.length > 1 && " · " + project.title}
+        </a>
+      ))}
+      <a href={repository}>GitHub ↗</a>
+    </footer>
+  </body>
+</html>

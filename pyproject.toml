@@ -1,0 +1,106 @@
+[build-system]
+requires = ["uv_build==0.14.0"]
+build-backend = "uv_build"
+
+[project]
+name = "dataviz"
+version = "0.1.0"
+description = "Prepare public datasets and verify the dataviz static site"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "beautifulsoup4>=4.15,<5",
+  "httpx2>=2.18,<3",
+  "pydantic>=2.14,<3",
+  "typer>=0.29,<0.30",
+]
+
+[project.urls]
+Source = "https://github.com/eberkut/dataviz"
+Issues = "https://github.com/eberkut/dataviz/issues"
+
+[dependency-groups]
+audit = ["pip-audit==2.10.1"]
+dev = [
+  "hypothesis>=6.177,<7",
+  "pre-commit==4.7.0",
+  "pytest>=9.2,<10",
+  "pytest-benchmark>=5.3,<6",
+  "pytest-cov>=7.1,<8",
+  "PyYAML>=6,<7",
+  "ruff==0.17.8",
+  "rumdl==0.4.3",
+  "ty==1.5.0",
+]
+
+[tool.uv]
+required-version = "==0.14.0"
+default-groups = ["dev", "audit"]
+
+[tool.ty.environment]
+python-version = "3.14"
+root = ["src"]
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.ty.analysis]
+return-type-inference = "always"
+
+[tool.ty.rules]
+division-by-zero = "error"
+unsound-return = "error"
+
+[tool.pytest]
+testpaths = ["tests/unit", "tests/integration"]
+addopts = ["--import-mode=importlib", "--strict-config", "--strict-markers"]
+filterwarnings = ["error"]
+strict_xfail = true
+
+[tool.coverage.run]
+patch = ["subprocess"]
+branch = true
+source = ["dataviz"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true
+
+[tool.rumdl]
+line-length = 100
+
+[tool.rumdl.MD013]
+line-length = 100
+reflow = true
+code-blocks = false
+tables = false
+
+[tool.ruff]
+include = ["src/**/*.py", "tests/**/*.py", "pyproject.toml"]
+src = ["src", "tests"]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "COM812", "ISC001", # Let the formatter own commas and implicit concatenation.
+  "CPY001", # Rights are documented once per project and asset family.
+  "D100", "D101", "D102", "D103", "D104", # Document contracts and non-obvious behavior.
+  "D203", "D213", # Prefer D211 and D212 for mutually exclusive docstring styles.
+  "EM101", "EM102", "TRY003", # Keep short validation errors inline at the failing check.
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+  "ANN001", "ANN201", "ANN202", # Pytest injects fixtures and collects test functions.
+  "INP001", # The tests directory is outside the installable package.
+  "PLR2004", # Expected observations and boundary cases use literal values.
+  "S101", "SLF001", # Pytest assertions and direct tests of internal helpers.
+]
+
+[tool.ruff.format]
+docstring-code-format = true

@@ -1,0 +1,16 @@
+---
+import Page from "../layouts/Page.astro";
+import { href } from "../lib/registry";
+---
+
+<Page
+  title="Page introuvable"
+  description="Cette page est introuvable."
+  path="404.html"
+>
+  <article class="prose">
+    <p class="eyebrow">Erreur 404</p>
+    <h1>Page introuvable</h1>
+    <a href={href()}>Revenir à la collection</a>
+  </article>
+</Page>

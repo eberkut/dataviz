@@ -1,0 +1,70 @@
+name: Verify the live site
+"on":
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 8 * * *'
+
+permissions: {}
+concurrency:
+  group: verify-live
+  cancel-in-progress: false
+jobs:
+  smoke:
+    name: Probe deployed edition
+    if: github.repository == 'eberkut/dataviz' && github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Wait for the expected revision and price edition
+        id: edition
+        shell: bash
+        run: |
+          edition=$(jq -er '.active.prices.edition' data/snapshots.json)
+          digest=$(sha256sum data/prices/prices.json | cut -d' ' -f1)
+          echo "Expected production revision $GITHUB_SHA, prices $edition, SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"
+          for attempt in {1..8}; do
+            if ! curl -fsS --max-time 10 --max-filesize 16384 \
+              "https://eberkut.github.io/dataviz/build.json?check=$GITHUB_RUN_ID-$attempt" > "$RUNNER_TEMP/build.json"; then
+              status="transfer failed"
+            elif ! observed=$(jq -ser '
+              select(length == 1) | .[0] |
+              [.profile, .revision, .datasets.prices.edition, .datasets.prices.sha256] |
+              select((.[0] == "production" or .[0] == "fixtures") and
+                     (.[1] | test("^[a-f0-9]{40}\\z")) and
+                     (.[2] | test("^([0-9]{4}-W[0-9]{2}|fixtures)\\z")) and
+                     (.[3] | test("^[a-f0-9]{64}\\z"))) | join(" ")
+            ' "$RUNNER_TEMP/build.json" 2>/dev/null); then
+              status="invalid build index"
+            elif [[ "$observed" == "production $GITHUB_SHA $edition $digest" ]]; then
+              echo "Attempt $attempt matched $observed" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            else
+              status="deployment mismatch ($observed)"
+            fi
+            echo "Attempt $attempt failed with $status" >> "$GITHUB_STEP_SUMMARY"
+            if (( attempt < 8 )); then sleep 15; fi
+          done
+          echo "::error::Live verification failed after $attempt attempts. Last result was $status"
+          exit 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          package-manager-cache: false
+      - run: npm --prefix web ci
+      - run: web/node_modules/.bin/playwright install --with-deps chromium
+      - run: npm --prefix web run test:live
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-diagnostics
+          path: |
+            web/test-results/**/*.png
+            web/test-results/**/trace.zip
+          retention-days: 3
+          if-no-files-found: ignore

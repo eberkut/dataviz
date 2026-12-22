@@ -1,0 +1,95 @@
+# À prix mûr · Comparing prices by origin
+
+For each product, the chart shows how often the French price fell within the buyer's chosen premium
+over the imported price. Each week with comparable national supermarket prices has the same weight,
+regardless of sales volume or the number of stores surveyed.
+
+## Source
+
+FranceAgriMer publishes weekly national prices through the Réseau des nouvelles des marchés (RNM).
+See the [survey description](https://rnm.franceagrimer.fr/rnm/enquetes.shtml) and
+[market links, attribution and reuse terms](../../data/prices/README.md).
+
+The [snapshot](../../data/prices/prices.json) records the retrieval date, Thursday of each ISO week,
+market, French label and both national prices. Each source record identifies a weekly export by URL,
+market, cutoff Monday and SHA-256 of the response body. The
+[manifest](../../data/prices/manifest.json) records the method version and pair counts. A later
+download can include revisions.
+
+## Product selection
+
+The catalogue covers 23 series. Each has at least five weeks with both prices in at least two
+calendar months, pooling the survey years. For example, a product with five matched weeks in June
+and six in July meets this criterion. Each origin also has at least one quote in every rolling
+52-week window of the December 2026 capture. These checks guide product selection. They do not
+guarantee that both origins appear in the same week each year.
+
+Organic courgettes have their own series. Only the two conventional courgette formats share the
+matched-week control. For apricots the loose label specifies a size range and the tray label does
+not, so the two series remain separate.
+
+## Method 1
+
+1. Read the weekly form on each market page. Round its date back to Monday and request the 52
+   completed weeks ending the preceding Sunday. Repeat from the first returned week's Monday until
+   the series reaches January 2021. Check market, tax basis, week order and window boundaries.
+   Require all selected labels in each full window. In the oldest window, which can extend before
+   2021, treat omitted products as missing.
+2. Decode CP1252 SYLK cells by row and column. Normalize whitespace and Unicode composition. For
+   each of the [selected labels](../../src/dataviz/pipelines/prices/source.py), replace only the
+   origin token `France` with `hors Fr.` to identify its counterpart. Packaging, variety, grade and
+   organic status must match wherever the label specifies them. For example, the organic courgette
+   label gives no packaging information. Exclude specific foreign countries and unmatched products.
+3. Keep each price in integer euro cents per kilogram including VAT. A 500 g pack quoted per
+   kilogram needs no further conversion. An absent quote remains null. Group weeks by the month and
+   year of their Thursday.
+4. Subtract the outside-France price from the French price. A nonpositive difference qualifies even
+   at zero premium. A positive difference qualifies up to and including the selected premium. With
+   either price missing, omit the week from both counts.
+5. For matched courgettes, require both prices for both packs in the same week. In independent mode,
+   apply the two-price requirement separately to each pack. An empty denominator gives no estimate.
+
+## Compare months and products
+
+The twelve monthly bars show the share of qualifying weeks across all survey years. Each month
+uses the selected product, format, premium and matching rule. A dash means there were no comparable
+weeks. A zero numerator means there were comparable weeks but none met the price limit.
+
+The product table includes only series with comparable weeks in the selected month. When the
+latest survey year for that month has no pair, the table gives the last year with a comparison.
+Each product uses its own weeks. For example,
+the June table can show 25 weeks for nets even when the calendar shows only 17 weeks shared with
+loose courgettes. Selecting a row opens the calendar on that product's own weeks.
+
+By default, the table lists the lowest average price difference first. It averages the weekly
+differences before rounding to the nearest cent per kilogram, with half-cent ties away from zero.
+Sorting uses the unrounded values. You can also sort by qualifying share, highest first, or by
+name. Ties follow French alphabetical order. Products with fewer than five comparable weeks always
+appear last, in alphabetical order.
+
+The June headline highlights a contrast only when at least five shared weeks are available and the
+two qualifying shares differ by at least 50 percentage points at zero premium. These editorial
+thresholds keep the wording neutral for small samples or smaller gaps. They do not measure
+statistical significance.
+
+## Reproduce the June example
+
+With the [Python dependencies installed](../../CONTRIBUTING.md), run
+`uv run pytest -q tests/unit/test_prices.py::test_frozen_june`. This offline test reads the
+[June fixture](../../tests/fixtures/prices.json), derived from RNM on 22 December 2026. It retains
+June observations from 2021 through 2026. Other months are deliberately blank in this example.
+
+On 15 June 2023 the loose prices were €2.29/kg for France and €2.27/kg for other origins. The 1 kg
+net prices were €2.36/kg and €2.03/kg respectively. At a €0.25/kg premium, the loose difference of 2
+cents qualifies and the net difference of 33 cents exceeds the limit.
+
+| June comparison | Loose | 1 kg net |
+| --- | ---: | ---: |
+| Shared weeks at €0/kg | 16/17 | 3/17 |
+| Shared weeks at €0.25/kg | 17/17 | 13/17 |
+| Independent weeks at €0/kg | 17/18 | 8/25 |
+
+Missing observations can change which weeks enter the comparison. The shared sample is small, and
+adjacent weeks may have similar prices. These fractions describe the observed weeks. They cannot
+establish a causal effect of packaging, predict a nearby shop's price or stock, or identify harvest
+dates or distance travelled.

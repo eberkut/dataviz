@@ -1,0 +1,40 @@
+---
+import Page from "../layouts/Page.astro";
+import { projectById, href, repository } from "../lib/registry";
+const prices = projectById("prices");
+---
+
+<Page
+  title="À propos"
+  path="about/"
+  description="Origine des données, méthodes et crédits de la collection."
+>
+  <article class="prose">
+    <h1>À propos</h1>
+    <p>
+      Une question du quotidien, une série de données publiques et la
+      possibilité de refaire le calcul en changeant les hypothèses.
+    </p>
+    <h2>Des observations datées</h2>
+    <p>
+      Les graphiques utilisent des éditions figées. Chaque étude précise sa
+      période, ses exclusions et la provenance des chiffres. Dans{" "}
+      <a href={href(prices.slug) + "#sources"}>{prices.title}</a>, une moyenne
+      nationale ne garantit jamais le prix de votre magasin.
+    </p>
+    <h2>Crédits</h2>
+    <p>
+      Prix de détail publiés par FranceAgriMer (Réseau des nouvelles des
+      marchés). Calculs et illustrations réalisés pour cette collection. Polices
+      Fraunces et DM Sans sous{" "}
+      <a href={href("fonts.txt")}>licence SIL Open Font License</a>. Code
+      original sous licence Apache-2.0. Textes et illustrations originaux sous
+      licence CC BY 4.0.
+    </p>
+    <p>
+      Les interactions se font sur votre appareil, sans outil de suivi
+      d’audience. Le <a href={repository}>code source</a> documente les
+      transformations.
+    </p>
+  </article>
+</Page>

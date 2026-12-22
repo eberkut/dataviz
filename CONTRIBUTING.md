@@ -1,0 +1,167 @@
+# Contributing to dataviz
+
+Follow the [June example](README.md#try-the-june-comparison) to install dependencies and preview the
+comparison. Use the Node version in [web/.node-version](web/.node-version) and Python version in
+[.python-version](.python-version). Use the exact uv version in [pyproject.toml](pyproject.toml). CI
+uses Linux and npm. Run commands from the repository root. Stop the development server before
+building.
+
+For browsers, install Playwright's matching binaries once. On Linux, provide the
+[required system libraries](https://playwright.dev/docs/browsers#install-system-dependencies) first.
+
+```bash
+web/node_modules/.bin/playwright install chromium firefox webkit
+```
+
+For the hooks, put
+[Betterleaks 2.0.3](https://github.com/betterleaks/betterleaks/releases/tag/v2.0.3) on your PATH.
+Workflow tests use Bash, jq, cut and sha256sum. For workflow and Dependabot checks, install
+[Arbitre 3.1.0](https://github.com/jdx/arbitre/releases/tag/v3.1.0).
+
+For a new publication, follow [Adding a publication](docs/architecture.md#adding-a-publication).
+Keep source rules and calculations in the project directory. Put a reusable behavior in a shared
+module when you can test it independently of the dataset.
+
+## Checks
+
+Run the unit tests while editing a calculation. Both commands work offline after installation,
+before you prepare a dataset.
+
+```bash
+uv run pytest -q tests/unit
+npm --prefix web run test
+```
+
+| Layer | What it checks |
+| --- | --- |
+| [Python unit tests](tests/unit/) | Parse synthetic exports, compare frozen observations and check how corrections affect the counts. |
+| [Vitest](web/vitest.config.ts) | Check history updates, the registry, schema, calendar geometry and price calculations against the June example and boundary cases. |
+| [Integration tests](tests/integration/) | Run the CLI, simulate RNM responses, verify independent editions, interrupt file replacements, check the docs and workflow scripts, and build Astro in temporary directories. |
+| [Playwright](web/tests/) | Use the built site in Chromium, Firefox and WebKit. Compare the displayed counts with the data, follow shared links and inspect SVG contents and PNG pixels. |
+
+Run all layers for changes to shared code, lockfiles, data formats, workflows or publication. Only
+the dependency audits and a fresh RNM download require external services once the tools and browsers
+are installed.
+
+### Python and documentation
+
+For prose changes, run the two rumdl commands and the documentation tests. The full pytest run
+includes unit and integration tests. It requires the web dependencies and checks statement and
+branch coverage across the Python package, including CLI subprocesses. Both must reach 100%.
+
+Ruff starts with all stable rules. Keep exceptions narrow and explain them in
+[pyproject.toml](pyproject.toml). Review newly enabled rules when upgrading Ruff.
+
+```bash
+uv lock --check
+uv run ruff check src tests
+uv run ruff format --check src tests
+uv run ty check --error-on-warning
+uv run rumdl check README.md AGENTS.md CONTRIBUTING.md docs data
+uv run rumdl fmt --check README.md AGENTS.md CONTRIBUTING.md docs data
+uv run pytest -q tests/integration/test_documentation.py
+uv run pytest --cov=dataviz --cov-branch --cov-report=term-missing
+```
+
+Inspect coverage of missing observations, ties and malformed exports. Keep the
+[price method](docs/methodology/prices.md), schema and Python and TypeScript examples consistent.
+For performance work, run the separate offline benchmark with
+`uv run pytest tests/benchmarks --benchmark-enable --benchmark-only`.
+
+### Interface and data
+
+Vitest requires 100% statement, branch, function and line coverage for the modules listed above. The
+Astro build reads the prepared dataset. Playwright checks the browser controls and chart downloads
+separately. It starts a preview server on port 4321.
+
+```bash
+uv run python -m dataviz prepare --profile fixtures
+npm --prefix web run check
+npm --prefix web run lint
+npm --prefix web run format:check
+npm --prefix web run build
+npm --prefix web run test:e2e
+```
+
+Select a week and compare the calendar, weekly table, downloads and shared link. Check that the
+monthly bars follow the matching rule and that the product table uses
+[each product's own weeks](docs/methodology/prices.md#compare-months-and-products). Check keyboard
+focus, touch, reduced motion and text enlargement at phone and desktop sizes. Review visual
+differences in the pinned Chromium environment before accepting new baselines. Keep visitor copy in
+French for À prix mûr and technical documentation in English.
+
+To compare the fixture with the reviewed screenshots on Ubuntu 24.04, run the focused check after
+building the example.
+
+```bash
+SCREENSHOTS=1 npm --prefix web run test:e2e -- --project=chromium -g 'fixture layout'
+```
+
+For the full selected edition, repeat the build and browser checks. The production guard rejects
+example data and unexpected output. Lighthouse collects local reports only.
+
+```bash
+uv run python -m dataviz prepare --profile production --manifest data/snapshots.json
+npm --prefix web run build
+uv run python -m dataviz check-site
+npm --prefix web run test:e2e
+npm --prefix web run lighthouse
+```
+
+For manual inspection, start `npm --prefix web run preview` and open
+[the comparison](http://localhost:4321/dataviz/a-prix-mur/). Check direct navigation, reload,
+browser history and the missing-page response.
+
+### Automation and dependencies
+
+[Dependabot](.github/dependabot.yml) checks uv, npm, GitHub Actions and pre-commit weekly. Version
+updates have a seven-day cooldown. Minor and patch updates are grouped by ecosystem. All hooks are
+local, so review their dependencies in the project manifests and the Betterleaks version in CI.
+When updating uv, change `tool.uv.required-version` and the Linux archive checksum in
+[setup](.github/actions/setup/action.yml) together.
+
+Run `uv run pre-commit run --all-files` on a checkout of tracked files to check secrets, Python and
+Markdown. The [CI workflow](.github/workflows/ci.yml) uses the
+[Betterleaks action](https://github.com/dortort/betterleaks-action) on the clean checkout and
+skips only the duplicate secret scan in pre-commit. Both scans disable credential validation and
+analysis. Run the workflow lint checks locally without GitHub API access.
+
+```bash
+arbitre --no-online --strict-exit
+```
+
+Review triggers, token permissions, artifact contents and failure paths for
+workflow changes. Keep actions pinned to reviewed commits and verify all registry URLs and integrity
+hashes in lockfile changes. The SVG optimizer overrides in [package.json](web/package.json) select
+patched selector libraries. Recheck their necessity when updating Astro.
+
+For audits, export the locked dependencies into a temporary file outside the source tree.
+
+```bash
+requirements=$(mktemp)
+uv export --locked --all-groups --no-emit-project --format requirements-txt -o "$requirements" >/dev/null
+uv run pip-audit --no-deps --disable-pip -r "$requirements"
+npm --prefix web audit --audit-level=high
+```
+
+## Documentation ownership
+
+Update the guide that answers the reader’s question. Keep the fixture walkthrough in the
+[README](README.md) tied to the checked-in example. Explain changes to the calculation and its
+limits in the [method](docs/methodology/prices.md). Record source attribution and reuse terms
+[with the data](data/prices/README.md). Update the [architecture guide](docs/architecture.md)
+when a data contract or shared component changes. Keep approval, recovery and deployment steps in
+the [runbook](docs/runbooks/publication.md).
+
+## Review
+
+For a bug report, include the route, edition, browser, steps to reproduce, expected result and
+actual result. Remove identifying details from examples and screenshots. Report vulnerabilities
+through GitHub's private reporting channel. Pull request creation is limited to collaborators.
+
+Use signed [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with one purpose
+per change. Describe the affected calculation or visitor behavior, data differences, checks and
+limitations. Update the relevant guide and include reviewed screenshots for visible changes.
+Keep raw downloads, traces and local configuration out of changes. Follow the
+[publication runbook](docs/runbooks/publication.md) before selecting data or authorizing a
+deployment.

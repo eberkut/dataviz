@@ -1,0 +1,14 @@
+[
+  {
+    "id": "prices",
+    "slug": "a-prix-mur/",
+    "title": "À prix mûr",
+    "lang": "fr",
+    "language": "Français",
+    "image": "market.svg",
+    "alt": "Deux courgettes vertes et une fleur jaune",
+    "active": true,
+    "fixtureNotice": "relevés de juin uniquement",
+    "question": "Quand acheter français sans payer plus cher ?"
+  }
+]

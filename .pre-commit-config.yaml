@@ -1,0 +1,28 @@
+repos:
+  - repo: local
+    hooks:
+      - id: secrets
+        name: Scan selected files for secrets
+        language: system
+        entry: betterleaks filesystem --redact --validate=false --analyze=false --
+        require_serial: true
+      - id: lint
+        name: Check Python
+        language: system
+        entry: uv run --locked ruff check
+        types: [python]
+      - id: format
+        name: Check Python formatting
+        language: system
+        entry: uv run --locked ruff format --check
+        types: [python]
+      - id: markdown
+        name: Check Markdown
+        language: system
+        entry: uv run --locked rumdl check
+        types: [markdown]
+      - id: markdown-format
+        name: Check Markdown formatting
+        language: system
+        entry: uv run --locked rumdl fmt --check
+        types: [markdown]

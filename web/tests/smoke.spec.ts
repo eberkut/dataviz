@@ -1,0 +1,196 @@
+import { createHash } from "node:crypto";
+import { appendFileSync, readFileSync } from "node:fs";
+import { expect, type Page } from "@playwright/test";
+import { beginVisit, waitForPrices, test, projects, prices } from "./site";
+import type { Data } from "../src/projects/prices/schema";
+
+const live = process.env.LIVE === "1";
+
+async function openRevision(page: Page, path: string, revision: string) {
+  let attempts = 0;
+  let staleFailures = 0;
+  let observed = "unavailable";
+  try {
+    await expect
+      .poll(
+        async () => {
+          attempts++;
+          const visit = beginVisit(page);
+          await page.goto(path, { timeout: 15000 });
+          const marker = await page.evaluate(
+            () =>
+              document.querySelector<HTMLMetaElement>(
+                'meta[name="build-revision"]',
+              )?.content,
+          );
+          observed =
+            marker && /^(?:[a-f0-9]{40}|local)$/.test(marker)
+              ? marker
+              : "invalid or absent";
+          if (observed !== revision)
+            staleFailures += visit.discardStaleFailures();
+          return observed;
+        },
+        {
+          message: "Expected HTML revision for " + path,
+          timeout: live ? 90000 : 10000,
+          intervals: live ? [15000] : [100],
+        },
+      )
+      .toBe(revision);
+  } finally {
+    if (live && process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(
+        process.env.GITHUB_STEP_SUMMARY,
+        `HTML ${path} after ${attempts} attempt(s) — observed ${observed}, expected ${revision}, stale-page errors ${staleFailures}\n`,
+      );
+  }
+}
+
+test("a stale HTML revision triggers another visit to the same URL", async ({
+  page,
+}) => {
+  test.skip(live, "Only the local server supplies synthetic HTML");
+  const url = new URL("./", test.info().project.use.baseURL).href;
+  let visits = 0;
+  const revision = "a".repeat(40);
+  await page.route(url + "retired.js", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.route(url, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<meta name="build-revision" content="${++visits === 1 ? "b".repeat(40) : revision}">${visits === 1 ? '<script src="retired.js"></script>' : ""}`,
+    }),
+  );
+  await openRevision(page, "./", revision);
+  expect(visits).toBe(2);
+});
+
+function expectedRevision() {
+  const revision: string = live
+    ? (process.env.GITHUB_SHA ?? "")
+    : JSON.parse(readFileSync(".prepared/build.json", "utf8")).revision;
+  expect(revision).toMatch(
+    live ? /^[a-f0-9]{40}$/ : /^(?:[a-f0-9]{40}|local)$/,
+  );
+  return revision;
+}
+
+function payload(id: string) {
+  const bytes = readFileSync(
+    live ? `../data/${id}/${id}.json` : `.prepared/${id}.json`,
+  );
+  return { bytes, sha256: createHash("sha256").update(bytes).digest("hex") };
+}
+
+test("the build index and downloads match all active editions", async ({
+  request,
+}) => {
+  if (live) test.setTimeout(240000);
+  const prepared = live
+    ? undefined
+    : JSON.parse(readFileSync(".prepared/build.json", "utf8"));
+  const editions = live
+    ? JSON.parse(readFileSync("../data/snapshots.json", "utf8")).active
+    : prepared.datasets;
+  expect(Object.keys(editions).sort()).toEqual(
+    projects.map(({ id }) => id).sort(),
+  );
+  const datasets: Record<string, { edition: string; sha256: string }> = {};
+  for (const { id } of projects) {
+    const { bytes, sha256 } = payload(id);
+    datasets[id] = { edition: editions[id].edition, sha256 };
+    const path = `${id}-${sha256}.json`;
+    const response = await request.get(path);
+    expect(response.ok(), path).toBe(true);
+    expect((await response.body()).equals(bytes), path).toBe(true);
+  }
+  const index = await request.get(
+    live ? `build.json?check=${Date.now()}` : "build.json",
+  );
+  expect(index.ok(), "build.json").toBe(true);
+  expect(await index.json()).toEqual({
+    revision: expectedRevision(),
+    profile: live ? "production" : prepared.profile,
+    datasets,
+  });
+});
+
+for (const project of projects) {
+  if (project === prices) continue;
+  test("published HTML revision for " + project.id, async ({ page }) => {
+    if (live) test.setTimeout(120000);
+    await openRevision(page, project.slug, expectedRevision());
+  });
+}
+
+test("the published price file, answer and selected format agree", async ({
+  page,
+}) => {
+  if (live) test.setTimeout(240000);
+  const revision = expectedRevision();
+  const { bytes: expected, sha256: digest } = payload(prices.id);
+  const data: Data = JSON.parse(expected.toString());
+  if (live) {
+    for (const market of ["2502", "2503"]) {
+      const series = data.series.filter((s) => s.market === market);
+      const latest = data.weeks.findLastIndex((_, i) =>
+        series.some((s) => s.values[i]!.some((quote) => quote !== null)),
+      );
+      expect(latest, "No quotes for RNM M" + market).toBeGreaterThanOrEqual(0);
+      expect
+        .soft(
+          Date.now() - Date.parse(data.weeks[latest]!),
+          "RNM M" + market + " has no quote in the last 21 days",
+        )
+        .toBeLessThan(21 * 86400000);
+    }
+  }
+  const [loose, net] = ["courgette-vrac", "courgette-filet"].map(
+    (key) => data.series.find((s) => s.key === key)!.values,
+  );
+  const june = data.weeks.flatMap((date, i) =>
+    date.slice(5, 7) === "06" &&
+    !loose![i]!.includes(null) &&
+    !net![i]!.includes(null)
+      ? [i]
+      : [],
+  );
+  expect(june.length).toBeGreaterThan(0);
+  await openRevision(page, "./", revision);
+  await page.evaluate(() => document.fonts.ready);
+  const story = page.locator(
+    `article:has(a[href="${new URL(prices.slug, page.url()).pathname}"])`,
+  );
+  await expect(story).toBeVisible();
+  const counts = [loose!, net!].map(
+    (values) => june.filter((i) => values[i]![0]! <= values[i]![1]!).length,
+  );
+  await expect(story.locator("b")).toHaveText([
+    counts[0] +
+      (counts[0]! > 1 ? " semaines sur " : " semaine sur ") +
+      june.length,
+    counts[1] + " sur " + june.length,
+  ]);
+  const firstYear = data.weeks[june[0]!]!.slice(0, 4);
+  const lastYear = data.weeks[june.at(-1)!]!.slice(0, 4);
+  const years = firstYear === lastYear ? firstYear : firstYear + "–" + lastYear;
+  await expect(story).toContainText("juin " + years);
+  await openRevision(page, prices.slug, revision);
+  await waitForPrices(page);
+  await expect(page.locator("#snapshot")).toHaveAttribute(
+    "data-sha256",
+    digest,
+  );
+  const embedded = await page.locator("#snapshot").textContent();
+  expect(JSON.parse(embedded!)).toEqual(data);
+  for (const [index, count] of counts.entries()) {
+    if (index)
+      await page
+        .locator("label:has([value=filet]), label[for=filet]")
+        .first()
+        .click();
+    await expect(page.locator("#count")).toHaveText(count + "/" + june.length);
+  }
+});

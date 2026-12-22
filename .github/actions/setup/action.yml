@@ -1,0 +1,28 @@
+name: Locked dependencies
+description: Install the Python environment and optionally the static site toolchain
+inputs:
+  web:
+    description: Install Node and web dependencies
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version-file: pyproject.toml
+        checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
+        enable-cache: false
+    - if: inputs.web != 'true'
+      run: uv sync --locked --no-default-groups
+      shell: bash
+    - if: inputs.web == 'true'
+      run: uv sync --locked --all-groups
+      shell: bash
+    - if: inputs.web == 'true'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: web/.node-version
+        package-manager-cache: false
+    - if: inputs.web == 'true'
+      shell: bash
+      run: npm --prefix web ci

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+<defs>
+<pattern id="seeds" width="38" height="36" patternUnits="userSpaceOnUse">
+<path stroke="#e0e878" stroke-width="2.3" stroke-linecap="round" d="M8 3l2 5m19 8v1M3 26l3 6M22 30v2m-5-16v1"/>
+</pattern>
+<g id="fruit">
+<path fill="#8fa23c" d="M-19 25L-12-27 4-42 26-23 21 24z"/>
+<path stroke="#204934" stroke-width="4" fill="none" d="M-7 21l8-51M12 18l5-36"/>
+<path id="body" fill="#11583e" d="M-25 7Q3 14 29 6C90 58 16 145 38 245 70 377-66 379-69 299-77 217-39 170-38 130-37 74-65 41-25 7"/>
+<path fill="#0c382c" d="M22 11Q-2 92-8 197T4 338Q47 323 38 245C13 131 93 47 22 11"/>
+<path fill="#85a941" d="M-21 27Q4 47-27 195T-41 327Q-78 284-44 193T-21 27"/>
+<path stroke="#c1d367" stroke-linecap="round" stroke-width="3" fill="none" d="M-25 45l3 34m2 32q-45 148-36 169M9 34Q7 89-11 149M-14 183q-16 109-4 129M19 94q-16 142 6 191"/>
+<path fill="url(#seeds)" d="M-25 7Q3 14 29 6C90 58 16 145 38 245 70 377-66 379-69 299-77 217-39 170-38 130-37 74-65 41-25 7"/>
+</g></defs>
+<circle fill="#e2e989" cx="318" cy="240" r="209"/>
+<path fill="#aec55a" d="M390 295Q500 106 618 163L547 204 588 221 515 247 534 276 469 273 495 304z"/>
+<path stroke="#365332" stroke-width="4" fill="none" d="M361 325L571 186m-125 85 29-78m12 50 53-11"/>
+<use href="#fruit" transform="translate(304 65) rotate(34) scale(1.12)"/>
+<use href="#fruit" transform="translate(493 96) rotate(39) scale(1.2)"/>
+<g transform="translate(189 130) rotate(17)">
+<path fill="#e88a17" d="M0 0Q-32-66-7-119L31-50 84-60 61-4 102 39Q49 59 20 34L-40 98-47 41-106 36-65-5-92-54Z"/>
+<path fill="#ffbf31" d="M1 3L-9-104 10-28 79-58 40-3 96 37 15 21-40 95-28 15-99 31-37-15-90-53Z"/>
+<path fill="#bd4122" d="M0 0L-8-44 7-11 41-32 19 1 58 25 8 11-22 54-13 9-56 16-21-5-53-31Z"/>
+<circle r="13" fill="#ffe576"/>
+</g>
+<g fill="#c34427"><path d="M486 342q112-48 109 26t-104 39q-37-24-5-65"/><circle cx="87" cy="312" r="26"/></g>
+<path fill="#153e2e" d="M526 354l-22-21 27 9 10-33 5 35 33 4-29 12 4 22-18-20-32 4zM86 305l-19-9 13-1 6-16 5 16 18-3-16 12-6 10z"/>
+</svg>
