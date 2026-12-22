@@ -84,7 +84,8 @@ documentation changes.
 4. To publish an existing approved main revision, manually run **CI** on `main` with `publish`
    selected.
 
-Confirm that **Validate checkout** passed for the intended SHA. The
+Confirm that **Repository**, **Python**, **Frontend**, **Dependencies** and both **Browsers**
+jobs passed for the intended SHA. A failed, cancelled or skipped job blocks publication. The
 [Pages workflow](../../.github/workflows/pages.yml) rebuilds the whole site from that checkout,
 runs the Chromium tests and checks the generated files with `check-site --require-commit`. The
 Betterleaks action scans the entire generated tree with redaction enabled and credential validation

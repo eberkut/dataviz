@@ -114,6 +114,14 @@ browser history and the missing-page response.
 
 ### Automation and dependencies
 
+CI runs repository checks, Python tests, frontend checks and dependency audits in parallel with
+two browser jobs. Each browser job builds its own edition. The fixture job compares screenshots.
+The production job verifies the publication tree and runs Lighthouse. A failure in one profile
+leaves the other running. Look for traces and screenshots in `browser-diagnostics-<profile>`.
+
+Pull requests limited to `docs/` and root Markdown files still build both editions and verify the
+production tree. They skip browser installation, Playwright and Lighthouse.
+
 [Dependabot](.github/dependabot.yml) checks uv, npm, GitHub Actions and pre-commit weekly. Version
 updates have a seven-day cooldown. Minor and patch updates are grouped by ecosystem. All hooks are
 local, so review their dependencies in the project manifests and the Betterleaks version in CI.

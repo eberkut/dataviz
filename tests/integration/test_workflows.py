@@ -24,7 +24,8 @@ def test_publisher_is_the_only_write_boundary():
         for key, job in workflow["jobs"].items():
             grants = job["permissions"]
             if (name, key) == ("ci", "publish"):
-                assert job["needs"] == "checks"
+                assert set(job["needs"]) == workflow["jobs"].keys() - {"publish"}
+                assert "always()" not in job["if"]
                 assert "vars.PAGES_ENABLED == 'true'" in job["if"]
                 assert "github.ref == 'refs/heads/main'" in job["if"]
                 assert job["uses"] == "./.github/workflows/pages.yml"
@@ -41,7 +42,7 @@ def test_publisher_is_the_only_write_boundary():
 def test_pinned_actions_and_upload_allowlist():
     diagnostics = {"web/test-results/**/*.png", "web/test-results/**/trace.zip"}
     allowed = {
-        ("ci", "checks"): diagnostics | {"web/.lighthouseci/lhr-*.html"},
+        ("ci", "browsers"): diagnostics | {"web/.lighthouseci/lhr-*.html"},
         ("verify-live", "smoke"): diagnostics,
         ("refresh-prices", "candidate"): {
             ".local/candidate/prices/prices.json",
@@ -86,11 +87,38 @@ def check_scan(step, path):
 
 
 def test_ci_scans_clean_checkout_before_installing_dependencies():
-    steps = dict(workflows())["ci"]["jobs"]["checks"]["steps"]
+    steps = dict(workflows())["ci"]["jobs"]["repository"]["steps"]
     assert steps[0]["uses"].startswith("actions/checkout@")
     check_scan(steps[1], ".")
     (hooks,) = (s for s in steps if "pre-commit run" in s.get("run", ""))
     assert hooks["env"]["SKIP"] == "secrets"
+
+
+def test_ci_validation_jobs_run_independently():
+    jobs = dict(workflows())["ci"]["jobs"]
+    for key in ("repository", "python", "frontend", "dependencies", "browsers"):
+        job = jobs[key]
+        assert "needs" not in job
+        assert "continue-on-error" not in job
+        assert "if" not in job
+    assert jobs["browsers"]["strategy"] == {
+        "fail-fast": False,
+        "matrix": {"profile": ["fixtures", "production"]},
+    }
+
+
+def test_ci_browser_profiles():
+    steps = dict(workflows())["ci"]["jobs"]["browsers"]["steps"]
+    commands = {step["run"]: step.get("if") for step in steps if "run" in step}
+    assert commands["npm --prefix web run build"] is None
+    assert commands["npm --prefix web run test:e2e"] == "steps.scope.outputs.docs != 'true'"
+    assert commands["npm --prefix web run lighthouse"] == (
+        "matrix.profile == 'production' && steps.scope.outputs.docs != 'true'"
+    )
+    (verify,) = (step for step in steps if "dataviz check-site" in step.get("run", ""))
+    assert verify["if"] == "matrix.profile == 'production'"
+    (upload,) = (step for step in steps if step.get("uses", "").startswith("actions/upload-"))
+    assert "${{ matrix.profile }}" in upload["with"]["name"]
 
 
 def test_triggers_and_publication_queue():
@@ -138,7 +166,7 @@ def test_setup_uses_the_project_uv_pin():
 
 
 def test_workflow_lint_is_strict_and_offline():
-    steps = dict(workflows())["ci"]["jobs"]["checks"]["steps"]
+    steps = dict(workflows())["ci"]["jobs"]["repository"]["steps"]
     (lint,) = (step for step in steps if step.get("uses", "").startswith("jdx/arbitre@"))
     assert lint["with"] == {
         "profile": "default",
