@@ -9,9 +9,10 @@ weeks stay the same. [Method](docs/methodology/prices.md) ·
 
 ## Try the June comparison
 
-You need Git, Python 3.14, [uv 0.14.0](https://docs.astral.sh/uv/) and
-[Node.js 24.24.0](https://nodejs.org/) with npm. Install the locked dependencies from the
-repository root.
+You need Git, [Python](.python-version), [Node.js](web/.node-version) with npm and
+[uv](https://docs.astral.sh/uv/). Use the linked runtime versions and the uv version specified by
+`tool.uv.required-version` in [pyproject.toml](pyproject.toml). Install the locked dependencies
+from the repository root.
 
 ```bash
 uv sync --locked --all-groups
