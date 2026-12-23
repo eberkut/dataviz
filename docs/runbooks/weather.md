@@ -20,16 +20,66 @@ to the 23 December 2026 inventory. Group 93 already lacked 2010–2019. Resolve 
 selected groups before processing them. The workflow rejects more than 256 groups. A national run
 reads about 8.3 GB of compressed observations at the December 2026 inventory size.
 
-All jobs use the same inventory. Group artifacts contain station grids and manifests.
-The collector checks group membership, source identifiers, inventory digests, station
-payloads and the [reference results](../methodology/weather.md#reference-window).
-A failed group leaves the others running but blocks the national report.
+## Check the downloaded objects
 
+For smoke and national runs the inventory probes the selected `latest` and `previous`
+objects with up to five concurrent HEAD requests. Each reduction records the GET time, actual
+bytes, SHA-256, ETag and Last-Modified. A different length or a changed validator blocks the
+batch. The object length takes precedence over a stale catalogue size. The catalogue's secondary
+analysis checksum may describe an older, inflated CSV. Never compare it to the compressed digest.
+
+Read `unverifiedSources` before using a report. It lists historical files and any downloads without
+a strong ETag to compare against the probe. A changed Last-Modified blocks a retry when the probe
+supplied one. Missing or unchanged dates cannot rule out a same-size revision. Treat the batch as
+measurements taken at different times. Compare the downloaded hashes between runs. When they change,
+compare station hashes, location histories and QA counts. Appends after 2025 can change the file
+without changing the series.
+
+Each source records total, in-scope and usable rows before deduplication, plus the distinct
+station IDs in the edition. An input without in-scope rows carries an exclusion reason.
+The collector checks the union and its digest against the emitted stations, verifies location
+bounds and recomputes coverage from the grids. The station’s `repeated` list gives annual counts of
+exact copies, conflicting slots, distinct records at those slots and discarded usable rows.
+Exact copies of a usable reading contribute one known slot. Conflicting records contribute
+none. For each source period, known slots plus discarded usable rows must equal the source’s
+usable row count. The collector also checks the
+[reference results](../methodology/weather.md#reference-window). It cannot detect observations
+the publisher never supplied.
+
+If a group exceeds the collector’s 2,000,000-byte manifest limit, reduction stops before
+upload. Check the source files for simultaneous station names or positions and frequent
+metadata changes. Preserve the full history for review. Retrying unchanged files will
+produce the same oversized history.
+
+## Recover a partial run
+
+A failed group leaves the others running but blocks the national report.
 For a transient failure, choose **Re-run failed jobs** within the retention period.
 Each group uses the run ID and attempt of the inventory job. A retry replaces only the
 retried group's artifact for that inventory. A full rerun creates a new inventory and
 separate group artifacts. If an upstream file has changed or any required artifact has
 expired, start a new run instead.
+
+To reconcile attempts, save the latest inventory artifact as `inventory.json` in a fresh local
+directory. From the repository root, set `run` to the numeric run ID and `dir` to that directory.
+Use an authenticated GitHub CLI with read access to Actions.
+
+```bash
+api="repos/eberkut/dataviz/actions/runs/$run"
+gh api --hostname github.com --paginate "$api/jobs?filter=all&per_page=100" --jq '.jobs' > "$dir/jobs.json"
+gh api --hostname github.com --paginate "$api/artifacts?per_page=100" --jq '.artifacts' > "$dir/artifacts.json"
+jq -n --slurpfile inventory "$dir/inventory.json" --slurpfile jobs "$dir/jobs.json" \
+  --slurpfile artifacts "$dir/artifacts.json" -f .github/weather-attempts.jq > "$dir/attempts.json"
+```
+
+Keep `attempts.json` with the inventory and source receipts. It records attempt times and
+conclusions since the latest inventory. Check the batch ID against the inventory artifact name.
+Inspect `gaps` for missing, expired or unsuccessful groups and `unexpected` for matrix jobs
+outside the inventory. An unmeasured group has no result. Check the report artifact for each
+validation and collection attempt. Even with no gaps, require a successful validation and,
+for national runs, collection.
+
+## Read the report
 
 Download the inventory and the relevant report within seven days. The smoke report covers
 only the reference groups, even during a national run. Use the **collect** report for national
@@ -54,6 +104,19 @@ The three reductions took 130 seconds in total on a local machine, including dow
 Peak resident memory reached 1,301,252 KiB. A repeat with local source files sampled up
 to 515,888,274 bytes of scratch space. These figures describe the sample only. Measure
 runner costs separately in Actions.
+
+### National capacity measurement
+
+The [23 December 2026 run](https://github.com/eberkut/dataviz/actions/runs/51329590796)
+processed 419 compressed files (8,299,302,362 bytes) across 105 groups. All 108 jobs passed on
+the first attempt in 21 min 01 s. Job durations summed to 85 min 55 s. Peak reducer memory was
+1,360,652 KiB and sampled scratch space reached 4,993,778,565 bytes.
+
+Of 2,686 station IDs, 895 met the full-period screen, 1,385 lacked coverage and 406 awaited
+clock checks. The median station payload was 20,907 bytes, the 95th percentile 51,381 and
+the largest 95,701. These are measurements from the first manifest format. That run predates
+the source probes, station census and location checks. Use it for sizing. Assess eligibility
+again for the selected dates and station histories.
 
 ## Reproduce the smoke test locally
 
@@ -84,20 +147,30 @@ under `.local/alignment/`. The comparison reads the compressed files directly.
 ```bash
 uv run --locked python - <<'PY'
 from pathlib import Path
-from dataviz.pipelines.weather.alignment import offsets, rainfall
+from dataviz.pipelines.weather.alignment import classification, offsets, rainfall
 
 folder = Path(".local/alignment")
 for hourly in sorted(folder.glob("H_*_previous-2020-2024.csv.gz")):
     print(hourly.name, offsets(hourly, folder / "synop_2024.csv.gz"))
 for code, ids in {"29": ["29075001", "29216001"], "973": ["97307001", "97308001"]}.items():
     suffix = f"{code}_previous-2020-2024.csv.gz"
-    print(rainfall(folder / f"H_{suffix}", folder / f"MN_{suffix}", ids))
+    hourly, minutes = folder / f"H_{suffix}", folder / f"MN_{suffix}"
+    print(rainfall(hourly, minutes, ids))
+    print(classification(hourly, minutes, metropolitan=code == "29"))
 PY
 ```
 
 Each temperature row gives the station, WMO code, month, offset, sample count and exact
 matches. Each rainfall row gives the station, wet hours, interval-end and interval-start
 matches, number of 0.1 mm discrepancies and largest absolute interval-end difference.
+
+The [classification check](../methodology/weather.md#when-do-the-records-disagree-about-rain)
+groups hours by hourly quality flag. Read each row as flag, complete six-minute hours, usable
+hourly records, unequal amounts, wet only at six minutes and wet only at one hour. A null flag
+marks a missing or unusable hourly counterpart. The disagreements list gives the station, source
+time, six-minute sum, hourly amount and hourly flag. Walk rows report whether any hourly flag was
+9, paired days, dry walks by each source in the same order, wet walks unique to each source
+and walks with at most 0.1 mm in each series.
 
 For the [Pacific stations](../methodology/weather.md#overseas-clocks), download the five
 2024 NOAA CSVs into the same local directory. Replace `ID` in

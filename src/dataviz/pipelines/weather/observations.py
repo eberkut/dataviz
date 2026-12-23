@@ -2,6 +2,7 @@
 
 import gzip
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
@@ -35,7 +36,9 @@ def _first(d: date) -> int:
 DAYTIME = np.array([_first(d) for d in DATES])[:, None] + np.arange(90)
 
 
-def ingest(db: duckdb.DuckDBPyConnection, path: Path, period: str) -> int:
+def ingest(
+    db: duckdb.DuckDBPyConnection, path: Path, period: str
+) -> tuple[int, int, int, list[str]]:
     """Parse one partition in order. Spill projected values to the temporary database."""
     with gzip.open(path) as stream:
         if stream.readline(256).rstrip() != HEADER:
@@ -70,12 +73,84 @@ def ingest(db: duckdb.DuckDBPyConnection, path: Path, period: str) -> int:
         """,
         [str(path), low, high],
     )
-    [(rows,)] = db.execute("SELECT count(*) FROM part").fetchall()
+    [(rows, scoped, usable, ids)] = db.execute(
+        """
+        WITH marked AS (SELECT *, slot >= 0 AND slot < ? AS included FROM part)
+        SELECT count(*), countif(included), countif(included AND status > 0),
+               list(DISTINCT station ORDER BY station) FILTER (included)
+        FROM marked
+        """,
+        [SLOTS],
+    ).fetchall()
     if not rows:
         raise ValueError("Empty weather partition")
     db.execute("INSERT INTO readings SELECT * FROM part WHERE slot >= 0 AND slot < ?", [SLOTS])
     db.execute("DROP TABLE part")
-    return int(rows)
+    return int(rows), int(scoped), int(usable), list(map(str, ids or []))
+
+
+def locations(db: duckdb.DuckDBPyConnection, station: str) -> list[tuple]:
+    """Record each run of equal metadata, retaining returns to a previous site."""
+    # Most stations have one site. Avoid sorting millions of rows in that case.
+    sites = db.execute(
+        """
+        SELECT label, lat, lon, elevation, min(slot), max(slot)
+        FROM readings WHERE station=? GROUP BY ALL
+        """,
+        [station],
+    ).fetchall()
+    if len(sites) == 1:
+        return sites
+    return db.execute(
+        """
+        WITH ordered AS (
+            SELECT slot, label, lat, lon, elevation, lag(slot) OVER w AS previous_slot,
+                   lag((label, lat, lon, elevation)) OVER w AS previous_site
+            FROM readings WHERE station=?
+            WINDOW w AS (ORDER BY slot, label, lat, lon, elevation)
+        ), changes AS (
+            SELECT *, max(slot) OVER () AS last_slot
+            FROM ordered
+            QUALIFY previous_site IS DISTINCT FROM (label, lat, lon, elevation)
+        )
+        SELECT label, lat, lon, elevation, slot,
+               coalesce(lead(previous_slot) OVER w, last_slot)
+        FROM changes
+        WINDOW w AS (ORDER BY slot, label, lat, lon, elevation)
+        ORDER BY slot, label, lat, lon, elevation
+        """,
+        [station],
+    ).fetchall()
+
+
+def location_changes(locations: list) -> dict:
+    """Identify metadata changes without interpreting them as physical moves."""
+    return {
+        "labelOnly": [b[4] for a, b in pairwise(locations) if a[1:4] == b[1:4]],
+        "position": [b[4] for a, b in pairwise(locations) if a[1:4] != b[1:4]],
+        "ambiguous": [b[4] for a, b in pairwise(locations) if a[5] >= b[4]],
+    }
+
+
+def support(stations: list[dict]) -> dict:
+    """Summarize observed support separately from missing archive partitions."""
+    monthly = np.array([s["knownByMonth"] for s in stations])
+    annual = monthly.sum(axis=0).reshape(-1, 12).sum(axis=1)
+    expected = np.bincount(MONTHS) * 240
+    best = monthly.max(axis=0)
+    return {
+        "knownByYear": annual.tolist(),
+        "emptyYears": (START.year + np.flatnonzero(annual == 0)).tolist(),
+        "emptyMonths": int(np.count_nonzero(best == 0)),
+        "partialMonths": int(np.count_nonzero((best > 0) & (best < expected))),
+        "recentGap": bool(monthly[:, -12:].sum(axis=1).max() < MIN_SHARE * expected[-12:].sum()),
+    }
+
+
+def comparable(complete: np.ndarray, months: np.ndarray) -> bool:
+    """Apply both thresholds to the chosen dates, including shared or leap-day samples."""
+    years = np.unique(months[complete] // 12)
+    return len(years) >= MIN_YEARS and bool(complete.mean() >= MIN_SHARE)
 
 
 def series(db: duckdb.DuckDBPyConnection, station: str) -> tuple[np.ndarray, dict]:
@@ -86,14 +161,40 @@ def series(db: duckdb.DuckDBPyConnection, station: str) -> tuple[np.ndarray, dic
     ).fetchnumpy()
     slots = raw["slot"]
     same = slots[1:] == slots[:-1]
-    matches = raw["fingerprint"][1:] == raw["fingerprint"][:-1]
-    conflicts = np.unique(slots[1:][same & ~matches])
     values = np.zeros(SLOTS, dtype=np.uint8)
     values[slots] = raw["status"]
+    # Source partitions cover whole years. Bound the evidence even when a
+    # publisher repeats an entire station history.
+    matches = raw["fingerprint"][1:] == raw["fingerprint"][:-1]
+    duplicates = slots[1:][same & matches]
+    differences = slots[1:][same & ~matches]
+    conflicts = np.unique(differences)
     values[conflicts] = 0
+    repeated = []
+    if same.any():
+        for year in range(START.year, END.year):
+            start = (date(year, 1, 1) - START).days * 240
+            end = (date(year + 1, 1, 1) - START).days * 240
+            copies = int(duplicates.searchsorted(end) - duplicates.searchsorted(start))
+            clashes = int(conflicts.searchsorted(end) - conflicts.searchsorted(start))
+            if copies or clashes:
+                first, stop = slots.searchsorted([start, end])
+                usable = np.count_nonzero(raw["status"][first:stop])
+                # Each change of fingerprint adds one distinct record to a conflicting slot.
+                changes = int(differences.searchsorted(end) - differences.searchsorted(start))
+                repeated.append(
+                    {
+                        "year": year,
+                        "duplicates": copies,
+                        "conflicts": clashes,
+                        "conflictingRecords": clashes + changes,
+                        "discarded": int(usable - np.count_nonzero(values[start:end])),
+                    }
+                )
     return values, {
-        "duplicates": int(np.count_nonzero(same & matches)),
+        "duplicates": len(duplicates),
         "conflicts": len(conflicts),
+        "repeated": repeated,
         "firstSlot": int(slots[0]),
         "lastSlot": int(slots[-1]),
     }
@@ -118,8 +219,7 @@ def coverage(values: np.ndarray, *, metropolitan: bool) -> dict:
     complete = days.all(axis=1)
     strict = complete & (days < PROVISIONAL).all(axis=1)
     monthly = np.bincount(MONTHS[complete], minlength=240)
-    years = int(np.count_nonzero(monthly.reshape(-1, 12).sum(axis=1)))
-    eligible = years >= MIN_YEARS and complete.mean() >= MIN_SHARE
+    eligible = comparable(complete, MONTHS)
     return result | {
         "completeDays": int(complete.sum()),
         "strictDays": int(strict.sum()),

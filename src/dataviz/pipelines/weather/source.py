@@ -3,6 +3,7 @@
 import json
 import re
 import ssl
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,7 +12,7 @@ from typing import TYPE_CHECKING, Literal
 import httpx2
 
 from dataviz import storage
-from dataviz.download import download
+from dataviz.download import download, receive
 from dataviz.pipelines.weather import observations
 
 if TYPE_CHECKING:
@@ -108,11 +109,51 @@ def parse(raw: bytes, scope: Scope) -> dict:
     }
 
 
+def _probe(http: httpx2.Client, record: dict) -> None:
+    """Capture a validator for mutable partitions before distributing work."""
+    try:
+        response = http.head(record["url"], timeout=5)
+        response.raise_for_status()
+    except httpx2.HTTPError:
+        record["probe"] = None
+    else:
+        record["probe"] = {
+            "etag": response.headers.get("etag"),
+            "lastModified": response.headers.get("last-modified"),
+            "length": response.headers.get("content-length"),
+            "checked": datetime.now(UTC).isoformat(),
+        }
+
+
+def binding(record: dict, received: dict) -> str:
+    """Treat ETags as opaque validators. Catalogue analysis may lag the actual object."""
+    probe = record.get("probe") or {}
+    length = int(probe.get("length") or record["size"])
+    if length != received["bytes"] or any(
+        probe.get(key) and probe[key] != received[key] for key in ("etag", "lastModified")
+    ):
+        raise ValueError(f"Resource changed since inventory: {record['id']}")
+    if probe.get("etag") and not probe["etag"].startswith("W/"):
+        return "etag"
+    return "unverified"
+
+
 def discover(scope: Scope) -> dict:
     with TemporaryDirectory() as tmp, client() as http:
         path = Path(tmp) / "catalogue.json"
         download(http, CATALOGUE, path, storage.MAX_FILE_BYTES)
-        return parse(storage.read(path), scope) | {"retrieved": datetime.now(UTC).isoformat()}
+        inventory = parse(storage.read(path), scope)
+        inventory["retrieved"] = datetime.now(UTC).isoformat()
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            probes = [
+                pool.submit(_probe, http, item)
+                for item in inventory["resources"]
+                if item["code"] in inventory["groups"]
+                and ("_latest-" in item["url"] or "_previous-" in item["url"])
+            ]
+            for probe in probes:
+                probe.result()
+        return inventory
 
 
 def load(
@@ -137,17 +178,26 @@ def load(
             ):
                 raise ValueError("Invalid inventory resource")
             path = folder / "observations.csv.gz"
-            digest = download(http, url, path, RESOURCE_LIMIT)
-            if path.stat().st_size != record["size"]:
-                raise ValueError("Resource changed since inventory")
-            rows = observations.ingest(db, path, record["period"])
+            digest, headers = receive(http, url, path, RESOURCE_LIMIT)
+            acquired = {
+                "id": record["id"],
+                "sha256": digest,
+                "bytes": path.stat().st_size,
+                "retrieved": datetime.now(UTC).isoformat(),
+                "etag": headers.get("etag"),
+                "lastModified": headers.get("last-modified"),
+            }
+            acquired["binding"] = binding(record, acquired)
+            rows, included, usable, ids = observations.ingest(db, path, record["period"])
             path.unlink()
             sources.append(
-                {
-                    "id": record["id"],
-                    "sha256": digest,
+                acquired
+                | {
                     "rows": rows,
-                    "retrieved": datetime.now(UTC).isoformat(),
+                    "inScopeRows": included,
+                    "usableRows": usable,
+                    "stationIds": ids,
+                    "exclusion": None if included else "no rows in edition",
                 }
             )
     return sources
