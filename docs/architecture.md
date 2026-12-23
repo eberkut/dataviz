@@ -63,11 +63,12 @@ The guide loads no trial data in the browser. Each experiment embeds the same 63
 edition and a [supplement](../data/waiting/sensitivity.json) with blind selection rates and
 task-weighted estimates. Preparation checks the supplement against the edition digest and
 writes it to `web/.prepared/waiting.supplement.json`. The build index records both digests.
-The production check compares both embedded datasets with the selected files. The original
-edition download stays byte-identical.
+The production check compares both embedded datasets and both downloads with the selected files.
+The guide, race and restart pages link to the supplement as **Alternative estimates**.
+Rewind needs only **Core results**.
 
 The [experiment layout](../web/src/projects/waiting/Experiment.astro) supplies navigation, an
-edition identifier and the download link. Each experiment owns its controls, URL parameters and
+edition identifier and the download links. Each experiment owns its controls, URL parameters and
 chart. Both publications use the same [navigation](../web/src/lib/navigation.ts) and
 [image and sharing functions](../web/src/lib/download.ts).
 
@@ -173,6 +174,6 @@ the language on the teaser too. Provide a 1200 × 630 PNG under `web/public/prev
 describe it in `previewAlt` in the same language. Scope project styles to
 `html[data-project="<id>"]`. Override the palette, `--body-font` and `--display-font` there.
 
-Each publication currently has one JSON download.
-For a dataset that needs separate files, extend the index, download route and inventory checks
-together. Account for the initial transfer separately from later requests.
+If a publication uses a supplement, return its validated bytes in `Dataset.supplement`.
+The build records `supplementSha256` and serves the file at `<id>-<supplementSha256>.json`.
+Link to it from each page that uses those results.

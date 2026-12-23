@@ -48,8 +48,8 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       <span>02</span>
       <h2>First Isn’t Always Best</h2>
       <p>
-        Five attempts start together. If you can check each answer as it
-        arrives, how long is it worth waiting?
+        Five attempts start together. Take the first answer or wait and check
+        the answers together?
       </p>
       <b aria-hidden="true">→</b>
     </a>
@@ -68,9 +68,9 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
     <p>
       These are replays of recorded attempts. A pass means the benchmark
       accepted the result. The agent couldn’t see the grades we use in Rewind.
-      In the five-way race, picking a passing answer assumes you can check it
-      immediately. In Still Running? you choose whether to restart before seeing
-      either grade.
+      In the race, you choose a deadline before seeing any grades. At that
+      deadline a perfect checker identifies any passing answers already back. In
+      Still Running? you choose whether to restart before seeing either grade.
     </p>
     <p>
       Rewind uses 1,000 Qwen3-Coder runs on SWE-bench Verified from{" "}
@@ -105,10 +105,16 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       </a>{" "}
       ·{" "}
       <a download href={href(datasetStem(project, sha256) + ".json")}>
-        Download results (JSON)
+        Core results (JSON)
       </a>{" "}
       ·{" "}
-      <a href={source + "data/waiting/sensitivity.json"}>
+      <a
+        download
+        href={href(
+          datasetStem(project, build.datasets.waiting.supplementSha256) +
+            ".json",
+        )}
+      >
         Alternative estimates (JSON)
       </a>
     </p>

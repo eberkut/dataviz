@@ -267,6 +267,12 @@ def check(*, require_commit: bool = False) -> dict:
         p: BeautifulSoup(storage.read(DIST / filename(p)).decode(), "html.parser") for p in routes
     }
     downloads = {_check_dataset(pages[path], key, datasets[key]) for path, key in embedded.items()}
+    for key, data in datasets.items():
+        if data.supplement is not None:
+            payload = f"{key}-{storage.digest(data.supplement)}.json"
+            if storage.read(DIST / payload) != data.supplement:
+                raise ValueError("Supplement differs from selected production edition")
+            downloads.add(payload)
     expected = static | downloads | {"build.json", "sitemap.xml"} | {filename(p) for p in routes}
     files = inventory(DIST)
     imports = _imports(files)

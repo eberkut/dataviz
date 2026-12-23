@@ -73,6 +73,8 @@ const initial = compare(data[10][9]);
         <b id="still-result">Which strategy gets more passes?</b>
         <p id="still-difference"></p>
         <p id="still-interval"></p>
+        <p id="still-sensitivity"></p>
+        <p id="still-choice"></p>
       </div>
       <noscript>
         <p>
@@ -92,8 +94,8 @@ const initial = compare(data[10][9]);
             <strong></strong>
           </div>
         ))}
-        <p>Share passing by the deadline · 0 to 100%</p>
-        <p id="still-sensitivity"></p>
+        <p>Pass rates across ongoing runs · 0 to 100%</p>
+        <button id="still-compare" disabled></button>
       </div>
     </div>
     <div class="still-map">
@@ -197,7 +199,9 @@ const initial = compare(data[10][9]);
       </div>
       <p id="still-bands" hidden>
         Shades deepen at gaps of 4, 8 and 12 percentage points. Grey means the
-        cell’s 95% interval includes zero.
+        cell’s 95% interval includes zero. The map counts each run equally.
+        Waiting tends to lead with little time left. With longer deadlines,
+        restarting often catches up.
       </p>
       <p id="still-help">
         Tap the plot or use arrow keys to change the times. Enter or Space takes
@@ -265,7 +269,14 @@ const initial = compare(data[10][9]);
 <script>
   import type { GridData } from "./data";
 
-  import { compare, signed, readStill, shade, type StillState } from "./still";
+  import {
+    compare,
+    signed,
+    readStill,
+    shade,
+    taskEstimate,
+    type StillState,
+  } from "./still";
   import { createNavigation } from "../../lib/navigation";
   import { sensitivity, bindTools, pageUrl, pageParams, frame } from "./tools";
 
@@ -362,7 +373,15 @@ const initial = compare(data[10][9]);
       surface.replaceChildren();
       el("result").removeAttribute("data-direction");
       el("result").textContent = "Which strategy gets more passes?";
-      el("interval").textContent = el("difference").textContent = "";
+      for (const id of [
+        "interval",
+        "difference",
+        "sensitivity",
+        "choice",
+        "compare",
+      ])
+        el(id).textContent = "";
+      el("sensitivity").removeAttribute("data-reversed");
       return;
     }
     if (!surface.childElementCount) fill();
@@ -370,18 +389,21 @@ const initial = compare(data[10][9]);
       elapsed === 0
         ? "Exact tie. Both choices start with the same pool."
         : direction === "unclear"
-          ? "No clear advantage."
+          ? "No clear advantage across runs."
           : direction === "wait"
-            ? "Waiting leads."
-            : "Restarting leads.";
+            ? "Waiting leads across runs."
+            : "Restarting leads across runs.";
     el("result").dataset.direction = elapsed === 0 ? "tie" : direction;
-    el("result").textContent = outcome + " You chose to " + decision + ".";
+    el("result").textContent = outcome;
+    el("choice").textContent = "You chose to " + decision + ".";
+    el("compare").textContent =
+      `Compare ${exampleElapsed()} min elapsed, 10 left`;
     el("difference").textContent =
       "Wait minus restart: " + signed(gap) + " percentage points";
     el("interval").textContent =
       elapsed === 0
         ? ""
-        : "95% interval for this cell, resampling tasks: " +
+        : "95% interval for this cell (per run): " +
           signed(lo) +
           " to " +
           signed(hi) +
@@ -389,12 +411,9 @@ const initial = compare(data[10][9]);
     const delayed = left === 1 ? 0 : compare(grid[elapsed][left - 2]).restart;
     el("setup").textContent =
       `If restarting took one minute to set up, the fresh attempt would have ${left - 1} min to finish. Its pass rate would be ${delayed.toFixed(2)}%, giving a gap of ${signed(wait - delayed)} points. The main comparison assumes an instant restart.`;
-    el("sensitivity").textContent =
-      elapsed === 0
-        ? ""
-        : "With equal weight per task, the gap is " +
-          signed(equalTaskGaps[elapsed][left - 1]) +
-          " points.";
+    const alternative = taskEstimate(gap, equalTaskGaps[elapsed][left - 1]);
+    el("sensitivity").textContent = elapsed === 0 ? "" : alternative.text;
+    el("sensitivity").toggleAttribute("data-reversed", alternative.reversed);
     document
       .querySelectorAll<HTMLElement>("#still-bars div")
       .forEach((row, i) => {
@@ -473,6 +492,13 @@ const initial = compare(data[10][9]);
       1 + Math.floor((45 * (event.clientX - bounds.left)) / bounds.width),
     );
   };
+  function exampleElapsed() {
+    return state.elapsed === 30 && state.left === 10 ? 10 : 30;
+  }
+  el("compare").onclick = () => {
+    change({ ...state, elapsed: exampleElapsed(), left: 10 }, true);
+    el("result").scrollIntoView({ block: "nearest" });
+  };
   el("wait").onclick = () => change({ ...state, decision: "wait" }, true);
   el("restart").onclick = () => change({ ...state, decision: "restart" }, true);
   el("reset").onclick = () => change(readStill(new URLSearchParams()), true);
@@ -508,11 +534,11 @@ const initial = compare(data[10][9]);
       )
       .join("");
     const result = decision
-      ? `<text x="65" y="820">${el("result").textContent}</text>
+      ? `<text x="65" y="820" font-weight="bold">${el("result").textContent} ${el("choice").textContent}</text>
   <text x="65" y="860">Wait ${el("bars").querySelector("strong")!.textContent} · Restart ${el("bars").querySelectorAll("strong")[1].textContent} · ${el("difference").textContent}</text>
   <text x="65" y="900">${el("interval").textContent}</text>
   <text x="65" y="940">Each ongoing run counts once. Tasks with more unfinished runs count more.</text>
-  <text x="65" y="980">${el("sensitivity").textContent}</text>
+  <text x="65" y="980" font-weight="${el("sensitivity").hasAttribute("data-reversed") ? "bold" : "normal"}">${el("sensitivity").textContent}</text>
   <text x="65" y="1020">Instant restart, no work carried over. Four comparisons per ongoing run.</text>`
       : "";
     return frame(

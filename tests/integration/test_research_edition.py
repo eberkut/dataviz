@@ -52,6 +52,7 @@ def test_research_digest_chain(tmp_path, monkeypatch):
         (("grid", 1, 0), [0] * 7, "four comparisons"),
         (("grid", 1, 0), [1, 0, 0, 0, 0, 0, 0], "four comparisons"),
         (("grid", 1, 1), [1, 3, 0, 0, 0, 0, 0], "eligible pairs"),
+        (("grid", 10, 10), [0, 0, 0, 65560, -1, 1, 0], "longer horizon"),
         (("grid", 1, 0, 4), 100, "interval"),
         (("grid", 1, 0, 6), 10000, "omission"),
         (("grid", 1, 2, 6), 1, "omission"),
@@ -64,6 +65,23 @@ def test_incoherent_edition(path, replacement, message):
         target = target[part]
     target[path[-1]] = replacement
     with pytest.raises(ValidationError, match=message):
+        snapshot.Waiting.model_validate_json(storage.pretty(data))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        (-1, 1, 1, -1),  # Both falls, each strategy keeps its total.
+        (1, -1, -1, 1),  # Neither rises, each strategy keeps its total.
+        (0, -1, 1, 0),  # Waiting loses a pass.
+        (0, 1, -1, 0),  # Restarting loses a pass.
+    ],
+)
+def test_deadline_cannot_undo_success(change):
+    data = json.loads(storage.read(snapshot.ROOT / "waiting.json"))
+    row = data["grid"][10]
+    row[10][:4] = [n + delta for n, delta in zip(row[9][:4], change, strict=True)]
+    with pytest.raises(ValidationError, match="longer horizon"):
         snapshot.Waiting.model_validate_json(storage.pretty(data))
 
 

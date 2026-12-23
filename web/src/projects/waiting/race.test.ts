@@ -44,7 +44,9 @@ describe("five-way race", () => {
     expect(first.returned).toBe(1);
     expect(first.result).toContain("No pass");
     expect(wait.returned).toBe(2);
-    expect(wait.result).toBe("You waited until 8:50. B passed at 6:26.");
+    expect(wait.result).toBe(
+      "You waited until 8:50. B returned a passing answer at 6:26.",
+    );
     expect(wait.context).toBe("2 of 5 finished by 8:50. 1 passed in time.");
     expect(
       wait.rows.filter((r) => r.label === "Passed" && !r.late),

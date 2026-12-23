@@ -103,6 +103,15 @@ class Waiting(Record):
                     raise ValueError("Invalid bootstrap interval or omission count")
                 if elapsed == 0 and (wait != restart or low or high or omitted):
                     raise ValueError("Minute zero requires symmetric outcomes")
+            for earlier, later in pairwise(row):
+                # A pair can move from one success to two as the deadline recedes.
+                if (
+                    later[0] < earlier[0]
+                    or later[3] > earlier[3]
+                    or later[0] + later[1] < earlier[0] + earlier[1]
+                    or later[0] + later[2] < earlier[0] + earlier[2]
+                ):
+                    raise ValueError("A longer horizon cannot undo a pass")
         return self
 
 

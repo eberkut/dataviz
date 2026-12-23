@@ -259,6 +259,14 @@ button#still-grid {
   text-underline-offset: 0.2em;
   padding-block: 0.6rem;
 }
+#still-sensitivity[data-reversed] {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+#still-choice:not(:empty),
+#still-compare {
+  margin-top: 0.65rem;
+}
 #still-sensitivity:not(:empty) {
   margin-top: 0.65rem;
   border-top: 1px solid #aeb1b9;
