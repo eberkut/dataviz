@@ -60,9 +60,11 @@ timeline at the chosen step until the reader reveals the finish. The recording i
 in the page. The reveal controls presentation only.
 
 The guide loads no trial data in the browser. Each experiment embeds the same 63,700-byte
-JSON file, including the ten example races. This lets the site check every page against
-one digest and keeps the controls usable without a second request. The remaining race
-groups contribute to the totals only.
+edition and a [supplement](../data/waiting/sensitivity.json) with blind selection rates and
+task-weighted estimates. Preparation checks the supplement against the edition digest and
+writes it to `web/.prepared/waiting.supplement.json`. The build index records both digests.
+The production check compares both embedded datasets with the selected files. The original
+edition download stays byte-identical.
 
 The [experiment layout](../web/src/projects/waiting/Experiment.astro) supplies navigation, an
 edition identifier and the download link. Each experiment owns its controls, URL parameters and

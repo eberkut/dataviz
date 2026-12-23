@@ -20,15 +20,20 @@ module.exports = {
             ),
           ),
       ],
-      numberOfRuns: 1,
+      numberOfRuns: 3,
       settings: { chromeFlags: "--headless" },
     },
     assert: {
+      includePassedAssertions: true,
+      aggregationMethod: "median",
       assertions: {
-        "categories:accessibility": ["error", { minScore: 0.95 }],
+        "categories:accessibility": [
+          "error",
+          { minScore: 0.95, aggregationMethod: "pessimistic" },
+        ],
         "categories:performance": ["warn", { minScore: 0.9 }],
         "cumulative-layout-shift": ["warn", { maxNumericValue: 0.1 }],
-        "errors-in-console": "error",
+        "errors-in-console": ["error", { aggregationMethod: "pessimistic" }],
       },
     },
   },

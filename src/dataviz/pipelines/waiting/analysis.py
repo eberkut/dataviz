@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
+from dataviz.pipelines.waiting import REPLICATES
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -111,6 +113,8 @@ def select(db: duckdb.DuckDBPyConnection, files: list[Path]) -> tuple[int, Group
     groups: Groups = {}
     excluded: Counter[str] = Counter()
     for key, items in groupby(rows, itemgetter(0, 1, 2)):
+        if not all(part and part.strip() for part in key):
+            raise ValueError("Missing task, agent or model")
         trials = [r[3:] for r in items]
         if reason := exclusion(trials):
             excluded[reason] += 1
@@ -150,7 +154,26 @@ def race(rows: int, groups: Groups) -> dict:
     }
 
 
-def grid(groups: Groups) -> list:
+def blind_picks(groups: Groups) -> list[int]:
+    """Sum per-group pass probabilities exactly. Sixty divides evenly by 1 through 5."""
+    scores = []
+    for minute in range(31):
+        score = 0
+        for attempts in groups.values():
+            cutoff = attempts[0][0] + minute * 60
+            timely = [passed for time, passed in attempts if time <= cutoff]
+            score += 60 * sum(timely) // len(timely)
+        scores.append(score)
+    return scores
+
+
+class Comparison(NamedTuple):
+    cells: list
+    tasks: list[int]
+    equal_task_gaps: list[list[float]]
+
+
+def grid(groups: Groups) -> Comparison:
     """Count eligible ordered pairs by task. Bootstrap tasks once for the entire grid."""
     tasks, index = np.unique([k[0] for k in groups], return_inverse=True)
     data = np.array(list(groups.values()))
@@ -158,10 +181,12 @@ def grid(groups: Groups) -> list:
     passed_at = np.where(data[:, :, 1], durations, np.inf)
     weights = (
         np.random.default_rng(411)
-        .multinomial(len(tasks), np.full(len(tasks), 1 / len(tasks)), size=10000)
+        .multinomial(len(tasks), np.full(len(tasks), 1 / len(tasks)), size=REPLICATES)
         .astype(float)
     )
     grid_rows = []
+    support = []
+    task_gaps = []
     for elapsed in range(31):
         active = durations > 60 * elapsed
         denominators = 4 * np.bincount(index, active.sum(axis=1))
@@ -188,7 +213,12 @@ def grid(groups: Groups) -> list:
                 ]
             )
             differences.append(np.bincount(index, wait - restart))
-        weighted = np.einsum("rt,ht->rh", weights, np.stack(differences))
+        by_task = np.stack(differences)
+        represented = denominators > 0
+        support.append(int(represented.sum()))
+        gaps = by_task[:, represented] / denominators[represented]
+        task_gaps.append((100 * gaps.mean(axis=1)).round(4).tolist())
+        weighted = np.einsum("rt,ht->rh", weights, by_task)
         estimates = weighted[valid] * 100 / totals[valid, None]
         intervals = np.percentile(estimates, [2.5, 97.5], axis=0).T.round(4)
         grid_rows.append(
@@ -197,4 +227,4 @@ def grid(groups: Groups) -> list:
                 for cell, bounds in zip(counts, intervals.tolist(), strict=True)
             ]
         )
-    return grid_rows
+    return Comparison(grid_rows, support, task_gaps)

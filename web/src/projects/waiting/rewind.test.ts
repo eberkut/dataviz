@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { illustration, params, playback, position } from "./rewind";
+import { illustration, params, passCounts, playback, position } from "./rewind";
 
 // Include an immediate pass, a one-step recovery, a late loss and an unfinished run.
 const mini = [[1, 1], [71, 23, 31], [64, 14, 21, 23, 27, 31, 35, 54], [100]];
@@ -61,7 +61,9 @@ describe("Rewind", () => {
       mini: [[1, 1], [80, 23], [94, 14, 21, 23], [99]],
     };
     expect(playback(alternate, initial)).toEqual(result);
-    expect(illustration(alternate, initial)).toBe(illustration(data, initial));
+    expect(illustration(alternate, initial, "2026-12")).toBe(
+      illustration(data, initial, "2026-12"),
+    );
   });
 
   it("counts flips at their exact steps and preserves later recoveries", () => {
@@ -82,16 +84,28 @@ describe("Rewind", () => {
       status: "Pass",
     });
     expect(result.result).toBe(
-      "2 passed at the finish. 0 gained a pass, 1 lost one.",
+      "2 passed at the finish. 2 passed at both points, 1 lost a pass and 0 gained one.",
     );
-    expect(result.savings).toBe("67.8% of 236 recorded steps avoided");
+    expect(result.savings).toBe(
+      "67.8% of 236 recorded steps avoided. Step length and cost vary.",
+    );
     expect(result.lanes[2]!.history).toContain("35–53 fail, 54–64 pass");
-    expect(illustration(data, { ...initial, reveal: true })).toContain(
-      result.result,
-    );
+    expect(
+      illustration(data, { ...initial, reveal: true }, "2026-12"),
+    ).toContain(result.result);
     expect(
       playback(data, { ...initial, step: 1, reveal: true }).result,
-    ).toContain("1 gained a pass");
+    ).toContain("1 gained one");
+  });
+
+  it("aligns the full cohort trace with the playhead through a last-step loss", () => {
+    const sample = { ...data, mini: [...mini, [100, 99, 100]] };
+    const series = passCounts(sample.mini);
+    expect(series[0]).toBe(0);
+    for (let step = 1; step <= 100; step++) {
+      expect(series[step]).toBe(playback(sample, { ...initial, step }).passing);
+    }
+    expect(series[99]! - series[100]!).toBe(1);
   });
 
   it("carries finished grades to the cap and avoids no steps there", () => {
@@ -102,7 +116,9 @@ describe("Rewind", () => {
       framework: "openHands",
     });
     expect(final.answer).toBe("2 of 2 passed at step 100");
-    expect(final.savings).toBe("0.0% of 75 recorded steps avoided");
+    expect(final.savings).toBe(
+      "0.0% of 75 recorded steps avoided. Step length and cost vary.",
+    );
     expect(final.selected.history).toBe("1–17 fail, 18–36 pass");
   });
 });

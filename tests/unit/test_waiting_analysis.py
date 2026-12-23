@@ -1,6 +1,8 @@
 """Small independent checks of grading, cohort boundaries and task resampling."""
 
+from collections import defaultdict
 from itertools import permutations
+from statistics import mean
 
 import pytest
 
@@ -62,16 +64,22 @@ def test_grid_matches_direct_ordered_pairs():
         ("task", "b", "m"): [(61.0, 1), (62.0, 1), (63.0, 0), (64.0, 0), (65.0, 0)],
         ("other", "c", "n"): [(30.0, 0), (59.0, 1), (60.0, 0), (61.0, 1), (90.0, 1)],
     }
-    grid = a.grid(groups)
+    grid, tasks, gaps = a.grid(groups)
     for elapsed, row in enumerate(grid):
         for horizon, cell in enumerate(row, 1):
             counts = [0] * 4
-            for trials in groups.values():
+            differences = defaultdict(list)
+            for (task, _, _), trials in groups.items():
                 for (ta, ra), (tb, rb) in permutations(trials, 2):
                     if ta > 60 * elapsed:
                         wait = ra and ta <= 60 * (elapsed + horizon)
                         fresh = rb and tb <= 60 * horizon
+                        differences[task].append(wait - fresh)
                         counts[3 - 2 * wait - fresh] += 1
+            assert tasks[elapsed] == len(differences)
+            assert gaps[elapsed][horizon - 1] == pytest.approx(
+                mean(map(mean, differences.values())) * 100, abs=0.00005
+            )
             assert cell[:4] == counts
             assert cell[4] <= cell[5]
             if elapsed == 0:

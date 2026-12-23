@@ -1,6 +1,6 @@
 ---
 import { href, type Project } from "../../lib/registry";
-import { data } from "./data";
+import { data, editionLabel } from "./data";
 import { playback, position } from "./rewind";
 interface Props {
   project: Project;
@@ -28,7 +28,7 @@ const { passing: passed } = playback(
       </b>{" "}
       runs had a passing patch. Would you stop there?
     </p>
-    <small>mini-SWE-agent · SWE-bench Verified · December 2026</small>
+    <small>mini-SWE-agent · SWE-bench Verified · {editionLabel}</small>
     <a class="primary" href={href(project.slug)}>
       Explore {project.title} <span>↗</span>
     </a>

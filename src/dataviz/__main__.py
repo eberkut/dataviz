@@ -63,6 +63,8 @@ def prepare(
     index, datasets = catalog.resolve(profile)
     for key, data in datasets.items():
         storage.replace(storage.PREPARED / f"{key}.json", data.raw)
+        if data.supplement is not None:
+            storage.replace(storage.PREPARED / f"{key}.supplement.json", data.supplement)
     storage.replace(storage.PREPARED / "build.json", storage.pretty(index))
     typer.echo(f"Prepared {profile} datasets: {', '.join(datasets)}")
 

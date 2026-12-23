@@ -110,10 +110,10 @@ export function playback(data: RewindData, state: Position) {
   }
   const answer = `${passing} of ${cohort.length} passed at step ${step}`;
   const result = reveal
-    ? `${final} passed at the finish. ${gained} gained a pass, ${lost} lost one.`
+    ? `${final} passed at the finish. ${passing - lost} passed at both points, ${lost} lost a pass and ${gained} gained one.`
     : "";
   const savings = reveal
-    ? `${((100 * avoided) / total).toFixed(1)}% of ${total.toLocaleString("en-US")} recorded steps avoided`
+    ? `${((100 * avoided) / total).toFixed(1)}% of ${total.toLocaleString("en-US")} recorded steps avoided. Step length and cost vary.`
     : "";
   return {
     lanes,
@@ -127,15 +127,30 @@ export function playback(data: RewindData, state: Position) {
 
 const colors = { fail: "#69738b", pass: "#79dcb2", lost: "url(#lost)" };
 
+// A flip contributes one change to the cohort total at that step.
+export function passCounts(cohort: number[][]) {
+  const counts = Array<number>(101).fill(0);
+  for (const [, ...flips] of cohort)
+    flips.forEach((step, index) => {
+      counts[step]! += index % 2 ? -1 : 1;
+    });
+  for (let step = 1; step <= 100; step++) counts[step]! += counts[step - 1]!;
+  return counts;
+}
+
 // Only local labels and numeric values enter the standalone image.
-export function illustration(data: RewindData, state: Position) {
+export function illustration(
+  data: RewindData,
+  state: Position,
+  edition: string,
+) {
   const { lanes, answer, result, savings, selected } = playback(data, state);
   const x = 312 + 8 * state.step;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="940" viewBox="0 0 1200 940" fill="#1b2546" font-family="sans-serif" font-size="24">
 <title>Rewind · ${names[state.framework]} · ${answer}</title>
 <defs><pattern id="lost" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#ffb387"/><path d="M0 8L8 0" stroke="#1b2546" stroke-width="2"/></pattern></defs>
 <rect width="1200" height="940" fill="#faf8f1"/>
-<text x="54" y="58" font-family="monospace">ARE WE THERE YET?   /   REWIND   /   2026-12</text>
+<text x="54" y="58" font-family="monospace">ARE WE THERE YET?   /   REWIND   /   ${edition}</text>
 <text x="54" y="126" font-family="serif" font-size="52">${answer}</text>
 <text x="54" y="175">${names[state.framework]} · Qwen3-Coder-30B-A3B · SWE-bench Verified</text>
 <text x="54" y="241" font-size="20">8 selected tasks</text>
@@ -154,7 +169,7 @@ ${row.finished ? `<path d="M${312 + row.last * 8} -15v30" stroke="#1b2546" strok
 ${(["fail", "pass", "lost"] as const).map((grade, i) => `<rect x="${54 + i * 238}" y="679" width="38" height="16" stroke="#1b2546" fill="${colors[grade]}"/><text x="${103 + i * 238}" y="696">${["No pass yet", "Passing", "Pass lost"][i]}</text>`).join("")}
 <text x="784" y="696">│ Run ends</text>
 <text x="54" y="760">${result || "Recording shown only up to the chosen step."}</text>
-<text x="54" y="800">${savings || "Each step is one model response, including its tool calls."}</text>
+<text x="54" y="800" font-size="22">${savings || "Each step is one model response, including its tool calls."}</text>
 <text x="54" y="860" font-size="20">Independent replay of recorded benchmark grades. The agents could not see these grades.</text>
 <text x="54" y="894" font-size="20">Source: Cim, Topcu and Kandemir · Termination Lag (CC BY 4.0) · eberkut.github.io/dataviz</text>
 </svg>`;

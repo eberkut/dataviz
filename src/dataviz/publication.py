@@ -99,6 +99,8 @@ def _check_dataset(page: BeautifulSoup, key: str, data: catalog.Dataset) -> str:
         len(embedded) != 1
         or not page.select_one(f'a[download][href="/dataviz/{payload}"]')
         or embedded[0].get("data-sha256") != data.sha256
+        or embedded[0].get("data-supplement")
+        != (data.supplement.decode() if data.supplement is not None else None)
         or storage.pretty(json.loads(embedded[0].get_text()))
         != storage.pretty(json.loads(data.raw))
     ):

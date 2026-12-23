@@ -13,8 +13,8 @@ const initial = playback(data, state);
 
 <section class="rewind" aria-label="Choose a stopping step">
   <p class="rw-lede">
-    How long would you let a coding agent work? Pick a step to stop every run,
-    then see which fixes you’d keep or miss.
+    Pick a step to stop all 500 runs. If you let them finish, would more patches
+    gain a pass than lose one?
   </p>
   <div class="rw-toolbar">
     <select id="rw-agent" aria-label="Agent framework" disabled>
@@ -34,7 +34,7 @@ const initial = playback(data, state);
       </button>
     </div>
     <button id="rw-reveal" class="primary" disabled>
-      Stop and reveal
+      Show the finish
     </button>
     <button id="rw-reset" disabled>
       Reset
@@ -73,6 +73,31 @@ const initial = playback(data, state);
       </div>
       <span id="rw-grade">At {state.step}</span>
     </div>
+    <div id="rw-trend" hidden>
+      <span>
+        Runs passing
+        <br />
+        0–500
+      </span>
+      <svg viewBox="0 0 100 500" preserveAspectRatio="none" aria-hidden="true">
+        <path
+          id="rw-line"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          vector-effect="non-scaling-stroke"
+        />
+        <line
+          id="rw-cursor"
+          y1="0"
+          y2="500"
+          stroke="var(--gold)"
+          stroke-width="3"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+      <span id="rw-total"></span>
+    </div>
     <div class="rw-rows">
       {initial.lanes.map((lane, index) => (
         <button
@@ -97,6 +122,7 @@ const initial = playback(data, state);
             </span>
           </span>
           <span class="rw-status">{lane.status}</span>
+          <span class="rw-summary" hidden></span>
         </button>
       ))}
       <span class="rw-head" aria-hidden="true"></span>
@@ -116,7 +142,7 @@ const initial = playback(data, state);
       <i class="end"></i>Run ends
     </li>
   </ul>
-  <p class="rw-detail" aria-live="polite">
+  <p class="rw-detail">
     <b id="rw-task">{initial.selected.name}</b>{" "}
     <span id="rw-history">{initial.selected.history}</span>
   </p>
@@ -174,6 +200,7 @@ const initial = playback(data, state);
   import type { RewindData } from "./data";
   import {
     illustration,
+    passCounts,
     params,
     playback,
     position,
@@ -182,8 +209,13 @@ const initial = playback(data, state);
   import { createNavigation } from "../../lib/navigation";
   import { bindTools, pageParams, pageUrl } from "./tools";
 
-  const data = JSON.parse(document.getElementById("snapshot")!.textContent!)
-    .rewind as RewindData;
+  const { rewind: data, edition } = JSON.parse(
+    document.getElementById("snapshot")!.textContent!,
+  ) as { rewind: RewindData; edition: string };
+  const totals = {
+    mini: passCounts(data.mini),
+    openHands: passCounts(data.openHands),
+  };
   const navigation = createNavigation(history);
   const el = (id: string) => document.getElementById("rw-" + id)!;
   const agent = el("agent") as HTMLSelectElement;
@@ -197,11 +229,22 @@ const initial = playback(data, state);
     agent.value = state.framework;
     step.value = String(state.step);
     el("number").textContent = step.value;
-    el("grade").textContent = state.reveal ? "End" : "At " + step.value;
+    el("grade").textContent = state.reveal ? "Final" : "At " + step.value;
+    const counts = totals[state.framework];
+    el("trend").hidden = !state.reveal;
+    if (state.reveal) {
+      el("line").setAttribute(
+        "d",
+        counts.map((n, i) => (i ? "L" : "M") + i + " " + (500 - n)).join(""),
+      );
+      el("cursor").setAttribute("x1", step.value);
+      el("cursor").setAttribute("x2", step.value);
+      el("total").textContent = String(counts[100]);
+    }
     el("count").textContent = answer;
     el("result").textContent = result;
     el("savings").textContent = savings;
-    el("reveal").textContent = state.reveal ? "Hide finish" : "Stop and reveal";
+    el("reveal").textContent = state.reveal ? "Hide finish" : "Show the finish";
     document
       .querySelector<HTMLElement>(".rw-chart")!
       .style.setProperty("--step", state.step + "%");
@@ -219,7 +262,15 @@ const initial = playback(data, state);
         "aria-description",
         `Grade ${comparison}at step ${state.step}${end}`,
       );
+      if (row === selected)
+        button.setAttribute("aria-describedby", "rw-history");
+      else button.removeAttribute("aria-describedby");
       button.querySelector(".rw-status")!.textContent = status;
+      const summary = button.querySelector<HTMLElement>(".rw-summary")!;
+      summary.hidden = !state.reveal || row !== selected;
+      summary.textContent = summary.hidden
+        ? ""
+        : `${row.status} at step ${state.step} · ${status.toLowerCase()} at finish (step ${row.last})`;
       const record = button.querySelector<HTMLElement>(".rw-record")!;
       record.style.width = row.last + "%";
       record.dataset.finished = String(row.finished);
@@ -247,8 +298,7 @@ const initial = playback(data, state);
   }
   function move(value: number) {
     const clamped = Math.max(1, Math.min(100, value));
-    if (clamped !== state.step)
-      change({ step: clamped, reveal: false }, state.reveal);
+    if (clamped !== state.step) change({ step: clamped });
   }
   step.addEventListener("input", () => move(step.valueAsNumber));
   el("less").onclick = () => move(state.step - 1);
@@ -273,6 +323,6 @@ const initial = playback(data, state);
     ".rewind [disabled]",
   ))
     control.disabled = false;
-  const invalidate = bindTools(url, () => illustration(data, state));
+  const invalidate = bindTools(url, () => illustration(data, state, edition));
   performance.mark("chart-ready");
 </script>

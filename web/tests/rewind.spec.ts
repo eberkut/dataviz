@@ -16,10 +16,10 @@ test("Rewind keeps future results out of the decision, then reveals the regressi
   await expect(page.locator("#rw-history")).toHaveText("1–22 fail, 23–25 pass");
   const section = page.getByRole("region", { name: "Choose a stopping step" });
   expect(await section.ariaSnapshot()).not.toContain("31–71");
-  await page.getByRole("button", { name: "Stop and reveal" }).click();
+  await page.getByRole("button", { name: "Show the finish" }).click();
   await expect(page.locator("#rw-history")).toContainText("31–71 fail");
   await expect(page.locator("#rw-result")).toHaveText(
-    "162 passed at the finish. 76 gained a pass, 4 lost one.",
+    "162 passed at the finish. 86 passed at both points, 4 lost a pass and 76 gained one.",
   );
   await expect(page.locator("#rw-savings")).toContainText("55.4% of 27,569");
   await page.reload();
@@ -32,7 +32,15 @@ test("Rewind keeps future results out of the decision, then reveals the regressi
   await page.getByRole("button", { name: "One step earlier" }).click();
   await expect(page.locator("#rw-history")).toContainText("23–30 pass");
   await page.getByRole("button", { name: "One step later" }).click();
-  await page.getByRole("button", { name: /Django #12155/ }).click();
+  const selected = page.getByRole("button", { name: /Django #12155/ });
+  await selected.press("Enter");
+  await expect(selected).toBeFocused();
+  await expect(selected).toHaveAccessibleDescription(
+    "1–13 fail, 14–20 pass, 21–22 fail, 23–26 pass, 27–30 fail, 31 pass",
+  );
+  await expect(
+    page.getByRole("button", { name: /Django #11276/ }),
+  ).not.toHaveAttribute("aria-describedby");
   await expect(page.locator("#rw-history")).toContainText("31 pass");
   await page.getByRole("button", { name: "Reset" }).click();
   await expect(marker).toHaveValue("25");
@@ -51,6 +59,9 @@ test("Rewind restores framework at narrow widths with accessible lane details", 
   );
   await expect(page.locator("#rw-history")).toContainText("18–36 pass");
   await expect(page.locator("#rw-result")).toContainText("219 pass");
+  await expect(page.locator("#rw-result")).toContainText(
+    "175 passed at both points, 2 lost a pass and 44 gained one",
+  );
   await page.getByText("Step history for the eight examples").click();
   await page.getByText("How the replay works").click();
   await expect(page.locator(".rewind tbody tr")).toHaveCount(8);
@@ -96,4 +107,26 @@ test("the starting answer stays visible while scripts are unavailable", async ({
   await expect(page.locator("#view-static")).toBeVisible();
   await expect(page.locator("#rw-step")).toBeDisabled();
   await expect(page.locator("#rw-history")).toBeVisible();
+});
+
+test("the selected task and the cohort follow the same cutoff after reveal", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(route);
+  await expect(page.locator("#rw-trend")).toBeHidden();
+  await page.locator("#rw-reveal").click();
+  const summary = page.locator(".rw-row[aria-pressed=true] .rw-summary");
+  await expect(summary).toHaveText(
+    "Pass at step 25 · fail at finish (step 71)",
+  );
+  await expect(page.locator("#rw-total")).toHaveText("162");
+  await page.locator("#rw-step").press("End");
+  await expect(page.locator("#rw-result")).toContainText("0 lost a pass");
+  await page.locator("#rw-step").press("ArrowLeft");
+  await expect(page.locator("#rw-result")).toContainText("1 lost a pass");
+  await expect(page.locator("#rw-cursor")).toHaveAttribute("x1", "99");
+  await page.locator("#rw-reveal").click();
+  await expect(summary).toBeHidden();
+  await expect(page.locator("#rw-trend")).toBeHidden();
 });

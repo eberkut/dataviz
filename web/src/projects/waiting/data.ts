@@ -39,11 +39,17 @@ export const data = z
             attempts: z.array(attempt).length(5),
           }),
         )
-        .min(1),
+        .length(10),
     }),
     grid: z.array(z.array(cell).length(45)).length(31),
   })
   .parse(raw);
+
+export const editionLabel = new Intl.DateTimeFormat("en", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+}).format(new Date(data.edition + "-01"));
 
 export type RewindData = typeof data.rewind;
 export type RaceData = typeof data.race;

@@ -48,21 +48,36 @@ export function raceView(attempts: Attempts, state: RaceState) {
   const { delay, decision } = state;
   const first = attempts[0][0];
   const deadline = first + (decision === "first" ? 0 : delay * 60);
-  // The same 35-minute axis fits every selected race in this edition.
+  // Extend the baseline in five-minute steps for longer deadlines.
   const end = Math.max(2100, deadline, decision ? attempts[4][0] : 0);
   const scale = Math.ceil(end / 300) * 300;
   const byDeadline = attempts.filter(([time]) => time <= deadline);
-  const pass = attempts.find(([, passed]) => passed);
-  let result = "One attempt is back. Would you take it?";
+  const firstPass = attempts.findIndex(([, passed]) => passed);
+  const order = lanes(state.index);
+  let result = "One answer is back. Would you take it?";
+  let context = "Choose how long to wait, then see all five grades.";
   if (decision) {
-    if (!pass) result = "All five answers failed.";
-    else if (pass[0] === first) result = "The first answer passed.";
-    else if (pass[0] <= deadline)
-      result = `The first answer failed. A pass arrived at ${clock(pass[0])}.`;
-    else
-      result = `No pass in time. The first pass arrived at ${clock(pass[0])}.`;
+    const cutoff = clock(deadline);
+    const choice =
+      decision === "first"
+        ? `You took the first at ${cutoff}.`
+        : decision === "wait"
+          ? `You waited until ${cutoff}.`
+          : "All grades shown. No choice recorded.";
+    const letter = String.fromCharCode(65 + order.indexOf(firstPass));
+    let outcome = "All five answers failed.";
+    if (firstPass === 0) outcome = "The first answer passed.";
+    else if (firstPass > 0) {
+      const time = attempts[firstPass][0];
+      outcome =
+        time <= deadline
+          ? `${letter} passed at ${clock(time)}.`
+          : `No pass in time. ${letter} passed at ${clock(time)}.`;
+    }
+    result = choice + " " + outcome;
+    context = `${byDeadline.length} of 5 finished by ${cutoff}. ${byDeadline.filter(([, passed]) => passed).length} passed in time.`;
   }
-  const rows = lanes(state.index).map((rank, i) => {
+  const rows = order.map((rank, i) => {
     const [time, pass] = attempts[rank];
     const visible = decision || rank === 0;
     return {
@@ -79,20 +94,34 @@ export function raceView(attempts: Attempts, state: RaceState) {
       late: !!decision && time > deadline,
     };
   });
-  return { first, deadline, scale, result, rows, returned: byDeadline.length };
+  return {
+    first,
+    deadline,
+    scale,
+    result,
+    context,
+    rows,
+    returned: byDeadline.length,
+  };
 }
 
-export function cohort(data: RaceData, delay: number) {
+export function cohort(
+  data: RaceData,
+  delay: number,
+  blindSixtieths: number[],
+) {
   const rows = [
     ["Random attempt", data.passes, data.groups * 5],
     ["First back", data.byDelay[0], data.groups],
-    ["Within +" + delay + " min", data.byDelay[delay], data.groups],
-    ["No time limit", data.ever, data.groups],
+    ["Blind pick at +" + delay + " min", null, data.groups],
+    ["Best available at +" + delay + " min", data.byDelay[delay], data.groups],
+    ["Best with no time limit", data.ever, data.groups],
   ] as const;
   return rows.map(([name, count, total]) => ({
     name,
     count,
     total,
-    rate: (100 * count) / total,
+    // Sixty divides evenly among any one to five timely answers.
+    rate: (100 * (count ?? blindSixtieths[delay] / 60)) / total,
   }));
 }

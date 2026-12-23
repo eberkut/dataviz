@@ -18,11 +18,14 @@ uv run python -m dataviz waiting
 ```
 
 The first run downloads about 296 MB to `.local/waiting/`. The command checks each file's size and
-SHA-256 before DuckDB reads selected columns. It reuses verified files on subsequent runs. If a
-cache entry fails verification, move the named file out of that directory and rerun the command.
+SHA-256 before DuckDB reads selected columns. A complete cache needs no HTTP client. If a cache
+entry fails verification, move the named file out of that directory and rerun the command.
 
-The command writes to `.local/candidate/waiting/` only if the computed JSON matches the
-[published data](../../data/waiting/waiting.json) byte for byte. Source retrieval times in the new
+The command writes to `.local/candidate/waiting/` only if it reproduces the
+[published data](../../data/waiting/waiting.json) and the
+[sensitivity checks](../../data/waiting/sensitivity.json) byte for byte. The supplement records
+the edition's SHA-256. The [edition index](../../data/snapshots.json) pins both the original
+manifest and the supplement. Source retrieval times in the new
 manifest come from the local download timestamps and may differ. Normal builds use the checked-in
 edition and need no connection to the dataset hosts.
 
@@ -62,16 +65,28 @@ and would generally be unknown at the time of a stopping decision.
 
 ## Terminal-Bench cohort
 
-Group all 52,104 rows by the exact combination of task, agent and model. Keep a group only if it
+Group all 52,104 rows by task, agent and model. Each key must be nonblank. Keep a group only if it
 has five trials with distinct nonblank trial names, five distinct finite positive durations and
 binary rewards. Exclude the whole group if any condition fails.
 
 Of 9,701 groups, 1,504 had a different number of rows. All remaining groups met the other criteria.
 That leaves 8,197 groups with 40,985 attempts across 89 tasks and 95 agent/model combinations.
-Tasks with more qualifying combinations contribute more groups. The ten races shown individually
-illustrate different outcomes for Codex with GPT-5.2. The aggregate results use the full cohort.
+Tasks with more qualifying combinations contribute more groups. The excluded rows passed
+less often (2,595/11,119, or 23.34%) than the retained rows (18,054/40,985, or 44.05%).
 
-### First back or first green?
+| Rows per group | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 9 | 10 | 12 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Groups | 271 | 46 | 13 | 194 | 8,197 | 2 | 4 | 29 | 852 | 93 |
+
+As a sensitivity check, select distinct rows on task, agent, model, trial name, duration and
+reward before grouping. This removes 4,952 repeats and leaves 9,079 groups of five. One group
+has tied durations. Across the remaining 9,078 groups, the number with a passing answer rises
+from 4,024 at first return to 4,987 five minutes later. The gain is 10.61 percentage points,
+compared with 10.46 in the edition. At ten minutes elapsed with ten left, the advantage of
+waiting over restarting changes from 9.67 to 9.13 points. A match on six fields cannot establish
+that two records describe the same execution. The edition retains the original grouping rule.
+
+### First Isn’t Always Best
 
 Start all five recorded durations together. For each extra minute from zero through 30, count the
 groups in which a passing attempt finished by the first finish time plus that delay. A finish
@@ -92,6 +107,17 @@ passed after about 386 seconds. Two extra minutes would have missed it. Five wou
 The any-pass rates are upper bounds for selecting a passing result. They assume an immediate,
 reliable evaluator and simultaneous runs without resource contention. Launching five attempts
 also incurs work on all five.
+
+For a blind pick, give each answer available by the deadline the same chance of selection.
+Average the passing fraction across groups, giving every group equal weight. The
+[supplement](../../data/waiting/sensitivity.json) stores the sum of those fractions in sixtieths
+for each extra minute from zero through 30. Sixty divides evenly among one to five answers.
+At five minutes the blind rate is 229,222 / (60 × 8,197), or 46.61%. The first return passes
+46.68% of the time. With a checker, the best available answer passes 57.13% of the time.
+
+The ten examples deliberately feature reversals. In five of them a later pass rescued a failed
+first answer within five minutes. This happened in seven of the 89 Codex with GPT-5.2 groups
+and 857 of all 8,197 groups.
 
 ### Still Running?
 
@@ -119,3 +145,40 @@ restart-only counts by the weighted eligible pair count. Multiply by 100 and tak
 
 The intervals describe variation under task resampling for one cell at a time. They do not measure
 the causal effect of interrupting a real session or establish a best policy across the grid.
+
+### Which tasks count most?
+
+Each ongoing attempt has four possible restarts, so each ongoing attempt carries the same weight.
+Tasks with more ongoing attempts contribute more. Resampling tasks for the interval leaves that
+choice of weights intact.
+
+For a second view, calculate the gap separately for each task with at least one ongoing run.
+Divide the difference between wait-only and restart-only counts by the number of eligible pairs
+for that task. Average those fractions across represented tasks and multiply by 100. The
+supplement stores this result in `equalTaskGaps` and the number of represented tasks at each
+elapsed minute in `tasks`. The interval on the map applies only to the original estimate.
+
+| Elapsed | Left | Ongoing runs | Tasks | Gap per ongoing run | Gap with equal task weights |
+|---|---|---:|---:|---:|---:|
+| 10 min | 10 min | 16,390 | 89 | +9.67 points | +8.77 points |
+| 30 min | 10 min | 4,040 | 79 | +6.50 points | −5.89 points |
+
+At 30 minutes the ten tasks with the most ongoing attempts account for 48.34% of those runs.
+With ten minutes left, those tasks contribute 5.08 points of the 6.50-point gap. Giving each
+represented task equal weight reverses the sign. Both calculations use the same pairs.
+
+## What if a restart takes a minute?
+
+Hold the elapsed time and eligible pairs fixed. Take the waiting rate at the original deadline
+and the restart rate from the preceding column. With only one minute left, a fresh attempt has
+no time to finish. At ten minutes elapsed and ten left the gap grows from +9.67 to +11.23 points.
+Across the 1,350 cells with positive elapsed time, the estimated gap changes sign in 34. These
+are point estimates. The original intervals apply to an immediate restart.
+
+## Reviewing the next edition
+
+Compare source revisions and licenses, then report how many rows, groups and tasks each
+selection rule retains. Identify tasks shared across editions and any changes to the illustrated
+examples. Compare rates on matched settings and explain changes to weighting or interval
+construction before interpreting differences. Record file sizes and digests for the edition
+and its supplement. Check what happens when someone opens a link to the earlier edition.

@@ -117,8 +117,7 @@ details p {
   }
 }
 @media (scripting: enabled) {
-  #view-static,
-  main:has(#view-tools[hidden]) .rewind :is(.rw-chart, .rw-detail, details) {
+  #view-static {
     animation: show-static 0s 3s backwards;
   }
   @keyframes show-static {

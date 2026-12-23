@@ -2,10 +2,13 @@
 
 import json
 import ssl
+from contextlib import ExitStack
 from datetime import UTC, datetime
+from functools import cache
 from hashlib import file_digest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING
 
 import duckdb
 import httpx2
@@ -15,9 +18,13 @@ from dataviz.download import download
 from dataviz.pipelines.waiting import analysis
 from dataviz.pipelines.waiting.snapshot import EDITION, ROOT
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 CACHE = Path(".local/waiting")
 OUTPUT = Path(".local/candidate/waiting")
 REFERENCE = ROOT / "waiting.json"
+SUPPLEMENT = ROOT / "sensitivity.json"
 LAG = (
     "https://huggingface.co/datasets/musacim/termination-lag-trajectories/"
     "resolve/cfd7808e4307a8b198c1ec85a8e4a7c705d91609/data"
@@ -62,7 +69,7 @@ def _check_host(request: httpx2.Request) -> None:
         raise ValueError("Unexpected dataset redirect")
 
 
-def _source(client: httpx2.Client, url: str) -> tuple[Path, dict]:
+def _source(client: Callable[[], httpx2.Client], url: str) -> tuple[Path, dict]:
     size, expected = INPUTS[url]
     path = CACHE / ("data_" + url.split("/data/")[1].replace("/", "_"))
     if path.resolve() != path.absolute():
@@ -71,7 +78,7 @@ def _source(client: httpx2.Client, url: str) -> tuple[Path, dict]:
         with TemporaryDirectory(dir=CACHE) as folder:
             temp = Path(folder) / "download"
             try:
-                digest = download(client, url, temp, size)
+                digest = download(client(), url, temp, size)
             except httpx2.HTTPError:
                 # The redirect URL can include a temporary file credential.
                 raise ValueError(f"Dataset transfer failed for {path.name}") from None
@@ -90,7 +97,7 @@ def _source(client: httpx2.Client, url: str) -> tuple[Path, dict]:
     }
 
 
-def _derive(files: dict[str, Path]) -> tuple[bytes, dict[str, int]]:
+def _derive(files: dict[str, Path]) -> tuple[bytes, bytes, dict[str, int]]:
     with duckdb.connect() as db:
         lanes = {}
         for key, split in (
@@ -105,15 +112,36 @@ def _derive(files: dict[str, Path]) -> tuple[bytes, dict[str, int]]:
         rows, groups, excluded = analysis.select(
             db, [file for url, file in files.items() if url.startswith(BENCH)]
         )
+    comparison = analysis.grid(groups)
     result = {
         "edition": EDITION,
         "rewind": lanes,
         "race": analysis.race(rows, groups),
-        "grid": analysis.grid(groups),
+        "grid": comparison.cells,
     }
-    return (
+    raw = (
         json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
-    ).encode(), excluded
+    ).encode()
+    supplement = {
+        "editionSha256": storage.digest(raw),
+        "blindSixtieths": analysis.blind_picks(groups),
+        "tasks": comparison.tasks,
+        "equalTaskGaps": comparison.equal_task_gaps,
+    }
+    return raw, storage.pretty(supplement), excluded
+
+
+def _client() -> httpx2.Client:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.load_default_certs()
+    return httpx2.Client(
+        verify=context,
+        headers={"User-Agent": "dataviz/1 (+https://github.com/eberkut/dataviz)"},
+        timeout=httpx2.Timeout(60, connect=10),
+        follow_redirects=True,
+        max_redirects=5,
+        event_hooks={"request": [_check_host]},
+    )
 
 
 def build() -> None:
@@ -122,22 +150,20 @@ def build() -> None:
     CACHE.mkdir(parents=True, exist_ok=True)
     files = {}
     sources = []
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    context.load_default_certs()
-    with httpx2.Client(
-        verify=context,
-        headers={"User-Agent": "dataviz/1 (+https://github.com/eberkut/dataviz)"},
-        timeout=httpx2.Timeout(60, connect=10),
-        follow_redirects=True,
-        max_redirects=5,
-        event_hooks={"request": [_check_host]},
-    ) as client:
+    with ExitStack() as stack:
+
+        @cache
+        def connected() -> httpx2.Client:
+            return stack.enter_context(_client())
+
         for url in INPUTS:
-            files[url], source = _source(client, url)
+            files[url], source = _source(connected, url)
             sources.append(source)
-    raw, excluded = _derive(files)
+    raw, supplement, excluded = _derive(files)
     if raw != storage.read(REFERENCE):
         raise ValueError("Reproduction differs from the frozen edition")
+    if supplement != storage.read(SUPPLEMENT):
+        raise ValueError("Reproduction differs from the sensitivity analysis")
     manifest = {
         "schemaVersion": 1,
         "methodVersion": 1,

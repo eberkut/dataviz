@@ -2,18 +2,18 @@
 import Page from "../layouts/Page.astro";
 import { href, projectById, repository, datasetStem } from "../lib/registry";
 import build from "../../.prepared/build.json";
-import { data } from "../projects/waiting/data";
+import { data, editionLabel } from "../projects/waiting/data";
 import { playback, position } from "../projects/waiting/rewind";
 import "../projects/waiting/waiting.css";
 const project = projectById("waiting");
 const { slug, title } = project;
 const { edition, sha256 } = build.datasets.waiting;
 const paths = project.experiments.map((part) => href(slug + part));
-const method =
+const source =
   repository +
   "/blob/" +
   (/^[a-f0-9]{40}$/.test(build.revision) ? build.revision : "main") +
-  "/docs/methodology/waiting.md";
+  "/";
 const { passing } = playback(data.rewind, position(new URLSearchParams()));
 ---
 
@@ -46,10 +46,10 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
     </a>
     <a href={paths[1]}>
       <span>02</span>
-      <h2>First back or first green?</h2>
+      <h2>First Isn’t Always Best</h2>
       <p>
-        Five attempts start together. One finishes first. Take its answer or
-        hold out for another?
+        Five attempts start together. If you can check each answer as it
+        arrives, how long is it worth waiting?
       </p>
       <b aria-hidden="true">→</b>
     </a>
@@ -73,10 +73,10 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       either grade.
     </p>
     <p>
-      Rewind uses 1,000 Qwen3-Coder runs on SWE-bench Verified from
+      Rewind uses 1,000 Qwen3-Coder runs on SWE-bench Verified from{" "}
       <a href="https://huggingface.co/datasets/musacim/termination-lag-trajectories">
         Termination Lag
-      </a>
+      </a>{" "}
       by Cim, Topcu and Kandemir (
       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). We
       reduced the patch grades to the steps when a result changed.
@@ -85,24 +85,31 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       The other experiments use Yoonho Lee’s{" "}
       <a href="https://huggingface.co/datasets/yoonholee/terminalbench-trajectories">
         recordings
-      </a>
+      </a>{" "}
       of{" "}
       <a href="https://www.tbench.ai/leaderboard/terminal-bench/2.0">
         Terminal-Bench 2.0
-      </a>
+      </a>{" "}
       (<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>). We
       grouped attempts by task, agent and model.{" "}
       {data.race.groups.toLocaleString("en-US")} groups had exactly five
       attempts with distinct finish times and usable grades.
     </p>
     <p>
-      Independent analysis · December 2026. All three experiments run on this
+      Independent analysis · {editionLabel}. All three experiments run on this
       device. No prompts or conversations are included.
     </p>
     <p>
-      <a href={method}>Calculations and exclusions</a> ·{" "}
+      <a href={source + "docs/methodology/waiting.md"}>
+        Calculations and exclusions
+      </a>{" "}
+      ·{" "}
       <a download href={href(datasetStem(project, sha256) + ".json")}>
         Download results (JSON)
+      </a>{" "}
+      ·{" "}
+      <a href={source + "data/waiting/sensitivity.json"}>
+        Alternative estimates (JSON)
       </a>
     </p>
   </section>

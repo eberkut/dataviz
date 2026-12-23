@@ -93,7 +93,8 @@ directory or downloaded archives.
 Follow the [reproduction procedure](../methodology/waiting.md#reproduce-the-edition) when
 reviewing a source or calculation change. The price promotion command leaves the research
 edition untouched. Before accepting a new edition, check the source licenses, file digests,
-cohort counts and worked examples. Review the payload, manifest and edition index together.
+cohort counts and worked examples. Review the payload, supplement, manifest and edition index
+together.
 Check that a link to the previous edition gives a warning before showing the new defaults.
 
 ## Authorize deployment
@@ -164,8 +165,11 @@ The summary counts errors from stale pages separately. A failed asset request on
 revision fails the test.
 
 In Rewind, the probe calculates the passing counts at steps 25 and 26 from the selected
-recordings. It advances the playhead and reveals the lost pass for Django #11276. The
-research edition has no freshness deadline.
+recordings. It advances the playhead and reveals the lost pass for Django #11276. Two shared links
+check the same edition digest on the other experiments. In the eighth race, extending the deadline
+from five to six extra minutes brings a passing answer into reach. In Still Running?, changing
+the remaining time from ten to thirty minutes removes the clear advantage of waiting. The research
+edition has no freshness deadline.
 
 For prices, the test checks the June counts before and after the format change. It checks fruit and
 vegetables separately. Each market needs at least one price from a survey week whose Thursday was
@@ -178,9 +182,11 @@ browser session. It collects no visitor traffic data.
 - For an old survey, investigate refresh failures and pending reviews. Rebuilding the same data does
   not advance its date.
 - For a confirmed regression, preserve the failing SHA, edition and diagnostic evidence. With
-  approval, restore the affected publication’s known-good payload and its matching manifest together
-  with their reference in `data/snapshots.json`. Preserve unrelated entries. Revert any incompatible
-  code in the same recovery change.
+  approval, restore the affected publication’s payload, manifest and entry in `data/snapshots.json`
+  from the same known-good revision. For Are We There Yet?, restore `data/waiting/sensitivity.json`
+  from that revision too. Production preparation checks its digest against the index and its
+  `editionSha256` against the payload. Preserve unrelated entries. Revert any incompatible code
+  in the same recovery change.
 - Repeat the production checks and obtain approval for a new signed change through the same
   deployment path. Verify the new SHA and restored edition on the live site. Record the recovery
   outcome. Never force-push or depend on an expired artifact.

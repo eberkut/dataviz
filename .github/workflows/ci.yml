@@ -191,10 +191,19 @@ jobs:
           path: web/dist/
           retention-days: 1
       - name: Report local Lighthouse results
-        if: always() && hashFiles('web/.lighthouseci/lhr-*.json') != ''
+        if: always() && hashFiles('web/.lighthouseci/assertion-results.json') != ''
         run: |
-          jq -r '"\(.requestedUrl) — performance \(.categories.performance.score), accessibility \(.categories.accessibility.score)"' \
-            web/.lighthouseci/lhr-*.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '
+            def score: if . == null then "—" else . * 100 | round end;
+            def shift: if . == null then "—" else (. * 1000 | round) / 1000 end;
+            "| Page | Median performance | Median CLS | Minimum accessibility |",
+            "| --- | ---: | ---: | ---: |",
+            (group_by(.url)[] |
+              .[0].url as $url |
+              INDEX(.auditProperty // .auditId) |
+              (.["cumulative-layout-shift"].actual | shift) as $cls |
+              "| \($url) | \(.performance.actual | score) | \($cls) | \(.accessibility.actual | score) |")
+          ' web/.lighthouseci/assertion-results.json >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve browser diagnostics
         if: always() && steps.scope.outputs.docs != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

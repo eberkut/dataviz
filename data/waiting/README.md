@@ -14,7 +14,7 @@ per-step patch grades and final results to stop positions and changes in pass st
 authors and identify these changes when reusing the derived data. Original repository code, tests
 and issue text retain their own terms and are absent from this edition.
 
-## First Back or First Green? and Still Running?
+## First Isn’t Always Best and Still Running?
 
 Yoonho Lee published the
 [Terminal-Bench 2.0 trajectories](https://huggingface.co/datasets/yoonholee/terminalbench-trajectories/tree/04e8940f5b6736a7ce8d22224fe2f2af74163ed2)
@@ -22,9 +22,26 @@ under [Apache 2.0](../../LICENSE). The recordings come from the
 [Terminal-Bench 2.0 leaderboard](https://www.tbench.ai/leaderboard/terminal-bench/2.0).
 
 The `race` and `grid` fields are modified extracts. They contain selected benchmark labels, times,
-binary outcomes, cohort totals and paired estimates. The reduction excludes conversation content,
-code, trial identifiers and activity logs. Retain the license and identify modifications when
-redistributing these extracts.
+binary outcomes, cohort totals and paired estimates. The [supplement](sensitivity.json) derives
+blind selection rates, task counts and equal-task estimates from the same trials.
+The reduction excludes conversation content, code, trial identifiers and activity logs.
+Retain the license and identify modifications when redistributing these extracts.
 
 The [method](../../docs/methodology/waiting.md) explains the selection, numerical conventions and
 reproduction command.
+
+## Reading the arrays
+
+- Each `rewind` row starts with the final step. The remaining numbers mark each change
+  in grade, starting from failure. For example, `[71, 23, 31]` passes at steps 23 through
+  30 and finishes failing at 71.
+- Each `race.cases` entry lists five attempts in finish order as `[seconds, pass]`, with
+  1 for a pass and 0 for a failure. The first entry in `race.byDelay` counts groups with
+  a passing first answer. Each subsequent entry adds one minute to the deadline.
+- In `grid`, row 0 is the start and column 0 means one minute left. Each cell gives the
+  counts for both passing, only waiting passing, only restarting passing and neither passing,
+  then the lower and upper 95% bounds in percentage points and the omitted resample count.
+- In the supplement, divide `blindSixtieths` by 60 and then by `race.groups` for the
+  probability of picking a pass at each delay. The `tasks` vector counts represented tasks
+  per elapsed minute. The `equalTaskGaps` matrix follows the grid and gives the wait rate
+  minus the restart rate in percentage points with each represented task weighted equally.
