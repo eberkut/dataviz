@@ -1,5 +1,20 @@
 [
   {
+    "id": "waiting",
+    "slug": "are-we-there-yet/",
+    "experiments": ["rewind/", "first-back-or-first-green/", "still-running/"],
+    "preview": "previews/waiting.png",
+    "previewAlt": "Are We There Yet? A tape recorder with a gold playhead.",
+    "title": "Are We There Yet?",
+    "lang": "en",
+    "language": "English",
+    "image": "waiting.svg",
+    "alt": "A reel-to-reel recorder with a gold playhead",
+    "active": true,
+    "fixtureNotice": "December 2026 research data",
+    "question": "Was the coding agent already done?"
+  },
+  {
     "id": "prices",
     "slug": "a-prix-mur/",
     "experiments": [],

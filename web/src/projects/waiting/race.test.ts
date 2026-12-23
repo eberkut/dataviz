@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import { clock, cohort, raceView, readRace } from "./race";
+import type { RaceData } from "./data";
+
+const initial = readRace(new URLSearchParams(), 3);
+const chess: RaceData["cases"][number]["attempts"] = [
+  [229.687, 0],
+  [386.42, 1],
+  [675.265, 1],
+  [923.31, 0],
+  [926.065, 0],
+];
+describe("five-way race", () => {
+  it("keeps unrevealed grades and later finishes out of the preview", () => {
+    const preview = raceView(chess, initial);
+    expect(preview.rows.filter((r) => r.time !== "—")).toHaveLength(1);
+    expect(new Set(preview.rows.map((r) => r.width)).size).toBe(1);
+    expect(preview.rows.every((r) => !r.late)).toBe(true);
+    expect(preview.rows.map((r) => r.label).sort()).toEqual([
+      "Returned",
+      "Running",
+      "Running",
+      "Running",
+      "Running",
+    ]);
+    expect(preview.rows).toEqual(raceView(chess, initial).rows);
+    expect(clock(59.6)).toBe("1:00");
+  });
+  it("allows a later pass without using rounded times at the cutoff", () => {
+    const first = raceView(chess, { ...initial, decision: "first" });
+    const wait = raceView(chess, { ...initial, decision: "wait" });
+    expect(
+      raceView(
+        chess.map(([t]) => [t, 0]),
+        { ...initial, decision: "wait" },
+      ).result,
+    ).toContain("All five");
+    expect(
+      raceView(
+        chess.map(([t]) => [t, 1]),
+        { ...initial, decision: "first" },
+      ).result,
+    ).toContain("first answer passed");
+    expect(first.returned).toBe(1);
+    expect(first.result).toContain("No pass");
+    expect(wait.returned).toBe(2);
+    expect(wait.result).toContain("A pass");
+    expect(
+      wait.rows.filter((r) => r.label === "Passed" && !r.late),
+    ).toHaveLength(1);
+    expect(
+      raceView(chess, { ...initial, delay: 2, decision: "wait" }).returned,
+    ).toBe(1);
+    const edge: typeof chess = [
+      [0.1, 0],
+      [60.1, 0],
+      [60.2, 1],
+      [61, 0],
+      [62, 0],
+    ];
+    expect(
+      raceView(edge, { ...initial, delay: 1, decision: "reveal" }).result,
+    ).toContain("No pass");
+  });
+  it("bounds and validates share parameters", () => {
+    expect(
+      readRace(new URLSearchParams("case=2&decision=wait&delay=1.6"), 3),
+    ).toEqual({ index: 1, delay: 2, decision: "wait" });
+    expect(
+      readRace(new URLSearchParams("case=4&decision=maybe&delay=x"), 3),
+    ).toEqual(initial);
+    expect(
+      readRace(new URLSearchParams("case=1&decision=first&delay=31"), 3).delay,
+    ).toBe(30);
+    expect(
+      readRace(new URLSearchParams("decision=reveal&delay=-1"), 3).delay,
+    ).toBe(1);
+  });
+  it("counts attempts for random selection and groups otherwise", () => {
+    const data: RaceData = {
+      groups: 8197,
+      rows: 52104,
+      tasks: 89,
+      pairs: 95,
+      passes: 18054,
+      byDelay: [3826, 4266, 4459, 4566, 4625, 4683],
+      ever: 4983,
+      cases: [],
+    };
+    expect(cohort(data, 5).map((r) => [r.count, r.total])).toEqual([
+      [18054, 40985],
+      [3826, 8197],
+      [4683, 8197],
+      [4983, 8197],
+    ]);
+    expect(data.byDelay.map((_, i) => cohort(data, i)[2].count)).toEqual(
+      [...data.byDelay].sort((a, b) => a - b),
+    );
+  });
+});
+
+it("varies the finish order of every lane across the ten examples", () => {
+  const results = Array.from(
+    { length: 10 },
+    (_, index) =>
+      raceView(chess, { ...initial, index, decision: "reveal" }).rows,
+  );
+  for (let lane = 0; lane < 5; lane++) {
+    expect(
+      new Set(results.map((rows) => rows[lane].time)).size,
+    ).toBeGreaterThan(2);
+  }
+});

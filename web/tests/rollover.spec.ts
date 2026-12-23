@@ -50,6 +50,7 @@ function build(root: string) {
   symlinkSync(resolve("node_modules"), join(root, "node_modules"), "dir");
   const prepared = join(root, ".prepared");
   mkdirSync(prepared);
+  cpSync(".prepared/waiting.json", join(prepared, "waiting.json"));
   const data = nextYear();
   const bytes = JSON.stringify(data);
   const sha256 = createHash("sha256").update(bytes).digest("hex");
@@ -59,7 +60,10 @@ function build(root: string) {
     JSON.stringify({
       profile: "production",
       revision: "synthetic",
-      datasets: { prices: { edition: data.edition, sha256 } },
+      datasets: {
+        ...JSON.parse(readFileSync(".prepared/build.json", "utf8")).datasets,
+        prices: { edition: data.edition, sha256 },
+      },
     }),
   );
   execFileSync(

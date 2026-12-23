@@ -1,3 +1,4 @@
+import { imageUrl } from "../../lib/download";
 import {
   credit,
   weekReference,
@@ -264,18 +265,5 @@ export async function chartUrl(
   format: "png" | "svg",
 ) {
   const svg = card(wheel, data, state, digest);
-  let url =
-    "data:image/svg+xml;charset=utf-8," +
-    encodeURIComponent(new XMLSerializer().serializeToString(svg));
-  if (format === "png") {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    canvas.getContext("2d")!.drawImage(image, 0, 0);
-    url = canvas.toDataURL("image/png");
-  }
-  return url;
+  return imageUrl(new XMLSerializer().serializeToString(svg), format);
 }

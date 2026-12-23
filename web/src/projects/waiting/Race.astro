@@ -1,0 +1,313 @@
+---
+import type { RaceData } from "./data";
+import { clock, cohort, raceView, readRace } from "./race";
+import "./race.css";
+
+interface Props {
+  data: RaceData;
+}
+const { data } = Astro.props;
+const initial = readRace(new URLSearchParams(), data.cases.length);
+const example = data.cases[0];
+const view = raceView(example.attempts, initial);
+const format = (n: number) => n.toLocaleString("en-US");
+---
+
+<section class="race" aria-label="Five attempts">
+  <p>
+    Five attempts start together. Take the first answer or wait for more before
+    you see the grades.
+  </p>
+  <div class="race-board">
+    <div class="race-heading">
+      <label>
+        Task{" "}
+        <select id="race-case" disabled>
+          {data.cases.map((c, i) => (
+            <option value={i + 1}>{c.task}</option>
+          ))}
+        </select>
+      </label>
+      <span id="race-model">
+        {example.agent} · {example.model}
+      </span>
+    </div>
+    <div class="race-times">
+      <span>
+        First back <b id="race-first">{clock(view.first)}</b>
+      </span>
+      <span>
+        Deadline <b id="race-end">{clock(view.deadline)}</b>
+      </span>
+    </div>
+    <div class="race-answer" role="status" aria-atomic="true">
+      <strong id="race-outcome">{view.result}</strong>
+      <span id="race-context">
+        Choose a deadline, then see all five grades.
+      </span>
+    </div>
+    <table
+      class="race-lanes"
+      style={`--now:${(100 * view.first) / view.scale}%;--cut:${(100 * view.deadline) / view.scale}%`}
+    >
+      <caption>Time from launch · min:sec</caption>
+      <thead>
+        <tr>
+          <th scope="col">Run</th>
+          <th scope="col" aria-hidden="true">
+            <span class="race-axis">
+              <span>0</span>
+              <span id="race-mid">{clock(view.scale / 2)}</span>
+              <span id="race-max">{clock(view.scale)}</span>
+            </span>
+          </th>
+          <th scope="col">Finish</th>
+          <th scope="col">State</th>
+        </tr>
+      </thead>
+      <tbody>
+        {view.rows.map((row) => (
+          <tr data-result={row.label}>
+            <th scope="row">{row.letter}</th>
+            <td aria-hidden="true">
+              <div class="race-track">
+                <span style={`width:${row.width}%`}></span>
+              </div>
+            </td>
+            <td>{row.time}</td>
+            <td>{row.label}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <div class="race-caption">
+      <span>Gold · deadline</span>
+      <span id="race-explain">Dotted · running</span>
+    </div>
+  </div>
+  <div class="race-controls">
+    <label for="race-delay">
+      Extra time <strong id="race-minutes">5 min</strong>
+    </label>
+    <input
+      id="race-delay"
+      type="range"
+      min="1"
+      max="30"
+      value="5"
+      aria-valuetext="5 minutes"
+      disabled
+    />
+    <button id="race-first-choice" disabled>
+      Take the first
+    </button>
+    <button class="primary" id="race-wait" disabled>
+      Wait 5 min
+    </button>
+    <button id="race-reveal" disabled>
+      Reveal all
+    </button>
+    <button id="race-reset" disabled>
+      Reset
+    </button>
+  </div>
+  <noscript>
+    {raceView(example.attempts, { ...initial, decision: "first" }).result}
+    With five more minutes:{" "}
+    {raceView(example.attempts, { ...initial, decision: "wait" }).result}
+    Enable JavaScript to change the deadline.
+  </noscript>
+  <section class="race-cohort">
+    <h2>How often does waiting pay off?</h2>
+    <p>
+      Across {format(data.groups)} groups, each with five attempts, how often
+      could you get a passing answer? Waiting only helps if you can tell which
+      answers pass.
+    </p>
+    <table>
+      <caption>Terminal-Bench 2.0 · benchmark pass rates</caption>
+      <thead>
+        <tr>
+          <th scope="col">Selection</th>
+          <th scope="col">Passes / total</th>
+          <th scope="col">Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        {cohort(data, initial.delay).map((row) => (
+          <tr>
+            <th scope="row">{row.name}</th>
+            <td>
+              {format(row.count)} / {format(row.total)}
+            </td>
+            <td>{row.rate.toFixed(1)}%</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p>
+      “Within” counts a group if at least one attempt passed by the deadline,
+      including the first to finish. “No time limit” counts any pass. Both give
+      upper bounds with a reliable evaluator.
+    </p>
+  </section>
+  <details>
+    <summary>How the race works</summary>
+    <p>
+      These are recorded attempts from Yoonho Lee’s Terminal-Bench 2.0
+      trajectories. We replay them as if they started together, with no
+      competition for resources or time needed to check an answer. Lane order is
+      shuffled. Times are rounded to the nearest second for display only.
+    </p>
+    <p>
+      The examples illustrate individual races. For the comparison we grouped{" "}
+      {format(data.rows)} attempts by task, agent and model. We kept groups with
+      exactly five distinct trials, five different positive durations and a pass
+      or fail for each. That left {format(data.groups * 5)} attempts across{" "}
+      {data.tasks} tasks and {data.pairs} agent and model combinations. The
+      random baseline uses every retained attempt. The other rates count each
+      group once.
+    </p>
+  </details>
+</section>
+<script>
+  import type { RaceData } from "./data";
+  import { clock, cohort, raceView, readRace, type RaceState } from "./race";
+  import { createNavigation } from "../../lib/navigation";
+  import { bindTools, pageUrl, pageParams, frame } from "./tools";
+
+  const el = (id: string) => document.getElementById("race-" + id)!;
+  const { race, edition }: { race: RaceData; edition: string } = JSON.parse(
+    document.getElementById("snapshot")!.textContent!,
+  );
+  const select = el("case") as HTMLSelectElement;
+  const slider = el("delay") as HTMLInputElement;
+  const lanes = document.querySelector<HTMLTableElement>(".race-lanes")!;
+  const summary =
+    document.querySelector<HTMLTableElement>(".race-cohort table")!;
+  const navigation = createNavigation(history);
+  let state = readRace(pageParams(), race.cases.length);
+  const url = () =>
+    pageUrl({
+      case: String(state.index + 1),
+      delay: String(state.delay),
+      ...(state.decision ? { decision: state.decision } : {}),
+    });
+  function render() {
+    const { delay, index, decision } = state;
+    const item = race.cases[index];
+    const view = raceView(item.attempts, state);
+    select.value = String(index + 1);
+    slider.value = String(delay);
+    slider.setAttribute(
+      "aria-valuetext",
+      delay === 1 ? "1 minute" : delay + " minutes",
+    );
+    el("model").textContent = item.agent + " · " + item.model;
+    el("minutes").textContent = delay + " min";
+    el("wait").textContent = "Wait " + delay + " min";
+    el("first").textContent = clock(view.first);
+    el("end").textContent = clock(view.deadline);
+    el("mid").textContent = clock(view.scale / 2);
+    el("max").textContent = clock(view.scale);
+    el("explain").textContent = decision
+      ? "* After deadline"
+      : "Dotted · running";
+    el("outcome").textContent = view.result;
+    el("context").textContent = decision
+      ? (decision === "first"
+          ? "You took the first. "
+          : decision === "wait"
+            ? "You waited " + delay + " min. "
+            : "All grades revealed. ") +
+        view.returned +
+        " of 5 finished by " +
+        clock(view.deadline) +
+        "."
+      : "Choose a deadline, then see all five grades.";
+    lanes.style.setProperty("--now", (100 * view.first) / view.scale + "%");
+    lanes.style.setProperty("--cut", (100 * view.deadline) / view.scale + "%");
+    view.rows.forEach((lane, i) => {
+      const row = lanes.tBodies[0].rows[i];
+      row.dataset.result = lane.label;
+      row.querySelector("span")!.style.width = lane.width + "%";
+      row.cells[2].textContent = lane.time + (lane.late ? "*" : "");
+      row.cells[3].textContent = lane.label;
+    });
+    const selected = cohort(race, delay)[2];
+    const cells = summary.tBodies[0].rows[2].cells;
+    cells[0].textContent = selected.name;
+    cells[1].textContent =
+      selected.count.toLocaleString("en-US") +
+      " / " +
+      selected.total.toLocaleString("en-US");
+    cells[2].textContent = selected.rate.toFixed(1) + "%";
+  }
+  function change(next: RaceState, push = true) {
+    state = next;
+    render();
+    invalidate();
+    if (push) navigation.push(url());
+    else navigation.replace(url());
+  }
+  select.onchange = () =>
+    change({ ...state, index: Number(select.value) - 1, decision: null });
+  slider.oninput = () =>
+    change({ ...state, delay: Number(slider.value), decision: null }, false);
+  el("first-choice").onclick = () => change({ ...state, decision: "first" });
+  el("wait").onclick = () => change({ ...state, decision: "wait" });
+  el("reveal").onclick = () => change({ ...state, decision: "reveal" });
+  el("reset").onclick = () =>
+    change(readRace(new URLSearchParams(), race.cases.length));
+  window.addEventListener("popstate", () => {
+    navigation.cancel();
+    state = readRace(pageParams(), race.cases.length);
+    render();
+  });
+  render();
+  for (const el of document.querySelectorAll<HTMLButtonElement>(
+    ".race [disabled]",
+  ))
+    el.disabled = false;
+  function exportRace() {
+    const item = race.cases[state.index];
+    const view = raceView(item.attempts, state);
+    const x = 145 + (700 * view.deadline) / view.scale;
+    const rows = view.rows
+      .map((row, i) => {
+        const y = 156 + i * 56;
+        const color =
+          row.label === "Passed"
+            ? "#79dcb2"
+            : row.label === "Failed"
+              ? "#ffb387"
+              : "#1b2546";
+        return `<text x="64" y="${y}">${row.letter}</text>
+    <path d="M145 ${y - 8}h700" stroke="#aab1ba"/>
+    <rect x="145" y="${y - 22}" width="${row.width * 7}" height="28" fill="${color}" stroke="#1b2546"/>
+    <text x="890" y="${y}">${row.time} ${row.label}${row.late ? " *" : ""}</text>`;
+      })
+      .join("");
+    const rates = cohort(race, state.delay)
+      .map(({ name, count, total, rate }, i) => {
+        const y = 555 + i * 40;
+        return `<text x="64" y="${y}">${name}</text><text x="485" y="${y}">${count} / ${total}</text><text x="890" y="${y}">${rate.toFixed(1)}%</text>`;
+      })
+      .join("");
+    return frame(
+      "First back or first green?",
+      edition,
+      `<g font-size="25" font-family="monospace" fill="#1b2546">
+  <text x="64" y="36">${item.task} · ${item.agent} · ${item.model}</text>
+  <text x="64" y="91">First back ${clock(view.first)} · Deadline ${clock(view.deadline)} · Scale 0–${clock(view.scale)} (min:sec)</text>
+  ${rows}<path stroke="#a06508" stroke-width="5" d="M${x} 116v279"/>
+  <text x="64" y="438" font-weight="bold">${view.result}</text>
+  <text x="64" y="486">Gold = deadline · * late · Clocks start at launch</text>
+  ${rates}
+  <text x="64" y="740" font-size="22">+${state.delay} min from first return · Waiting assumes a reliable evaluator.</text></g>`,
+      780,
+    );
+  }
+  const invalidate = bindTools(url, exportRace);
+  performance.mark("chart-ready");
+</script>

@@ -1,0 +1,13 @@
+---
+import Experiment from "../../projects/waiting/Experiment.astro";
+import Still from "../../projects/waiting/Still.astro";
+import { data } from "../../projects/waiting/data";
+---
+
+<Experiment
+  index={2}
+  title="Still Running?"
+  description="Your coding agent has ten minutes left. Compare waiting with restarting across recorded Terminal-Bench attempts."
+>
+  <Still data={data.grid} />
+</Experiment>

@@ -1,0 +1,233 @@
+{
+  "$defs": {
+    "Attempt": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "enum": [
+            0,
+            1
+          ],
+          "type": "integer"
+        }
+      ],
+      "type": "array"
+    },
+    "Case": {
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "const": "codex",
+          "title": "Agent",
+          "type": "string"
+        },
+        "attempts": {
+          "items": {
+            "$ref": "#/$defs/Attempt"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "title": "Attempts",
+          "type": "array"
+        },
+        "model": {
+          "const": "gpt-5.2@openai",
+          "title": "Model",
+          "type": "string"
+        },
+        "task": {
+          "pattern": "^[a-z0-9-]+$",
+          "title": "Task",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task",
+        "agent",
+        "model",
+        "attempts"
+      ],
+      "title": "Case",
+      "type": "object"
+    },
+    "Cell": {
+      "maxItems": 7,
+      "minItems": 7,
+      "prefixItems": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "$ref": "#/$defs/Percentage"
+        },
+        {
+          "$ref": "#/$defs/Percentage"
+        },
+        {
+          "minimum": 0,
+          "type": "integer"
+        }
+      ],
+      "type": "array"
+    },
+    "Cohort": {
+      "items": {
+        "items": {
+          "$ref": "#/$defs/Step"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "maxItems": 500,
+      "minItems": 500,
+      "type": "array"
+    },
+    "Percentage": {
+      "maximum": 100,
+      "minimum": -100,
+      "type": "number"
+    },
+    "Race": {
+      "additionalProperties": false,
+      "properties": {
+        "byDelay": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 31,
+          "minItems": 31,
+          "title": "Bydelay",
+          "type": "array"
+        },
+        "cases": {
+          "items": {
+            "$ref": "#/$defs/Case"
+          },
+          "maxItems": 10,
+          "minItems": 10,
+          "title": "Cases",
+          "type": "array"
+        },
+        "ever": {
+          "const": 4983,
+          "title": "Ever",
+          "type": "integer"
+        },
+        "groups": {
+          "const": 8197,
+          "title": "Groups",
+          "type": "integer"
+        },
+        "pairs": {
+          "const": 95,
+          "title": "Pairs",
+          "type": "integer"
+        },
+        "passes": {
+          "const": 18054,
+          "title": "Passes",
+          "type": "integer"
+        },
+        "rows": {
+          "const": 52104,
+          "title": "Rows",
+          "type": "integer"
+        },
+        "tasks": {
+          "const": 89,
+          "title": "Tasks",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rows",
+        "groups",
+        "pairs",
+        "tasks",
+        "passes",
+        "ever",
+        "byDelay",
+        "cases"
+      ],
+      "title": "Race",
+      "type": "object"
+    },
+    "Rewind": {
+      "additionalProperties": false,
+      "properties": {
+        "mini": {
+          "$ref": "#/$defs/Cohort"
+        },
+        "openHands": {
+          "$ref": "#/$defs/Cohort"
+        }
+      },
+      "required": [
+        "mini",
+        "openHands"
+      ],
+      "title": "Rewind",
+      "type": "object"
+    },
+    "Step": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "edition": {
+      "const": "2026-12",
+      "title": "Edition",
+      "type": "string"
+    },
+    "grid": {
+      "items": {
+        "items": {
+          "$ref": "#/$defs/Cell"
+        },
+        "maxItems": 45,
+        "minItems": 45,
+        "type": "array"
+      },
+      "maxItems": 31,
+      "minItems": 31,
+      "title": "Grid",
+      "type": "array"
+    },
+    "race": {
+      "$ref": "#/$defs/Race"
+    },
+    "rewind": {
+      "$ref": "#/$defs/Rewind"
+    }
+  },
+  "required": [
+    "edition",
+    "rewind",
+    "race",
+    "grid"
+  ],
+  "title": "Waiting",
+  "type": "object"
+}

@@ -1,0 +1,35 @@
+name: Reproduce coding-agent results
+"on":
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Edition with reviewed source revisions
+        type: choice
+        options: ['2026-12']
+        required: true
+
+permissions: {}
+jobs:
+  reproduce:
+    if: github.repository == 'eberkut/dataviz' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      UV_LOCKED: '1'
+      EDITION: ${{ inputs.edition }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          web: 'false'
+      - name: Reproduce the pinned edition and compare results
+        run: |
+          jq -e --arg edition "$EDITION" '.active.waiting.edition == $edition' data/snapshots.json
+          uv run --no-default-groups --group research python -m dataviz waiting
+          jq -e --slurp 'map(del(.sources[].retrievedAt)) | .[0] == .[1]' \
+            data/waiting/manifest.json .local/candidate/waiting/manifest.json
+          sha256sum .local/candidate/waiting/waiting.json >> "$GITHUB_STEP_SUMMARY"

@@ -46,6 +46,11 @@ def test_pinned_actions_and_upload_allowlist():
     allowed = {
         ("ci", "browsers"): diagnostics | {"web/.lighthouseci/lhr-*.html"},
         ("verify-live", "smoke"): diagnostics,
+        ("weather", "inventory"): {".local/weather/inventory.json"},
+        ("weather", "smoke"): {".local/weather/groups/${{ matrix.code }}/"},
+        ("weather", "national"): {".local/weather/groups/${{ matrix.code }}/"},
+        ("weather", "validate-smoke"): {".local/weather/report.json"},
+        ("weather", "collect"): {".local/weather/report.json"},
         ("refresh-prices", "candidate"): {
             ".local/candidate/prices/prices.json",
             ".local/candidate/prices/manifest.json",
@@ -373,3 +378,15 @@ def test_stale_then_current_site(tmp_path):
     assert "Attempt 1 failed with deployment mismatch" in summary
     assert "Attempt 2 matched production " + REVISION in summary
     assert EDITION in summary
+
+
+def test_reproduction_is_manual_and_cannot_upload_trace_files():
+    workflow = dict(workflows())["refresh-agents"]
+    assert set(workflow["on"]) == {"workflow_dispatch"}
+    active = json.loads(Path("data/snapshots.json").read_bytes())["active"]["waiting"]
+    edition = workflow["on"]["workflow_dispatch"]["inputs"]["edition"]
+    assert edition["options"] == [active["edition"]]
+    job = workflow["jobs"]["reproduce"]
+    assert "github.ref == 'refs/heads/main'" in job["if"]
+    assert not any("upload" in step.get("uses", "") for step in job["steps"])
+    assert "python -m dataviz waiting" in job["steps"][-1]["run"]

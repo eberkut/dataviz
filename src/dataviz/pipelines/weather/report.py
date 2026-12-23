@@ -1,0 +1,134 @@
+"""Reconcile downloaded groups with the same inventory before measuring national coverage."""
+
+import gzip
+import json
+import re
+from collections import Counter
+from datetime import date
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from dataviz import storage
+from dataviz.pipelines.weather import batch, source
+from dataviz.pipelines.weather import observations as obs
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+def _yearly(grids: dict[str, np.ndarray]) -> list[int]:
+    """Estimate independent group-year chunks including the station keys."""
+    sizes = []
+    for year in range(obs.START.year, obs.END.year):
+        first, stop = YEAR_BOUNDS[year]
+        chunk = bytearray()
+        for station, values in sorted(grids.items()):
+            segment = values[first:stop]
+            if segment.any():
+                chunk.extend(station.encode("ascii"))
+                chunk.extend(segment.tobytes())
+        sizes.append(len(gzip.compress(chunk, compresslevel=6, mtime=0)))
+    return sizes
+
+
+YEAR_BOUNDS = {
+    year: ((date(year, 1, 1) - obs.START).days * 240, (date(year + 1, 1, 1) - obs.START).days * 240)
+    for year in range(obs.START.year, obs.END.year)
+}
+
+
+def _verify(group: dict, directory: Path) -> dict[str, np.ndarray]:
+    grids = {}
+    code = group["code"]
+    metro = len(code) == batch.METRO_WIDTH
+    for station in group["stations"]:
+        key = station["id"]
+        if not re.fullmatch(r"[0-9]{8}", key) or key in grids:
+            raise ValueError("Invalid or duplicate station")
+        grid = batch.decode(directory / f"{code}-{key}.bin", station)
+        if not obs.coverage(grid, metropolitan=metro).items() <= station.items():
+            raise ValueError("Station coverage mismatch")
+        grids[key] = grid
+    if not grids:
+        raise ValueError("Empty group")
+    return grids
+
+
+def collect(inventory: Path, groups: Path, *, smoke_only: bool) -> dict:
+    raw = storage.read(inventory)
+    data = json.loads(raw)
+    expected = source.SMOKE if smoke_only else data["groups"]
+    if not expected or sorted(f.stem for f in groups.glob("*.json")) != sorted(expected):
+        raise ValueError("Group set differs from requested inventory")
+    results = []
+    samples = {}
+    strict = {}
+    statuses = {}
+    stations = {}
+    binaries = set()
+    for code in expected:
+        group = json.loads(storage.read(groups / f"{code}.json"))
+        wanted = [r["id"] for r in data["resources"] if r["code"] == code]
+        if (
+            group["inventory"] != storage.digest(raw)
+            or group["version"] != batch.VERSION
+            or group["grid"] != batch.GRID
+            or group["basis"] != ("UTC" if len(code) == batch.METRO_WIDTH else "FU")
+            or group["code"] != code
+            or [s["id"] for s in group["sources"]] != wanted
+        ):
+            raise ValueError("Invalid group manifest")
+        grids = _verify(group, groups)
+        if grids.keys() & stations.keys():
+            raise ValueError("Station appears in several groups")
+        stations.update({s["id"]: s for s in group["stations"]})
+        binaries.update(f"{code}-{key}.bin" for key in grids)
+        for key in grids.keys() & batch.REFERENCES.keys():
+            samples[key] = obs.january(grids[key])
+            strict[key] = obs.counts(*obs.january(grids[key], strict=True))
+            statuses[key] = np.bincount(
+                grids[key][obs.DAYTIME[obs.JANUARY]].ravel(), minlength=batch.MAX_STATUS + 1
+            ).tolist()
+        group["annualBytes"] = _yearly(grids)
+        group["eligibleCount"] = sum(s["eligible"] for s in group["stations"])
+        results.append(group)
+    if {p.name for p in groups.glob("*.bin")} != binaries:
+        raise ValueError("Unexpected station files")
+    reference = {key: obs.counts(*pair) for key, pair in samples.items()}
+    if reference != batch.REFERENCES:
+        raise ValueError(f"Reference counts changed: {reference}")
+    common = np.logical_and.reduce([pair[0] for pair in samples.values()])
+    sizes = [item["bytes"] for item in stations.values()]
+    p50, p95 = np.percentile(sizes, [50, 95], method="higher")
+    annual = np.sum([group["annualBytes"] for group in results], axis=0)
+    return {
+        "groups": results,
+        "groupCount": len(results),
+        "expectedSlotsByMonth": (np.bincount(obs.MONTHS) * 240).tolist(),
+        "missingYears": {c: data["missingYears"][c] for c in expected if data["missingYears"][c]},
+        "peakRSSKiB": max(g["peakRSSKiB"] for g in results),
+        "sampledPeakScratchBytes": max(g["sampledPeakScratchBytes"] for g in results),
+        "statuses": {
+            key: sum(s[key] for s in stations.values())
+            for key in ("known", "provisional", "duplicates", "conflicts")
+        },
+        "stationCount": len(sizes),
+        "eligibleCount": sum(g["eligibleCount"] for g in results),
+        "exclusions": Counter(s["exclusion"] for s in stations.values() if s["exclusion"]),
+        "payloadBytes": {"p50": int(p50), "p95": int(p95), "max": max(sizes), "total": sum(sizes)},
+        "reference": reference,
+        "strictReference": strict,
+        "referenceStatusCounts": statuses,
+        "common": {key: obs.counts(common, pair[1]) for key, pair in samples.items()},
+        "sourceBytes": sum(s["size"] for s in data["resources"] if s["code"] in expected),
+        "processingMinutes": sum(g["seconds"] for g in results) / 60,
+        "snapshotBytes": int(annual.sum()),
+        "annualBytes": annual.tolist(),
+        "rollover": {
+            "from": "2006-2024",
+            "to": "2007-2025",
+            "reusedBytes": int(annual[1:-1].sum()),
+            "addedBytes": int(annual[-1]),
+        },
+    }

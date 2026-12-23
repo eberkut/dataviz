@@ -194,3 +194,30 @@ test("the published price file, answer and selected format agree", async ({
     await expect(page.locator("#count")).toHaveText(count + "/" + june.length);
   }
 });
+
+test("the published replay follows the selected edition through a change in grade", async ({
+  page,
+}) => {
+  if (live) test.setTimeout(120000);
+  const study = projects.find((p) => p.id === "waiting")!;
+  const { bytes, sha256 } = payload(study.id);
+  const data = JSON.parse(bytes.toString());
+  await openRevision(page, study.slug + "rewind/", expectedRevision());
+  await expect(page.locator("#snapshot")).toHaveAttribute(
+    "data-sha256",
+    sha256,
+  );
+  const at = (step: number) =>
+    data.rewind.mini.filter(
+      ([, ...flips]: number[]) => flips.filter((t) => t <= step).length % 2,
+    ).length;
+  await expect(page.locator("#rw-count")).toHaveText(
+    at(25) + " of 500 passed at step 25",
+  );
+  await page.locator("#rw-more").click();
+  await expect(page.locator("#rw-count")).toHaveText(
+    at(26) + " of 500 passed at step 26",
+  );
+  await page.locator("#rw-reveal").click();
+  await expect(page.locator("#rw-history")).toContainText("31–71 fail");
+});

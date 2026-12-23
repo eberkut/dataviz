@@ -1,3 +1,4 @@
+import { shareView } from "../../lib/download";
 import { pairedWeeks } from "./paired";
 import { createNavigation } from "../../lib/navigation";
 import {
@@ -816,12 +817,8 @@ element("share").onclick = async () => {
   const shared = state;
   const url = new URL(queryOf(state, data.edition, digest), location.href).href;
   try {
-    if (navigator.share) {
-      await navigator.share({ url });
-      return;
-    }
-    await navigator.clipboard.writeText(url);
-    if (shared === state) element("notice").textContent = "Lien copié.";
+    if ((await shareView(url)) && shared === state)
+      element("notice").textContent = "Lien copié.";
   } catch (error) {
     if (shared !== state) return;
     if (error instanceof Error && error.name === "AbortError") return;
