@@ -42,6 +42,14 @@ def promote(
 
 
 @app.command()
+def waiting() -> None:
+    """Reproduce the dated coding-agent edition in a separate candidate directory."""
+    from dataviz.pipelines.waiting.reproduce import build  # noqa: PLC0415
+
+    build()
+
+
+@app.command()
 def prepare(
     profile: Annotated[Literal["fixtures", "production"], typer.Option()],
     manifest: Path | None = None,

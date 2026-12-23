@@ -8,6 +8,10 @@ includes the data and the steps to reproduce its calculations.
 
 ## Publications
 
+[**Are We There Yet?**](https://eberkut.github.io/dataviz/are-we-there-yet/) (English) lets you
+decide when to stop a coding agent, how long to wait for a passing answer and whether to restart.
+[Method](docs/methodology/waiting.md) · [Data and attribution](data/waiting/README.md)
+
 [**À prix mûr**](https://eberkut.github.io/dataviz/a-prix-mur/) (French) asks when French fruit
 and vegetables cost no more than comparable imports in supermarkets.
 [Method](docs/methodology/prices.md) · [Data and attribution](data/prices/README.md)

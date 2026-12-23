@@ -18,10 +18,12 @@ const teasers = import.meta.glob<AstroInstance>("../projects/*/Teaser.astro");
       <span lang="en">Play with open data.</span>
     </p>
   </div>
-  {projects.map(async (project) => {
-    const load = teasers[`../projects/${project.id}/Teaser.astro`];
-    if (!load) throw Error("Missing teaser for " + project.id);
-    const { default: Teaser } = await load();
-    return <Teaser project={project} />;
-  })}
+  <div class="collection">
+    {projects.map(async (project) => {
+      const load = teasers[`../projects/${project.id}/Teaser.astro`];
+      if (!load) throw Error("Missing teaser for " + project.id);
+      const { default: Teaser } = await load();
+      return <Teaser project={project} />;
+    })}
+  </div>
 </Page>

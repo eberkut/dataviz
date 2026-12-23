@@ -20,9 +20,16 @@ uv run python -m dataviz prepare --profile fixtures
 npm --prefix web run dev
 ```
 
-Open [the local collection](http://localhost:4321/dataviz/). A banner identifies each example.
-Try the [June price comparison](docs/methodology/prices.md#reproduce-the-june-example) to check
-the controls against known results. Stop the development server before building.
+Open [the local collection](http://localhost:4321/dataviz/). A banner identifies each example. Try
+the [June price comparison](docs/methodology/prices.md#reproduce-the-june-example) to check the
+controls against known results. In [Rewind](http://localhost:4321/dataviz/are-we-there-yet/rewind/),
+choose **Stop and reveal** at step 25. Django #11276 passes at that step and fails at step 31. Stop
+the development server before building.
+
+The small [coding-agent edition](docs/methodology/waiting.md) is bundled in full. Only its
+reproduction command downloads research data. The
+[weather coverage checks](docs/runbooks/weather.md) run separately and produce no public pages.
+Neither operation is needed for a local preview.
 
 ## Test prerequisites
 
@@ -54,8 +61,8 @@ npm --prefix web run test
 
 | Layer | What it checks |
 | --- | --- |
-| [Python unit tests](tests/unit/) | Parse synthetic exports, compare frozen observations and check how corrections affect the counts. |
-| [Vitest](web/vitest.config.ts) | Check history updates, the registry, schema, calendar geometry and price calculations against the June example and boundary cases. |
+| [Python unit tests](tests/unit/) | Parse synthetic exports, check cohort selection and compare rainfall windows and paired counts. |
+| [Vitest](web/vitest.config.ts) | Check history updates, the registry, calendar geometry, price comparisons and decisions in all three coding-agent experiments. |
 | [Integration tests](tests/integration/) | Run the CLI, simulate RNM responses, verify independent editions, interrupt file replacements, check the docs and workflow scripts, and build Astro in temporary directories. |
 | [Playwright](web/tests/) | Use the built site in Chromium, Firefox and WebKit. Compare the displayed counts with the data, follow shared links and inspect SVG contents and PNG pixels. |
 

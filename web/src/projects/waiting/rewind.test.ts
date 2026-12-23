@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { illustration, params, playback, position } from "./rewind";
+
+// Include an immediate pass, a one-step recovery, a late loss and an unfinished run.
+const mini = [[1, 1], [71, 23, 31], [64, 14, 21, 23, 27, 31, 35, 54], [100]];
+const data = {
+  mini,
+  openHands: [
+    [39, 19],
+    [36, 18],
+  ],
+};
+const initial = position(new URLSearchParams());
+
+describe("Rewind", () => {
+  it("normalizes and restores the choice", () => {
+    expect(initial).toEqual({
+      framework: "mini",
+      step: 25,
+      lane: 2,
+      reveal: false,
+    });
+    expect(
+      position(
+        new URLSearchParams("step=-3&lane=11&framework=bogus&reveal=yes"),
+      ),
+    ).toEqual({ ...initial, step: 1 });
+    expect(position(new URLSearchParams("step=3.1&lane=2.2"))).toEqual(initial);
+    expect(position(new URLSearchParams(params(initial)))).toEqual(initial);
+    const alternate = position(
+      new URLSearchParams("step=212&lane=8&framework=openHands&reveal=1"),
+    );
+    expect(alternate).toEqual({
+      framework: "openHands",
+      step: 100,
+      lane: 8,
+      reveal: true,
+    });
+    expect(position(new URLSearchParams(params(alternate)))).toEqual(alternate);
+  });
+
+  it("withholds future grades, stops and cohort outcomes", () => {
+    const result = playback(data, initial);
+    expect(result.answer).toBe("3 of 4 passed at step 25");
+    expect(result.selected.history).toBe("1–22 fail, 23–25 pass");
+    expect(result.result).toBe("");
+    expect(result.savings).toBe("");
+    expect(result.lanes[0]).toMatchObject({
+      status: "Pass",
+      finished: true,
+      last: 1,
+      history: "1 pass",
+    });
+    expect(result.lanes[1]).toMatchObject({
+      status: "Pass",
+      finished: false,
+      last: 25,
+    });
+    const alternate = {
+      ...data,
+      mini: [[1, 1], [80, 23], [94, 14, 21, 23], [99]],
+    };
+    expect(playback(alternate, initial)).toEqual(result);
+    expect(illustration(alternate, initial)).toBe(illustration(data, initial));
+  });
+
+  it("counts flips at their exact steps and preserves later recoveries", () => {
+    for (const [step, status] of [
+      [22, "Fail"],
+      [23, "Pass"],
+      [30, "Pass"],
+      [31, "Fail"],
+      [71, "Fail"],
+    ] as const) {
+      expect(playback(data, { ...initial, step }).selected.status).toBe(status);
+    }
+    const result = playback(data, { ...initial, reveal: true });
+    expect(result.selected).toMatchObject({
+      last: 71,
+      finished: true,
+      grade: "lost",
+      status: "Pass",
+    });
+    expect(result.result).toBe(
+      "2 passed at the finish. 0 gained a pass, 1 lost one.",
+    );
+    expect(result.savings).toBe("67.8% of 236 recorded steps avoided");
+    expect(result.lanes[2]!.history).toContain("35–53 fail, 54–64 pass");
+    expect(illustration(data, { ...initial, reveal: true })).toContain(
+      result.result,
+    );
+    expect(
+      playback(data, { ...initial, step: 1, reveal: true }).result,
+    ).toContain("1 gained a pass");
+  });
+
+  it("carries finished grades to the cap and avoids no steps there", () => {
+    const final = playback(data, {
+      ...initial,
+      step: 100,
+      reveal: true,
+      framework: "openHands",
+    });
+    expect(final.answer).toBe("2 of 2 passed at step 100");
+    expect(final.savings).toBe("0.0% of 75 recorded steps avoided");
+    expect(final.selected.history).toBe("1–17 fail, 18–36 pass");
+  });
+});

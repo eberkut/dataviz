@@ -45,6 +45,30 @@ previous files. A crash can interrupt the sequence. Readers reject mixed files. 
 writer before recovering the matching set and clearing a stale lock, as described in the
 [runbook](runbooks/publication.md#verify-and-recover).
 
+## Replay a recorded decision
+
+[Are We There Yet?](../web/src/pages/are-we-there-yet.astro) uses a fixed edition. Only
+[reproduction](methodology/waiting.md#reproduce-the-edition) needs access to the six Parquet
+files. The [analysis](../src/dataviz/pipelines/waiting/analysis.py) reduces them to changes
+in patch grades, selected race outcomes and aggregate comparisons of waiting and restarting.
+[The contract](../schemas/waiting.json) restricts the fields that can reach the site.
+
+Both build profiles load the same small [edition](../data/waiting/manifest.json). For instance, the
+second mini-SWE-agent example stores `[71, 23, 31]`. The run ends at step 71. Its patch first passes
+at step 23 and loses that pass at step 31. [Rewind](../web/src/projects/waiting/rewind.ts) clips the
+timeline at the chosen step until the reader reveals the finish. The recording is public and present
+in the page. The reveal controls presentation only.
+
+The guide loads no trial data in the browser. Each experiment embeds the same 63,700-byte
+JSON file, including the ten example races. This lets the site check every page against
+one digest and keeps the controls usable without a second request. The remaining race
+groups contribute to the totals only.
+
+The [experiment layout](../web/src/projects/waiting/Experiment.astro) supplies navigation, an
+edition identifier and the download link. Each experiment owns its controls, URL parameters and
+chart. Both publications use the same [navigation](../web/src/lib/navigation.ts) and
+[image and sharing functions](../web/src/lib/download.ts).
+
 ## Static delivery
 
 The [catalog](../src/dataviz/catalog.py) maps each project ID to a loader. A loader returns an
@@ -96,7 +120,7 @@ static tree can enter the [Pages job](../.github/workflows/pages.yml).
 For each route, `check-site` follows stylesheet URLs and
 [static module imports](../web/imports.mjs) from the generated HTML. It counts a shared file
 once per route, even when two scripts import it. It rejects missing files, unreferenced output
-and dynamic imports. The [two-publication test](../tests/integration/test_publication.py)
+and dynamic imports. The [multi-publication test](../tests/integration/test_publication.py)
 builds an English index and experiment in a temporary directory, checks script sizes and removes
 the shared navigation module to verify that the check fails.
 

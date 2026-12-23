@@ -1,0 +1,13 @@
+---
+import Experiment from "../../projects/waiting/Experiment.astro";
+import Race from "../../projects/waiting/Race.astro";
+import { data } from "../../projects/waiting/data";
+---
+
+<Experiment
+  index={1}
+  title="First back or first green?"
+  description="Five coding agents start the same task together. Take the first answer or wait for another attempt to pass."
+>
+  <Race data={data.race} />
+</Experiment>

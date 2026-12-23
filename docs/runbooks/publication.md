@@ -2,7 +2,7 @@
 
 Start at the repository root with the [contributor tools](../../CONTRIBUTING.md) installed. Use a
 clean checkout of the reviewed revision. Keep a record of the last verified deployment SHA and the
-price edition in its `build.json`.
+dataset editions in its `build.json`.
 
 Refresh, deployment and live verification run only on `main` in `eberkut/dataviz`. A fork can run
 the local checks without contacting the publisher or deploying to the original site.
@@ -88,6 +88,14 @@ matching files in one reviewed signed change. Get explicit authorization for sta
 pushing and any PR or merge. Verify signatures and the remote revision. Never include the candidate
 directory or downloaded archives.
 
+## Verify the research edition
+
+Follow the [reproduction procedure](../methodology/waiting.md#reproduce-the-edition) when
+reviewing a source or calculation change. The price promotion command leaves the research
+edition untouched. Before accepting a new edition, check the source licenses, file digests,
+cohort counts and worked examples. Review the payload, manifest and edition index together.
+Check that a link to the previous edition gives a warning before showing the new defaults.
+
 ## Authorize deployment
 
 [CI](../../.github/workflows/ci.yml) runs for main pushes, pull requests, weekly
@@ -155,20 +163,24 @@ still serves older HTML, compare the page revisions in the summary and retry aft
 The summary counts errors from stale pages separately. A failed asset request on the expected
 revision fails the test.
 
-The test checks the June counts before and after the format change. It checks fruit and vegetables
-separately. Each market needs at least one price from a
-survey week whose Thursday was less than 21 days ago. The chart shows a warning for the selected
-product's market if it fails that check. Review the run summary and any failure diagnostics within
-three days. The probe tests one browser session. It collects no visitor traffic data.
+In Rewind, the probe calculates the passing counts at steps 25 and 26 from the selected
+recordings. It advances the playhead and reveals the lost pass for Django #11276. The
+research edition has no freshness deadline.
+
+For prices, the test checks the June counts before and after the format change. It checks fruit and
+vegetables separately. Each market needs at least one price from a survey week whose Thursday was
+less than 21 days ago. The chart shows a warning for the selected product's market if it fails that
+check. Review the run summary and any failure diagnostics within three days. The probe tests one
+browser session. It collects no visitor traffic data.
 
 - For a stale revision, compare the last successful deployment with current main and the observed
   build index. Retry the probe after CDN propagation before replacing data.
 - For an old survey, investigate refresh failures and pending reviews. Rebuilding the same data does
   not advance its date.
 - For a confirmed regression, preserve the failing SHA, edition and diagnostic evidence. With
-  approval, restore the known-good price payload and its matching manifest together with their
-  reference in `data/snapshots.json`. Preserve unrelated entries. Revert any incompatible code in
-  the same recovery change.
+  approval, restore the affected publication’s known-good payload and its matching manifest together
+  with their reference in `data/snapshots.json`. Preserve unrelated entries. Revert any incompatible
+  code in the same recovery change.
 - Repeat the production checks and obtain approval for a new signed change through the same
   deployment path. Verify the new SHA and restored edition on the live site. Record the recovery
   outcome. Never force-push or depend on an expired artifact.

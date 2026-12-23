@@ -1,0 +1,13 @@
+---
+import Experiment from "../../projects/waiting/Experiment.astro";
+import Rewind from "../../projects/waiting/Rewind.astro";
+import { data } from "../../projects/waiting/data";
+---
+
+<Experiment
+  index={0}
+  title="Rewind"
+  description="Stop a coding agent at a step you choose. Would its patch pass the tests? Replay 1,000 recorded runs on SWE-bench Verified."
+>
+  <Rewind data={data.rewind} />
+</Experiment>

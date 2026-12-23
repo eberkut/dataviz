@@ -1,0 +1,228 @@
+.race {
+  font-variant-numeric: tabular-nums;
+}
+.race p {
+  max-width: 68ch;
+}
+.race-board {
+  margin: 1rem 0;
+  border-block: 1.5px solid var(--ink);
+  padding-block: 0.6rem;
+}
+.race-heading,
+.race-times,
+.race-caption,
+.race-axis {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+.race-heading label {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.race-heading select {
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 600;
+}
+.race-heading span,
+.race-caption,
+.race table,
+.race-times b,
+.race-controls strong {
+  font-family: var(--mono);
+}
+.race-heading span,
+.race-caption {
+  font-size: 0.77rem;
+}
+.race-times {
+  margin: 0.5rem 0;
+}
+.race-times b {
+  font-size: clamp(1.2rem, 4vw, 2rem);
+  display: block;
+  line-height: 1.1;
+}
+.race-times span:last-child {
+  text-align: right;
+}
+.race-times span:last-child b {
+  background: linear-gradient(transparent 65%, var(--gold) 65%);
+}
+.race table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(0.72rem, 2.4vw, 0.94rem);
+  text-align: left;
+}
+.race caption {
+  caption-side: bottom;
+  text-align: left;
+  padding-block: 0.4rem;
+  font-size: 0.81rem;
+}
+.race-lanes :is(th, td) {
+  white-space: nowrap;
+  padding: 0;
+  text-align: right;
+}
+.race-lanes :is(td, th):first-child {
+  text-align: left;
+  padding-right: 0.6rem;
+}
+.race-lanes :is(td, th):nth-child(2) {
+  width: 100%;
+}
+.race-lanes td:nth-child(3) {
+  min-width: 8ch;
+}
+.race-lanes td:last-child {
+  min-width: 10ch;
+}
+.race-lanes thead th {
+  padding-bottom: 0.3rem;
+}
+.race-axis {
+  position: relative;
+  flex-wrap: nowrap;
+}
+#race-mid {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.race-track {
+  height: clamp(2rem, 5vw, 3rem);
+  display: flex;
+  align-items: center;
+  position: relative;
+  background:
+    linear-gradient(#acb2ba, #acb2ba) center/100% 1px no-repeat,
+    repeating-linear-gradient(to right, #dadbe1 0 1px, transparent 1px 10%),
+    linear-gradient(
+      to right,
+      transparent var(--now),
+      #ffedbb var(--now) var(--cut),
+      transparent var(--cut)
+    );
+}
+.race-track::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 var(--cut);
+  width: 3px;
+  background: var(--gold);
+  border-inline: 1px solid #956208;
+  transform: translateX(-50%);
+}
+.race-track span {
+  height: 45%;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 0 3px 3px 0;
+}
+.race-lanes [data-result="Running"] span {
+  position: relative;
+  height: 0;
+  border: 0;
+  border-top: 3px dotted #566181;
+}
+.race-lanes [data-result="Running"] span::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -0.38rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+.race-lanes [data-result="Passed"] span {
+  background: var(--mint);
+}
+.race-lanes [data-result="Failed"] span {
+  background: repeating-linear-gradient(
+    120deg,
+    var(--apricot) 0 5px,
+    #9c4a31 5px 6px
+  );
+}
+.race-controls {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.race-controls input {
+  min-width: 5rem;
+  flex: 1 1 11rem;
+  min-height: 44px;
+}
+.race-controls button {
+  flex: 0 1 auto;
+}
+.race-answer {
+  margin: 0.75rem 0;
+  font-size: 0.92rem;
+  padding-left: 1rem;
+  border-left: 5px solid var(--gold);
+}
+.race-answer strong {
+  display: block;
+  font-size: 1.15rem;
+}
+.race-cohort p {
+  margin-block: 1rem;
+}
+.race-cohort table :is(td, th) {
+  border-bottom: 1px solid #aeb1b9;
+  padding: 0.65rem 0.2rem;
+}
+.race-cohort table :is(td, th):not(:first-child) {
+  text-align: right;
+}
+.race-cohort tbody tr:nth-child(3) {
+  background: #c9f3dc;
+}
+@container (max-width:48rem) {
+  .race-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .race-controls input {
+    width: 100%;
+  }
+  .race-controls button {
+    padding-inline: 0.25rem;
+  }
+  .race-heading span {
+    width: 100%;
+  }
+}
+
+@container (max-width:23rem) {
+  .race-caption,
+  .race caption {
+    font-size: 0.72rem;
+  }
+  .race-axis #race-mid {
+    display: none;
+  }
+  .race-heading select {
+    padding-inline: 0.25rem;
+  }
+  .race-lanes td:nth-child(3) {
+    min-width: 7ch;
+  }
+  .race-lanes td:last-child {
+    min-width: 9ch;
+  }
+}

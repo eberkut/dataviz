@@ -1,0 +1,61 @@
+---
+import Page from "../../layouts/Page.astro";
+import Snapshot from "../../components/Snapshot.astro";
+import { href, projectById, datasetStem } from "../../lib/registry";
+import build from "../../../.prepared/build.json";
+import { data } from "./data";
+import "./waiting.css";
+
+interface Props {
+  index: 0 | 1 | 2;
+  title: string;
+  description: string;
+}
+const { index, title, description } = Astro.props;
+const project = projectById("waiting");
+const path = project.slug + project.experiments[index];
+const { sha256, edition } = build.datasets.waiting;
+if (edition !== data.edition) throw Error("Research edition mismatch");
+const next = (index + 1) % project.experiments.length;
+---
+
+<Page
+  title={title + " · " + project.title}
+  path={path}
+  description={description}
+>
+  <div class="guide-strip">
+    <a href={href(project.slug)}>← {project.title}</a>
+    <span>
+      0{index + 1} / 03 · {edition}
+    </span>
+  </div>
+  <h1>{title}</h1>
+  <p id="old-edition" hidden>
+    This edition isn’t available. Showing the default for{" "}
+    <a href={href(path)}>December 2026</a>.
+  </p>
+  <Snapshot data={data} sha256={sha256} />
+  <slot />
+  <p id="view-static">
+    This is the starting view. If the controls stay inactive, enable JavaScript
+    and <a href={href(path)}>reload the experiment</a>.
+  </p>
+  <div id="view-tools" data-edition={edition} hidden>
+    <button id="view-share">Share view</button>
+    <button id="view-png">Save PNG</button>
+    <button id="view-svg">Save SVG</button>
+    <a id="view-download" hidden></a>
+    <span id="view-notice" role="status"></span>
+    <input id="view-link" aria-label="Link to this view" readonly hidden />
+  </div>
+  <div class="guide-strip end-links">
+    <a download href={href(datasetStem(project, sha256) + ".json")}>
+      Download edition (JSON)
+    </a>
+    <a href={href(project.slug + project.experiments[next])}>
+      Next · {["Rewind", "First back or first green?", "Still Running?"][next]}{" "}
+      →
+    </a>
+  </div>
+</Page>

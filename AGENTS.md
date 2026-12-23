@@ -19,6 +19,11 @@ Start with the [local preview](CONTRIBUTING.md#local-preview) and
   [tests](web/src/projects/prices/model.test.ts). Preserve the static answer, accessible values,
   touch and keyboard controls, French copy and shareable state. Use the base helper for same-origin
   assets under the project prefix.
+- Reproduce the [coding-agent results](docs/methodology/waiting.md) from verified recordings.
+  Keep raw traces out of the site. Check the decision and reveal states in the visible and
+  accessible views, browser history and exported images. Preserve the dated edition in links.
+- Keep [weather validation](docs/runbooks/weather.md) separate from the site build. Confirm the
+  reporting period, timestamp basis and eligible dates before interpreting a station comparison.
 - Use [Checks](CONTRIBUTING.md#checks) for the affected layer. Run the full build for shared code,
   contracts, automation or publication. Inspect visible changes at phone and desktop sizes. Update
   tests and the relevant guides with behavior, commands and data changes.

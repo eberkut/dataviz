@@ -14,7 +14,11 @@ module.exports = {
         base,
         ...projects
           .filter((project) => project.active)
-          .map((project) => base + project.slug),
+          .flatMap((project) =>
+            ["", ...project.experiments].map(
+              (path) => base + project.slug + path,
+            ),
+          ),
       ],
       numberOfRuns: 1,
       settings: { chromeFlags: "--headless" },

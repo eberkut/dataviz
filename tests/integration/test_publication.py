@@ -257,8 +257,7 @@ const project = projectById("sample");
     return sample
 
 
-@pytest.mark.parametrize("count", [2, 4])
-def test_two_editions(tmp_path, monkeypatch, count):
+def test_four_publications(tmp_path, monkeypatch):
     """Build project indexes and experiments without duplicating data on the indexes."""
     copy_inputs(tmp_path)
     monkeypatch.chdir(tmp_path)
@@ -266,15 +265,12 @@ def test_two_editions(tmp_path, monkeypatch, count):
     registry = json.loads(REGISTRY.read_text())
     selection = storage.selection()
     sample = add_example("sample", registry, selection, monkeypatch)
-    if count == 4:
-        for key in ("third", "fourth"):
-            add_example(key, registry, selection, monkeypatch)
+    add_example("fourth", registry, selection, monkeypatch)
     REGISTRY.write_bytes(storage.pretty(registry))
     storage.INDEX.write_bytes(storage.pretty(selection))
     dist = site.DIST
-    if count == 2:
-        build(tmp_path, "fixtures")
-        assert "Demo · sample observations" in (dist / "sample/index.html").read_text()
+    build(tmp_path, "fixtures")
+    assert "Demo · sample observations" in (dist / "sample/index.html").read_text()
     build(tmp_path, "production")
     name = f"sample-{sample.sha256}.json"
     report = site.check()
@@ -301,20 +297,26 @@ def test_two_editions(tmp_path, monkeypatch, count):
     assert sources.get_text(strip=True) == "Sources and methods"
     assert len(page.select('a[href="/dataviz/"]')) == 1
     assert report["routes"]["sample/index.html"]["javascript"] == 0
-    if count == 4:
-        return
-    shared = next((dist / "_astro").glob("navigation.*.js"))
-    for route in ("sample/experiment", "a-prix-mur"):
-        entry = next((dist / "_astro").glob(f"{Path(route).name}.astro*.js"))
+    (dist / name).write_bytes(b"{}")
+    with pytest.raises(ValueError, match="Download differs"):
+        site.check()
+
+
+def test_shared_navigation_counted_once_per_route(dist):
+    report = site.check()
+    assets = dist / "_astro"
+    (shared,) = assets.glob("navigation.*.js")
+    (tools,) = assets.glob("tools.*.js")
+    for route, script, dependencies in (
+        ("a-prix-mur", "a-prix-mur", [shared]),
+        ("are-we-there-yet/rewind", "Rewind", [shared, tools]),
+    ):
+        (entry,) = assets.glob(f"{script}.astro*.js")
         assert report["routes"][route + "/index.html"]["javascript"] == sum(
-            len(gzip.compress(file.read_bytes())) for file in (entry, shared)
+            len(gzip.compress(file.read_bytes())) for file in [entry, *dependencies]
         )
     shared.rename(shared.with_suffix(".missing"))
     with pytest.raises(ValueError, match="Missing JavaScript"):
-        site.check()
-    shared.with_suffix(".missing").rename(shared)
-    (dist / name).write_bytes(b"{}")
-    with pytest.raises(ValueError, match="Download differs"):
         site.check()
 
 

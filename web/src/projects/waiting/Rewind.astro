@@ -1,0 +1,278 @@
+---
+import type { RewindData } from "./data";
+import { names, playback, position } from "./rewind";
+import "./rewind.css";
+
+interface Props {
+  data: RewindData;
+}
+const { data } = Astro.props;
+const state = position(new URLSearchParams());
+const initial = playback(data, state);
+---
+
+<section class="rewind" aria-label="Choose a stopping step">
+  <p class="rw-lede">
+    How long would you let a coding agent work? Pick a step to stop every run,
+    then see which fixes you’d keep or miss.
+  </p>
+  <div class="rw-toolbar">
+    <select id="rw-agent" aria-label="Agent framework" disabled>
+      {Object.entries(names).map(([id, name]) => (
+        <option value={id}>{name}</option>
+      ))}
+    </select>
+    <div class="rw-stepper">
+      <button id="rw-less" aria-label="One step earlier" disabled>
+        −
+      </button>
+      <label for="rw-step">
+        Step <b id="rw-number">{state.step}</b>
+      </label>
+      <button id="rw-more" aria-label="One step later" disabled>
+        +
+      </button>
+    </div>
+    <button id="rw-reveal" class="primary" disabled>
+      Stop and reveal
+    </button>
+    <button id="rw-reset" disabled>
+      Reset
+    </button>
+  </div>
+  <noscript>
+    These are the first 25 steps. Enable JavaScript to move the playhead or
+    reveal the finish.
+  </noscript>
+  <div class="rw-answer" aria-live="polite" aria-atomic="true">
+    <strong id="rw-count">{initial.answer}</strong>
+    <span id="rw-result"></span>
+    <span id="rw-savings"></span>
+  </div>
+  <p class="rw-caption">
+    Eight handpicked examples below. Counts include all {data.mini.length} runs.
+    The agent couldn’t see these grades.
+  </p>
+  <div class="rw-chart" style="--step:25%">
+    <div class="rw-axis">
+      <span>Model steps</span>
+      <div class="rw-scale">
+        {[0, 25, 50, 75, 100].map((t) => (
+          <span style={`left:${t}%`}>{t}</span>
+        ))}
+        <input
+          type="range"
+          min="1"
+          max="100"
+          step="1"
+          value={state.step}
+          id="rw-step"
+          aria-label="Stopping step"
+          disabled
+        />
+      </div>
+      <span id="rw-grade">At {state.step}</span>
+    </div>
+    <div class="rw-rows">
+      {initial.lanes.map((lane, index) => (
+        <button
+          class="rw-row"
+          disabled
+          aria-pressed={index + 1 === state.lane}
+          aria-description={`Grade at step ${state.step}`}
+        >
+          <span class="rw-name">{lane.name}</span>
+          <span class="rw-track" aria-hidden="true">
+            <span
+              class="rw-record"
+              style={`width:${lane.last}%`}
+              data-finished={String(lane.finished)}
+            >
+              {lane.intervals.map((interval) => (
+                <span
+                  class={interval.grade}
+                  style={`flex:${interval.end - interval.start + 1}`}
+                ></span>
+              ))}
+            </span>
+          </span>
+          <span class="rw-status">{lane.status}</span>
+        </button>
+      ))}
+      <span class="rw-head" aria-hidden="true"></span>
+    </div>
+  </div>
+  <ul class="rw-key" aria-label="Chart key">
+    <li>
+      <i class="fail"></i>No pass yet
+    </li>
+    <li>
+      <i class="pass"></i>Passing
+    </li>
+    <li>
+      <i class="lost"></i>Pass lost
+    </li>
+    <li>
+      <i class="end"></i>Run ends
+    </li>
+  </ul>
+  <p class="rw-detail" aria-live="polite">
+    <b id="rw-task">{initial.selected.name}</b>{" "}
+    <span id="rw-history">{initial.selected.history}</span>
+  </p>
+  <p class="rw-caption">
+    Select a row to trace each change. After a run ends, its last grade stands.
+  </p>
+  <details>
+    <summary>Step history for the eight examples</summary>
+    <table>
+      <thead>
+        <tr>
+          <th>Task</th>
+          <th>Grade by step</th>
+        </tr>
+      </thead>
+      <tbody>
+        {initial.lanes.map((row) => (
+          <tr>
+            <th scope="row">{row.name}</th>
+            <td>{row.history}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+  <details>
+    <summary>How the replay works</summary>
+    <p>
+      Each framework ran Qwen3-Coder-30B-A3B on the same {data.mini.length}{" "}
+      SWE-bench Verified tasks with a limit of 100 steps. One step counts one
+      model response and its tool calls. Steps vary in length and cost.
+    </p>
+    <p>
+      At each step we check whether the patch passed the benchmark tests. A
+      missing patch counts as a failure. Once a run ends we keep the submitted
+      grade, even for unfinished runs. Passing these tests doesn’t guarantee the
+      fix is correct.
+    </p>
+    <p>
+      We chose these eight tasks to show how grades can change. In the full set,
+      we compare the grade at your stopping step with the submitted grade. We
+      count only recorded steps beyond your cutoff as steps avoided.
+    </p>
+    <p>
+      This independent replay uses{" "}
+      <a href="https://huggingface.co/datasets/musacim/termination-lag-trajectories">
+        Termination Lag trajectories
+      </a>{" "}
+      by Cim, Topcu and Kandemir. A live agent can’t use the hidden grades to
+      know when to stop.
+    </p>
+  </details>
+</section>
+<script>
+  import type { RewindData } from "./data";
+  import {
+    illustration,
+    params,
+    playback,
+    position,
+    type Position,
+  } from "./rewind";
+  import { createNavigation } from "../../lib/navigation";
+  import { bindTools, pageParams, pageUrl } from "./tools";
+
+  const data = JSON.parse(document.getElementById("snapshot")!.textContent!)
+    .rewind as RewindData;
+  const navigation = createNavigation(history);
+  const el = (id: string) => document.getElementById("rw-" + id)!;
+  const agent = el("agent") as HTMLSelectElement;
+  const step = el("step") as HTMLInputElement;
+  const rows = document.querySelectorAll<HTMLButtonElement>(".rw-row");
+  const cells = document.querySelectorAll(".rewind tbody td");
+  let state = position(pageParams());
+  const url = () => pageUrl(params(state));
+  function render() {
+    const { answer, result, savings, lanes, selected } = playback(data, state);
+    agent.value = state.framework;
+    step.value = String(state.step);
+    el("number").textContent = step.value;
+    el("grade").textContent = state.reveal ? "End" : "At " + step.value;
+    el("count").textContent = answer;
+    el("result").textContent = result;
+    el("savings").textContent = savings;
+    el("reveal").textContent = state.reveal ? "Hide finish" : "Stop and reveal";
+    document
+      .querySelector<HTMLElement>(".rw-chart")!
+      .style.setProperty("--step", state.step + "%");
+    for (const [index, button] of rows.entries()) {
+      const row = lanes[index]!;
+      const end = row.finished ? `. Run ends at step ${row.last}.` : "";
+      const status = state.reveal
+        ? row.grade === "pass"
+          ? "Pass"
+          : "Fail"
+        : row.status;
+      const comparison = state.reveal ? `at finish, ${row.status} ` : "";
+      button.setAttribute("aria-pressed", String(row === selected));
+      button.setAttribute(
+        "aria-description",
+        `Grade ${comparison}at step ${state.step}${end}`,
+      );
+      button.querySelector(".rw-status")!.textContent = status;
+      const record = button.querySelector<HTMLElement>(".rw-record")!;
+      record.style.width = row.last + "%";
+      record.dataset.finished = String(row.finished);
+      record.replaceChildren(
+        ...row.intervals.map(({ start, end, grade }) => {
+          const bar = document.createElement("span");
+          bar.style.flex = String(end - start + 1);
+          bar.className = grade;
+          return bar;
+        }),
+      );
+      cells[index]!.textContent = row.history + end;
+      if (row === selected) {
+        el("task").textContent = row.name;
+        el("history").textContent = row.history + end;
+      }
+    }
+  }
+  function change(update: Partial<Position>, push = false) {
+    state = { ...state, ...update };
+    render();
+    invalidate();
+    if (push) navigation.push(url());
+    else navigation.replace(url());
+  }
+  function move(value: number) {
+    const clamped = Math.max(1, Math.min(100, value));
+    if (clamped !== state.step)
+      change({ step: clamped, reveal: false }, state.reveal);
+  }
+  step.addEventListener("input", () => move(step.valueAsNumber));
+  el("less").onclick = () => move(state.step - 1);
+  el("more").onclick = () => move(state.step + 1);
+  el("reveal").onclick = () => change({ reveal: !state.reveal }, true);
+  el("reset").onclick = () => change(position(new URLSearchParams()), true);
+  agent.onchange = () =>
+    change(
+      { framework: agent.value as Position["framework"], reveal: false },
+      true,
+    );
+  rows.forEach(
+    (row, index) => (row.onclick = () => change({ lane: index + 1 })),
+  );
+  window.addEventListener("popstate", () => {
+    navigation.cancel();
+    state = position(pageParams());
+    render();
+  });
+  render();
+  for (const control of document.querySelectorAll<HTMLInputElement>(
+    ".rewind [disabled]",
+  ))
+    control.disabled = false;
+  const invalidate = bindTools(url, () => illustration(data, state));
+  performance.mark("chart-ready");
+</script>

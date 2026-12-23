@@ -1,0 +1,222 @@
+.still {
+  font-variant-numeric: tabular-nums;
+}
+.still > p {
+  max-width: 70ch;
+}
+.still-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(1rem, 4vw, 3rem);
+  margin-block: 1.4rem;
+  border-block: 1px solid var(--ink);
+  padding-block: 1.5rem;
+}
+.still-settings {
+  align-self: center;
+}
+.still-inputs,
+.still-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.still-inputs label,
+.still-actions button {
+  flex: auto;
+  font-weight: 650;
+}
+.still-inputs input {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  font: 600 1.65rem var(--mono);
+  max-width: 100%;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 0.38rem 0.6rem;
+  border-radius: 6px;
+  cursor: text;
+}
+.still-inputs label {
+  width: 7.5rem;
+  font-size: 0.94rem;
+}
+.still-actions {
+  margin-top: 0.85rem;
+}
+.still-answer {
+  border-left: 5px solid var(--gold);
+  padding-left: 1rem;
+  margin: 1.4rem 0;
+}
+.still-answer b {
+  display: block;
+  font-size: clamp(1.2rem, 2.4vw, 1.6rem);
+  line-height: 1.2;
+  margin: 0.4rem 0;
+}
+.still-answer p,
+#still-bars p,
+.still-map p {
+  font-size: 0.87rem;
+}
+#still-bars > div {
+  display: grid;
+  grid-template-columns: 4rem 1fr 8ch;
+  gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 0.3rem;
+}
+#still-bars strong {
+  font-family: var(--mono);
+  text-align: right;
+}
+.still-bar {
+  background: #e0e1e2;
+}
+.still-bar i {
+  display: block;
+  height: 1.15rem;
+  background: var(--mint);
+  outline: 1px solid var(--ink);
+  outline-offset: -1px;
+}
+#still-bars > div:nth-child(2) i,
+.still-key span:first-child::before {
+  background: repeating-linear-gradient(
+    130deg,
+    var(--apricot) 0 4px,
+    #87452c 4px 5px
+  );
+}
+.still-map {
+  display: grid;
+  grid-template-columns: auto 2.2rem minmax(0, 1fr);
+  align-content: start;
+  margin-right: 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.83rem;
+}
+.still-map > * {
+  grid-column: 3;
+}
+.still-x {
+  text-align: center;
+  font-weight: 700;
+}
+.still-y {
+  grid-column: 1;
+  writing-mode: vertical-rl;
+  font-weight: 700;
+  text-align: center;
+}
+.still-axis {
+  grid-column: 2;
+  position: relative;
+}
+.still-ticks {
+  height: 1.8rem;
+  position: relative;
+}
+.still-ticks span,
+.still-axis span {
+  position: absolute;
+  white-space: nowrap;
+}
+.still-ticks span {
+  transform: translateX(-50%);
+}
+.still-axis span {
+  right: 0.55rem;
+  transform: translateY(-50%);
+}
+button#still-grid {
+  display: block;
+  width: 100%;
+  padding: 0;
+  cursor: crosshair;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  opacity: 1;
+}
+#still-grid svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.still-key,
+.still-map p {
+  grid-column: 1/-1;
+  font-family: var(--body-font, "DM Sans Variable"), sans-serif;
+}
+.still-key {
+  margin: 0.65rem 0 0.4rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.still-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.still-key span::before {
+  display: block;
+  content: "";
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 1px solid var(--ink);
+  background: #e0e1e2;
+}
+.still-key span:last-child::before {
+  background: var(--mint);
+}
+.still-note {
+  margin-block: 1rem;
+}
+#still-counts table {
+  max-width: 28rem;
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+#still-counts :is(th, td) {
+  padding: 0.55rem;
+  border-bottom: 1px solid #aeb1b9;
+}
+#still-counts td {
+  text-align: right;
+  font-family: var(--mono);
+}
+@container (max-width:50rem) {
+  .still-layout {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding-block: 1rem;
+    margin-block: 1rem;
+  }
+  .still-answer {
+    margin: 1rem 0 0;
+  }
+  .still-map {
+    font-size: 0.75rem;
+    grid-template-columns: auto 1.75rem minmax(0, 1fr);
+  }
+  .still-actions button {
+    padding-inline: 0.4rem;
+  }
+  #still-bars {
+    margin-top: 0.8rem;
+  }
+}
+
+.still-map p {
+  margin-top: 0.45rem;
+}
+.still-actions button[aria-pressed="true"] {
+  box-shadow: 0 3px 0 var(--gold);
+}

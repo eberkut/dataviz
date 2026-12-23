@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Literal
 
 from . import storage
 from .pipelines.prices import snapshot as prices
+from .pipelines.waiting import snapshot as waiting
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -32,7 +33,11 @@ def _prices(profile: Profile) -> Dataset:
     return Dataset(snapshot.edition, raw)
 
 
-LOADERS: dict[str, Callable[[Profile], Dataset]] = {"prices": _prices}
+def _waiting(_profile: Profile) -> Dataset:
+    return Dataset(waiting.EDITION, waiting.load())
+
+
+LOADERS: dict[str, Callable[[Profile], Dataset]] = {"prices": _prices, "waiting": _waiting}
 
 
 def resolve(profile: Profile) -> tuple[dict, dict[str, Dataset]]:

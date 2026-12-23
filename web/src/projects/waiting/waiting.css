@@ -1,0 +1,129 @@
+:root[data-project="waiting"] {
+  --ink: #1b2546;
+  --paper: #faf8f1;
+  --mint: #79dcb2;
+  --apricot: #ffb387;
+  --gold: #ffcb47;
+  --mono: ui-monospace, "Liberation Mono", monospace;
+  --display-font: "DM Sans Variable";
+  --red: #9f3c1a;
+}
+.wrap {
+  width: min(1120px, 100% - 32px);
+}
+.brand {
+  font-family: "Fraunces Variable", serif;
+}
+h1,
+h2 {
+  font-weight: 760;
+}
+h1 {
+  margin-bottom: 0.65rem;
+  font-size: clamp(2rem, 5vw, 3.8rem);
+}
+.guide-strip,
+#view-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block: 1.4rem;
+}
+.guide-strip {
+  justify-content: space-between;
+  font: 600 0.85rem var(--mono);
+}
+.guide-strip a {
+  text-decoration: none;
+  padding-block: 0.65rem;
+}
+.guide-strip a:hover {
+  text-decoration: underline;
+}
+.guide-strip span {
+  color: #535e76;
+}
+.end-links {
+  border-top: 1px solid;
+  padding-top: 1rem;
+}
+:where(button, select, input[type="number"]) {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: transparent;
+  padding: 0.45rem 0.8rem;
+  font-weight: 650;
+}
+button.primary {
+  border-radius: 6px;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  justify-content: center;
+  align-items: center;
+}
+button.primary:hover {
+  background: #324371;
+}
+button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+details {
+  border-top: 1px solid #aeb3be;
+  padding: 0.4rem 0;
+}
+summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0.65rem 0;
+  font-weight: 700;
+}
+summary:focus-visible {
+  outline-offset: 1px;
+}
+details p {
+  max-width: 76ch;
+  margin-block: 0.6rem;
+}
+#old-edition,
+#view-static {
+  background: #ffedbb;
+  padding: 0.8rem;
+  margin-block: 1rem;
+}
+#view-link {
+  width: 100%;
+  padding: 0.4rem;
+}
+#view-tools button {
+  font-size: 0.92rem;
+}
+@media (max-width: 600px) {
+  .guide-strip {
+    font-size: 0.76rem;
+    margin-block: 0.65rem;
+    gap: 0 0.4rem;
+  }
+  #view-tools {
+    gap: 0.4rem;
+  }
+  #view-tools button {
+    padding: 0.35rem 0.5rem;
+    font-size: 0.84rem;
+  }
+}
+@media (scripting: enabled) {
+  #view-static,
+  main:has(#view-tools[hidden]) .rewind :is(.rw-chart, .rw-detail, details) {
+    animation: show-static 0s 3s backwards;
+  }
+  @keyframes show-static {
+    from {
+      visibility: hidden;
+    }
+  }
+}

@@ -1,0 +1,53 @@
+---
+import { href, type Project } from "../../lib/registry";
+import { data } from "./data";
+import { playback, position } from "./rewind";
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const { passing: passed } = playback(
+  data.rewind,
+  position(new URLSearchParams()),
+);
+---
+
+<article class="feature guide-feature" lang="en">
+  <div class="illustration">
+    <img src={href(project.image)} alt="" width="640" height="480" />
+  </div>
+  <div class="story">
+    <p class="eyebrow">
+      {project.title} &nbsp; / &nbsp; {project.language}
+    </p>
+    <h2>{project.question}</h2>
+    <p>
+      With a 25-step limit,{" "}
+      <b>
+        {passed} of {data.rewind.mini.length}
+      </b>{" "}
+      runs had a passing patch. Would you stop there?
+    </p>
+    <small>mini-SWE-agent · SWE-bench Verified · December 2026</small>
+    <a class="primary" href={href(project.slug)}>
+      Explore {project.title} <span>↗</span>
+    </a>
+  </div>
+</article>
+<style>
+  .guide-feature {
+    --ink: #1b2546;
+    --red: #7d3925;
+    color: var(--ink);
+    background: #f4eee2;
+  }
+  .illustration {
+    background: #1b2546;
+  }
+  small {
+    color: #495473;
+  }
+  .primary:hover {
+    background: #364375;
+  }
+</style>

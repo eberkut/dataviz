@@ -1,0 +1,51 @@
+{
+  "edition": "2026-12",
+  "excluded": {
+    "groupSize": 1504
+  },
+  "methodVersion": 1,
+  "output": {
+    "bytes": 63700,
+    "path": "waiting.json",
+    "sha256": "8c8202cea8cd1a1dce22d1cea6d6957cf1fe5d88df6d9e8ab24f3ca5e1916875"
+  },
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "bytes": 41062562,
+      "retrievedAt": "2026-12-23T10:59:27Z",
+      "sha256": "028e3a1b8dfdf38fd8224b8ceda7ddddef9280b587c36b55f17fad73c68dc0cf",
+      "url": "https://huggingface.co/datasets/musacim/termination-lag-trajectories/resolve/cfd7808e4307a8b198c1ec85a8e4a7c705d91609/data/qwen3coder_verified_minisweagent/patches.parquet"
+    },
+    {
+      "bytes": 7257543,
+      "retrievedAt": "2026-12-23T10:59:29Z",
+      "sha256": "a996fe79ea7104de123f756ce076e1d6cf7e5e811c7edb15836a16841b159a2e",
+      "url": "https://huggingface.co/datasets/musacim/termination-lag-trajectories/resolve/cfd7808e4307a8b198c1ec85a8e4a7c705d91609/data/qwen3coder_verified_minisweagent/trajectories.parquet"
+    },
+    {
+      "bytes": 4159361,
+      "retrievedAt": "2026-12-23T10:59:29Z",
+      "sha256": "aab66bf3bb631c55f4c7ebef85bb8d0bb3cf3c45efd4bc925051b2acec1c0747",
+      "url": "https://huggingface.co/datasets/musacim/termination-lag-trajectories/resolve/cfd7808e4307a8b198c1ec85a8e4a7c705d91609/data/qwen3coder_verified/patches.parquet"
+    },
+    {
+      "bytes": 22080873,
+      "retrievedAt": "2026-12-23T10:59:30Z",
+      "sha256": "bcfc8dedb0cc2ee3c5177d4d6931b7fe2fe21e89d5ae1648d7170d9f5cbbab46",
+      "url": "https://huggingface.co/datasets/musacim/termination-lag-trajectories/resolve/cfd7808e4307a8b198c1ec85a8e4a7c705d91609/data/qwen3coder_verified/trajectories.parquet"
+    },
+    {
+      "bytes": 114356912,
+      "retrievedAt": "2026-12-23T10:59:29Z",
+      "sha256": "e95bc8dc9f3e1b2f3c6c383d0a060064205d87e93e9ac9541847d1c511effdfa",
+      "url": "https://huggingface.co/datasets/yoonholee/terminalbench-trajectories/resolve/04e8940f5b6736a7ce8d22224fe2f2af74163ed2/data/train-00000-of-00002.parquet"
+    },
+    {
+      "bytes": 106636988,
+      "retrievedAt": "2026-12-23T10:59:28Z",
+      "sha256": "00d61614054bedcbadda9974cef30fe1e07d1701e7126edfa210f99840ae99b2",
+      "url": "https://huggingface.co/datasets/yoonholee/terminalbench-trajectories/resolve/04e8940f5b6736a7ce8d22224fe2f2af74163ed2/data/train-00001-of-00002.parquet"
+    }
+  ]
+}

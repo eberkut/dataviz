@@ -1,0 +1,452 @@
+---
+import type { GridData } from "./data";
+import { compare, signed } from "./still";
+import "./still.css";
+
+interface Props {
+  data: GridData;
+}
+const { data } = Astro.props;
+const initial = compare(data[10][9]);
+---
+
+<section class="still" aria-label="Wait or restart">
+  <p>
+    Time is running out. Do you let the agent finish, or start a fresh attempt
+    with the same model? Pick a strategy to reveal the results.
+  </p>
+  <div class="still-layout">
+    <div class="still-settings">
+      <div class="still-inputs">
+        <label>
+          Minutes elapsed
+          <input
+            disabled
+            id="still-elapsed"
+            type="number"
+            step="1"
+            min="0"
+            max="30"
+            value="10"
+          />
+        </label>
+        <label>
+          Minutes left
+          <input
+            disabled
+            id="still-left"
+            type="number"
+            step="1"
+            min="1"
+            max="45"
+            value="10"
+          />
+        </label>
+      </div>
+      <div class="still-actions">
+        <button class="primary" disabled id="still-wait">
+          I’d wait
+        </button>
+        <button disabled id="still-restart">
+          I’d restart
+        </button>
+        <button disabled id="still-reset">
+          Reset
+        </button>
+      </div>
+      <div class="still-answer" role="status" aria-atomic="true">
+        <p id="still-sample">
+          {initial.pairs / 4} active attempts · {initial.pairs} pairs
+        </p>
+        <b id="still-result">Which strategy gets more passes?</b>
+        <p id="still-difference"></p>
+        <p id="still-interval"></p>
+      </div>
+      <noscript>
+        <p>
+          With 10 minutes gone and 10 left, waiting passed{" "}
+          {initial.wait.toFixed(2)}% of the time and restarting passed{" "}
+          {initial.restart.toFixed(2)}%. The gap was {signed(initial.gap)}{" "}
+          percentage points.
+        </p>
+      </noscript>
+      <div id="still-bars" hidden>
+        {["Wait", "Restart"].map((name) => (
+          <div>
+            <span>{name}</span>
+            <span class="still-bar">
+              <i></i>
+            </span>
+            <strong></strong>
+          </div>
+        ))}
+        <p>Share passing by the deadline · 0 to 100%</p>
+      </div>
+    </div>
+    <div class="still-map">
+      <div class="still-x">Minutes left →</div>
+      <div class="still-ticks">
+        {[1, 10, 20, 30, 40, 45].map((n) => (
+          <span style={`left:${(100 * (n - 0.5)) / 45}%`}>{n}</span>
+        ))}
+      </div>
+      <div class="still-y">Minutes elapsed ↓</div>
+      <div class="still-axis">
+        {[0, 5, 10, 15, 20, 25, 30].map((n) => (
+          <span style={`top:${(100 * (n + 0.5)) / 31}%`}>{n}</span>
+        ))}
+      </div>
+      <button
+        id="still-grid"
+        aria-label="Inspect time combinations"
+        aria-describedby="still-help still-result"
+        aria-keyshortcuts="ArrowLeft ArrowRight ArrowDown ArrowUp"
+        disabled
+      >
+        <svg viewBox="0 0 450 310" aria-hidden="true">
+          <defs>
+            <pattern
+              id="still-lines"
+              width="10"
+              height="10"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M0 10V0H10"
+                fill="none"
+                stroke="#bfc2c7"
+                stroke-width=".7"
+              />
+            </pattern>
+            <pattern
+              id="still-hatch"
+              width="5"
+              height="5"
+              patternUnits="userSpaceOnUse"
+            >
+              <path d="M0 5L5 0" stroke="#773722" stroke-width=".9" />
+            </pattern>
+          </defs>
+          <rect width="450" height="310" fill="#efece5" />
+          <g id="still-picker">
+            <rect
+              id="still-budget"
+              width="95"
+              height="105"
+              fill="#ffedbb"
+              stroke="#ad7412"
+            />
+            <text
+              id="still-readout"
+              x="118"
+              y="130"
+              font-family="monospace"
+              font-size="21"
+              font-weight="bold"
+              fill="#1b2546"
+            >
+              10 + 10 min
+            </text>
+          </g>
+          <g id="still-surface"></g>
+          <rect width="450" height="310" fill="url(#still-lines)" />
+          <g
+            id="still-cross"
+            transform="translate(95 105)"
+            stroke="#1b2546"
+            fill="none"
+          >
+            <path
+              d="M-450 0h900 M0 -310v620"
+              stroke-dasharray="3 2"
+              stroke-width="1"
+            />
+            <circle r="8" fill="#ffcb47" stroke-width="2" />
+            <circle r="2" fill="#1b2546" />
+          </g>
+        </svg>
+      </button>
+      <div class="still-key" hidden id="still-key">
+        <span>Restart ahead</span>
+        <span>Unclear</span>
+        <span>Wait ahead</span>
+      </div>
+      <p id="still-help">The gold dot marks the starting time budget.</p>
+    </div>
+  </div>
+  <p class="still-note">
+    This replay assumes an instant restart that carries over no work. These are
+    pairs of recorded attempts. They can’t tell you what interrupting your own
+    session would do.
+  </p>
+  <details id="still-counts" hidden>
+    <summary>See the pair counts</summary>
+    <table>
+      <caption>Outcomes by the selected deadline</caption>
+      <tbody>
+        {[
+          "Both passed",
+          "Only waiting passed",
+          "Only restarting passed",
+          "Neither passed",
+        ].map((label) => (
+          <tr>
+            <th scope="row">{label}</th>
+            <td></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+  <details>
+    <summary>How the comparison works</summary>
+    <p>
+      In Yoonho Lee’s Terminal-Bench 2.0 data, we kept groups of five attempts
+      using the same task, agent and model. For every attempt still running at
+      the selected time, we tried each of the other four as a fresh start.
+    </p>
+    <p>
+      Waiting counts as a success if the original attempt passes by the
+      deadline. Restarting counts if the other attempt passes within the
+      remaining time. We compare those rates in percentage points.
+    </p>
+    <p>
+      The 95% interval comes from 10,000 resamples of the tasks. A task’s
+      attempts always travel together. The interval describes variation across
+      tasks, and doesn’t capture uncertainty about whether this replay matches
+      live conditions.
+    </p>
+  </details>
+</section>
+<script>
+  import type { GridData } from "./data";
+  import { compare, signed, readStill, shade, type StillState } from "./still";
+  import { createNavigation } from "../../lib/navigation";
+  import { bindTools, pageUrl, pageParams, frame } from "./tools";
+
+  const el = (id: string) => document.getElementById("still-" + id)!;
+  const elapsedInput = el("elapsed") as HTMLInputElement;
+  const leftInput = el("left") as HTMLInputElement;
+  const board = el("grid") as HTMLButtonElement;
+  const svg = board.querySelector("svg")!;
+  const surface = svg.querySelector("#still-surface")!;
+  const { grid, edition }: { grid: GridData; edition: string } = JSON.parse(
+    document.getElementById("snapshot")!.textContent!,
+  );
+  const navigation = createNavigation(history);
+  let state = readStill(pageParams());
+  const url = () =>
+    pageUrl({
+      elapsed: String(state.elapsed),
+      left: String(state.left),
+      ...(state.decision ? { decision: state.decision } : {}),
+    });
+  function fill() {
+    const marks = new Map<string, string>();
+    function add(color: string, path: string) {
+      marks.set(color, (marks.get(color) ?? "") + path);
+    }
+    grid.forEach((row, y) =>
+      row.forEach((cell, x) => {
+        const { gap, direction } = compare(cell);
+        const path = "M" + 10 * x + " " + 10 * y + "h10v10h-10z";
+        add(shade(gap, direction), path);
+        if (direction === "restart") add("url(#still-hatch)", path);
+      }),
+    );
+    // Draw hatching last so every negative band has the same non-colour cue.
+    const hatch = "url(#still-hatch)";
+    const stripes = marks.get(hatch);
+    marks.delete(hatch);
+    if (stripes) marks.set(hatch, stripes);
+    for (const [color, d] of marks) {
+      const path = document.createElementNS(svg.namespaceURI, "path");
+      path.setAttribute("fill", color);
+      path.setAttribute("d", d);
+      surface.append(path);
+    }
+  }
+  function render() {
+    const { elapsed, left, decision } = state;
+    const cell = grid[elapsed][left - 1];
+    const { pairs, wait, restart, gap, lo, hi, direction } = compare(cell);
+    elapsedInput.value = String(elapsed);
+    leftInput.value = String(left);
+    const position = elapsed + " min elapsed · " + left + " min left";
+    svg
+      .querySelector("#still-cross")!
+      .setAttribute(
+        "transform",
+        "translate(" + (10 * left - 5) + " " + (10 * elapsed + 5) + ")",
+      );
+    el("sample").textContent =
+      position +
+      " · " +
+      (pairs / 4).toLocaleString("en-US") +
+      " runs · " +
+      pairs.toLocaleString("en-US") +
+      " pairs";
+    el("key").hidden = el("bars").hidden = el("counts").hidden = !decision;
+    svg
+      .querySelector("#still-picker")!
+      .setAttribute("display", decision ? "none" : "inline");
+    const help = "Tap the plot or use arrow keys to change the times. ";
+    el("help").textContent =
+      help +
+      (decision
+        ? "Shades darken at gaps of 4, 8 and 12 percentage points. Grey means the 95% interval includes zero."
+        : "The gold dot marks your time budget. Pick a strategy to see the map.");
+    for (const name of ["wait", "restart"]) {
+      el(name).setAttribute("aria-pressed", String(decision === name));
+    }
+    if (!decision) {
+      const x = left * 10 - 5,
+        y = elapsed * 10 + 5;
+      const budget = svg.querySelector("#still-budget")!;
+      budget.setAttribute("width", String(x));
+      budget.setAttribute("height", String(y));
+      const readout = svg.querySelector("#still-readout")!;
+      readout.setAttribute("x", String(x + (left > 25 ? -16 : 16)));
+      readout.setAttribute("text-anchor", left > 25 ? "end" : "start");
+      readout.setAttribute("y", String(y + (elapsed > 24 ? -18 : 30)));
+      readout.textContent = elapsed + " + " + left + " min";
+      surface.replaceChildren();
+      el("result").textContent = "Which strategy gets more passes?";
+      el("interval").textContent = el("difference").textContent = "";
+      return;
+    }
+    if (!surface.childElementCount) fill();
+    const outcome =
+      direction === "unclear"
+        ? "No clear advantage."
+        : direction === "wait"
+          ? "Waiting leads."
+          : "Restarting leads.";
+    el("result").textContent = "You chose to " + decision + ". " + outcome;
+    el("difference").textContent =
+      "Wait minus restart: " + signed(gap) + " percentage points";
+    el("interval").textContent =
+      "95% interval: " + signed(lo) + " to " + signed(hi) + " points";
+    document
+      .querySelectorAll<HTMLElement>("#still-bars div")
+      .forEach((row, i) => {
+        const rate = i === 0 ? wait : restart;
+        row.querySelector("i")!.style.width = rate + "%";
+        row.querySelector("strong")!.textContent = rate.toFixed(2) + "%";
+      });
+    document
+      .querySelectorAll("#still-counts td")
+      .forEach((td, i) => (td.textContent = cell[i].toLocaleString("en-US")));
+  }
+  function change(next: StillState, push = false) {
+    state = next;
+    render();
+    invalidate();
+    if (push) navigation.push(url());
+    else navigation.replace(url());
+  }
+  function move(elapsed: number, left: number) {
+    change({
+      ...state,
+      elapsed: Math.max(0, Math.min(elapsed, 30)),
+      left: Math.max(1, Math.min(left, 45)),
+    });
+  }
+  for (const input of [elapsedInput, leftInput]) {
+    input.oninput = () => {
+      if (input.validity.valid && input.value !== "")
+        move(elapsedInput.valueAsNumber, leftInput.valueAsNumber);
+    };
+    function commit() {
+      if (input.validity.valid && input.value !== "") return;
+      const times = readStill(
+        new URLSearchParams({
+          elapsed: elapsedInput.value,
+          left: leftInput.value,
+        }),
+      );
+      move(times.elapsed, times.left);
+    }
+    input.onchange = commit;
+    input.onblur = commit;
+    input.onkeydown = (event) => {
+      if (event.key === "Enter") commit();
+    };
+  }
+  board.onkeydown = (event) => {
+    const delta = new Map([
+      ["ArrowLeft", [0, -1]],
+      ["ArrowRight", [0, 1]],
+      ["ArrowDown", [1, 0]],
+      ["ArrowUp", [-1, 0]],
+    ]).get(event.key);
+    if (!delta) return;
+    event.preventDefault();
+    move(state.elapsed + delta[0], state.left + delta[1]);
+  };
+  board.onclick = (event) => {
+    if (!event.detail) {
+      move(state.elapsed, (state.left % 45) + 1);
+      return;
+    }
+    const bounds = svg.getBoundingClientRect();
+    move(
+      Math.floor((31 * (event.clientY - bounds.top)) / bounds.height),
+      1 + Math.floor((45 * (event.clientX - bounds.left)) / bounds.width),
+    );
+  };
+  el("wait").onclick = () => change({ ...state, decision: "wait" }, true);
+  el("restart").onclick = () => change({ ...state, decision: "restart" }, true);
+  el("reset").onclick = () => change(readStill(new URLSearchParams()), true);
+  window.addEventListener("popstate", () => {
+    navigation.cancel();
+    state = readStill(pageParams());
+    render();
+  });
+  render();
+  for (const el of document.querySelectorAll<HTMLButtonElement>(
+    ".still [disabled]",
+  ))
+    el.disabled = false;
+
+  function exportStill() {
+    const { decision } = state;
+    const copy = svg.cloneNode(true) as SVGSVGElement;
+    if (decision) copy.querySelector("#still-picker")!.remove();
+    copy.setAttribute("x", "166");
+    copy.setAttribute("y", "107");
+    copy.setAttribute("width", "900");
+    copy.setAttribute("height", "620");
+    const x = [1, 10, 20, 30, 40, 45]
+      .map(
+        (n) =>
+          `<text x="${156 + n * 20}" y="95" text-anchor="middle">${n}</text>`,
+      )
+      .join("");
+    const y = [0, 5, 10, 15, 20, 25, 30]
+      .map(
+        (n) =>
+          `<text x="146" y="${125 + n * 20}" text-anchor="end">${n}</text>`,
+      )
+      .join("");
+    const result = decision
+      ? `<text x="65" y="820">${el("result").textContent} ${el("difference").textContent}</text>
+  <text x="65" y="865">${el("interval").textContent}</text>
+  <text x="65" y="910">Wait ${el("bars").querySelector("strong")!.textContent} · Restart ${el("bars").querySelectorAll("strong")[1].textContent} · Instant restart, no work carried over</text>`
+      : "";
+    return frame(
+      "Still running?",
+      edition,
+      `<g font-size="21" font-family="monospace" fill="#1b2546">
+  <text x="65" y="31">${el("sample").textContent}</text>
+  <text x="610" y="63" text-anchor="middle">Minutes left →</text>
+  <text transform="translate(85 420) rotate(-90)" text-anchor="middle">← Minutes elapsed</text>
+  ${x}${y}${new XMLSerializer().serializeToString(copy)}
+  <text x="65" y="773">${decision ? "Stripes: restart · Grey: unclear · Green: wait · Shades at 4, 8 and 12 pts" : "Choose wait or restart to reveal the results."}</text>
+  ${result}</g>`,
+      decision ? 950 : 810,
+    );
+  }
+  const invalidate = bindTools(url, exportStill);
+  performance.mark("chart-ready");
+</script>

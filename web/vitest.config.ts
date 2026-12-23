@@ -11,6 +11,9 @@ export default defineConfig({
       exclude: [
         "**/*.test.ts",
         // The build loads prepared data. Playwright exercises DOM and canvas.
+        "src/lib/download.ts",
+        "src/projects/waiting/data.ts",
+        "src/projects/waiting/tools.ts",
         "src/projects/prices/data.ts",
         "src/projects/prices/interactive.ts",
         "src/projects/prices/export.ts",
