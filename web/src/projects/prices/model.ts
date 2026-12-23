@@ -28,6 +28,8 @@ export const formats = { vrac: "En vrac", filet: "En filet de 1 kg" };
 export const credit = "FranceAgriMer / RNM · Détail GMS";
 export const euro = (n: number) =>
   (n / 100).toFixed(2).replace(".", ",") + " €/kg";
+export const signedGap = (n: number | null) =>
+  n === null ? "—" : (n > 0 ? "+" : "") + euro(n);
 export const french = (date: string) => date.split("-").reverse().join("/");
 export function courgettePack(key: string) {
   return packs.find((pack) => key === "courgette-" + pack);
@@ -169,16 +171,25 @@ function support(count: number) {
     : count + " semaines comparables";
 }
 
+function missingPrices(rows: Row[]) {
+  const domestic = rows.filter((row) => row.fr !== null).length;
+  const imported = rows.filter((row) => row.foreign !== null).length;
+  if (!domestic && !imported) return "Aucun prix relevé ce mois-ci.";
+  if (domestic && imported)
+    return "Les prix français et importés ont été relevés à des semaines différentes.";
+  const count = domestic || imported;
+  const origin = domestic ? "français" : "importé";
+  const missing = domestic ? "importé" : "français";
+  return `Prix ${origin} relevé ${count} jeudi${count > 1 ? "s" : ""} sur ${rows.length}. Aucun prix ${missing} relevé.`;
+}
+
 function coverage(
   data: Data,
   s: State,
+  rows: Row[],
   total: number,
   own: number,
-  hasQuote: boolean,
 ) {
-  const unavailable = hasQuote
-    ? "Aucune semaine avec un prix pour chaque origine ce mois-ci."
-    : "Aucun prix relevé ce mois-ci.";
   let alternative: Pack | undefined;
   let basis: string;
   if (s.product === "courgette" && (!s.matched || !total)) {
@@ -187,12 +198,22 @@ function coverage(
     const loose = s.pack === "vrac" ? own : otherWeeks;
     const net = s.pack === "filet" ? own : otherWeeks;
     if (s.matched && (own || otherWeeks)) alternative = own ? s.pack : other;
-    basis =
-      loose >= 5 && net >= 5 && !s.matched
-        ? "Chaque format est comparé sur les semaines où les deux prix sont connus."
-        : "En vrac, " + support(loose) + ". En filet, " + support(net) + ".";
+    if (!own) {
+      const current = s.pack === "filet" ? "En filet" : "En vrac";
+      basis = current + " · " + missingPrices(rows);
+      if (otherWeeks)
+        basis +=
+          (other === "filet" ? " En filet, " : " En vrac, ") +
+          support(otherWeeks) +
+          ".";
+    } else {
+      basis =
+        loose >= 5 && net >= 5 && !s.matched
+          ? "Chaque format est comparé sur les semaines où les deux prix sont connus."
+          : "En vrac, " + support(loose) + ". En filet, " + support(net) + ".";
+    }
   } else if (total === 0) {
-    basis = unavailable;
+    basis = missingPrices(rows);
   } else if (total < 5) {
     basis = "Échantillon limité à " + support(total) + ".";
   } else {
@@ -216,7 +237,12 @@ export function totals(rows: Row[]) {
   const result = total
     ? count + " semaine" + (count > 1 ? "s" : "") + " sur " + total
     : "Aucune semaine comparable";
-  return { valid, count, additional, total, average, result };
+  const years = new Set(valid.map((row) => row.date.slice(0, 4))).size;
+  const latest = valid.at(-1)?.date;
+  const period = latest
+    ? `${years} année${years > 1 ? "s" : ""} · dernière comparaison le ${french(latest)}`
+    : "";
+  return { valid, count, additional, total, average, result, period };
 }
 
 export function stats(data: Data, s: State) {
@@ -231,7 +257,22 @@ export function stats(data: Data, s: State) {
       : null;
   const own = rows.filter((w) => w.gap !== null).length;
   const hasQuote = rows.some((w) => w.fr !== null || w.foreign !== null);
-  const support = coverage(data, s, total, own, hasQuote);
+  const support = coverage(data, s, rows, total, own);
+  if (total && !numbers.count) {
+    const minimum = Math.min(...valid.map((row) => row.gap!));
+    support.basis +=
+      " Le prix français dépassait le prix importé d’au moins " +
+      euro(minimum) +
+      ".";
+  } else if (total - numbers.count === 1) {
+    const over = valid.find((row) => row.status === "higher")!;
+    support.basis +=
+      " Seul dépassement le " +
+      french(over.date) +
+      " : " +
+      signedGap(over.gap) +
+      " par rapport au prix importé.";
+  }
   if (lastYear)
     support.basis +=
       " Dernière comparaison en " + months[s.month - 1] + " " + lastYear + ".";
@@ -268,26 +309,19 @@ export function juneYears(data: Data) {
 }
 
 export function headline(data: Data, state: State) {
-  if (state.product === "courgette" && state.month === 6 && state.matched) {
-    const loose = stats(data, initial);
-    const net = stats(data, { ...initial, pack: "filet" });
-    if (
-      state.premium === 0 &&
-      loose.total >= 5 &&
-      Math.abs(loose.count - net.count) * 2 >= loose.total
-    )
-      return "Courgettes en juin, le conditionnement change tout";
-    return "Courgettes en juin, vrac ou filet ?";
-  }
+  if (state.product === "courgette" && state.matched)
+    return "Courgettes en " + months[state.month - 1] + ", vrac ou filet ?";
   return selected(data, state).name + " · " + months[state.month - 1];
 }
 
+export const comparisonCounts = /(\d+(?: semaines?)? sur \d+)/;
 export function summary(data: Data, s: State) {
-  const criterion = s.premium
-    ? "Le prix français ne dépassait pas le prix importé de plus de " +
+  const predicate = s.premium
+    ? " ne dépassait pas le prix importé de plus de " +
       euro(s.premium) +
       " pendant"
-    : "Le prix français était inférieur ou égal au prix importé";
+    : " était inférieur ou égal au prix importé";
+  const criterion = "Le prix français" + predicate;
   if (s.product !== "courgette") {
     const row = stats(data, s);
     if (!row.total) return "Aucune semaine comparable ce mois-ci.";
@@ -325,8 +359,13 @@ export function summary(data: Data, s: State) {
       : net.result + " en filet de 1 kg.";
     return notice + criterion + " " + answer;
   }
+  const comparison = s.matched
+    ? (loose.total === 1
+        ? "Sur le seul jeudi commun, le prix français"
+        : "Sur les mêmes jeudis, le prix français") + predicate
+    : criterion;
   return (
-    criterion +
+    comparison +
     " " +
     loose.result +
     " en vrac et " +

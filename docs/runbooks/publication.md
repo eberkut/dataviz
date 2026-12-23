@@ -37,8 +37,15 @@ summary. Stop if either differs.
 | --- | --- |
 | `changed` is false | Keep the current edition. A new date with no quotes does not trigger an upload. |
 | `pendingMarkets` has entries | Compare `latestObservation` for each market with the publisher’s weekly forms. One market can lag even when the other has new quotes. |
+| `decliningOrigins` has entries | In the affected series, compare `latest52` with `previous52` for France and imports separately. Check `lastQuote` and the lowest count in any rolling year (`minimum52`). |
 | `series` shows revisions | Check `revisedRows` and the June counts before and after the change. The report lists at most 20 revised rows. Compare the full files if there are more. |
 | Validation fails | Keep the current edition. Check the RNM export format, date range and coverage against the [price method](../methodology/prices.md). |
+
+An origin can lose quotes even when the pair count stays the same. A count of one means that
+losing one more observation could leave a 52-week window empty. RNM can then omit the label as the
+weekly backfill shifts. Inspect the affected export and check for label changes. Keep the approved
+edition if a full export omits a required label. Only the oldest window may extend before 2021 and
+omit labels.
 
 Before accepting changes, check the survey period, pair counts, prices above €100/kg, file size and
 source hashes. If a scheduled run is missing, check the last run and the workflow’s enabled state in

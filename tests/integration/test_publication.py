@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from typer.testing import CliRunner
 
 from dataviz import catalog, storage
@@ -180,55 +181,131 @@ def test_enforce_budgets(monkeypatch, limit, reason):
         site.check()
 
 
-def test_two_editions(tmp_path, monkeypatch):
-    """Build two independent routes with shared browser code and separate downloads."""
-    copy_inputs(tmp_path)
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(storage, "revision", lambda: REVISION)
+@pytest.mark.usefixtures("dist")
+@pytest.mark.parametrize("paths", [["run/", "run/"], ["../"], ["a//"], ["%2F/"], ["x"]])
+def test_invalid_experiments(paths):
     registry = json.loads(REGISTRY.read_text())
-    registry.append({**registry[0], "id": "sample", "slug": "sample/", "lang": "en"})
-    REGISTRY.write_bytes(storage.pretty(registry))
-    selection = storage.selection()
-    selection["active"]["sample"] = {"edition": "v1"}
-    storage.INDEX.write_bytes(storage.pretty(selection))
+    registry[0]["experiments"] = paths
+    REGISTRY.write_text(json.dumps(registry))
+    with pytest.raises(ValueError, match="Unsafe"):
+        site.check()
+
+
+def add_example(key, registry, selection, monkeypatch):
+    registry.append(
+        {
+            **registry[0],
+            "id": key,
+            "title": key.title(),
+            "slug": f"{key}/",
+            "experiments": ["experiment/"],
+            "preview": f"previews/{key}.png",
+            "previewAlt": "Example chart",
+            "fixtureNotice": "sample observations",
+            "lang": "en",
+            "language": "English",
+        }
+    )
+    shutil.copyfile(site.PUBLIC / registry[0]["preview"], site.PUBLIC / registry[-1]["preview"])
+    selection["active"][key] = {"edition": "v1"}
     sample = catalog.Dataset("v1", b'{"value":"</script>"}\n')
-    monkeypatch.setitem(catalog.LOADERS, "sample", lambda _: sample)
-    project = Path("web/src/projects/sample")
+    monkeypatch.setitem(catalog.LOADERS, key, lambda _: sample)
+    project = Path("web/src/projects") / key
     project.mkdir()
     (project / "Teaser.astro").write_text(
         """---
 import { href } from "../../lib/registry";
+const {project} = Astro.props;
 ---
-<a href={href(Astro.props.project.slug)}>Sample</a>"""
+<article lang={project.lang}><a href={href(project.slug)}>{project.title}</a></article>"""
     )
-    Path("web/src/pages/sample.astro").write_text(
+    pages = Path("web/src/pages")
+    (pages / f"{key}.astro").write_text(
         """---
 import Page from "../layouts/Page.astro";
-import Snapshot from "../components/Snapshot.astro";
-import { projectById, datasetStem, href } from "../lib/registry";
-import build from "../../.prepared/build.json";
-import data from "../../.prepared/sample.json";
+import { projectById, href } from "../lib/registry";
+const project = projectById("sample");
+---
+<Page path={project.slug} title={project.title} description="Test">
+  <h1>{project.title}</h1>
+  <a href={href(project.slug + "experiment/")}>Experiment</a>
+  <h2 id="sources">Sources</h2>
+</Page>""".replace("sample", key)
+    )
+    (pages / key).mkdir()
+    (pages / key / "experiment.astro").write_text(
+        """---
+import Page from "../../layouts/Page.astro";
+import Snapshot from "../../components/Snapshot.astro";
+import { projectById, datasetStem, href } from "../../lib/registry";
+import build from "../../../.prepared/build.json";
+import data from "../../../.prepared/sample.json";
 const { sha256 } = build.datasets.sample;
 const project = projectById("sample");
 ---
-<Page path={project.slug} lang={project.lang} title="Sample" description="Test">
-  <a id="sources" download href={href(datasetStem(project, sha256) + ".json")}>Data</a>
+<Page path={project.slug + "experiment/"} title="Experiment" description="Test">
+  <h1>Experiment</h1>
+  <a download href={href(datasetStem(project, sha256) + ".json")}>Data</a>
   <Snapshot data={data} sha256={sha256} />
+  <button>Choose</button>
   <script>
-    import { createNavigation } from "../lib/navigation";
-    document.onclick = () => createNavigation(history).push("?sample");
+    import { createNavigation } from "../../lib/navigation";
+    document.querySelector("button").onclick = () => createNavigation(history).push("?choice");
   </script>
-</Page>"""
+</Page>""".replace("sample", key)
     )
-    build(tmp_path, "production")
+    return sample
+
+
+@pytest.mark.parametrize("count", [2, 4])
+def test_two_editions(tmp_path, monkeypatch, count):
+    """Build project indexes and experiments without duplicating data on the indexes."""
+    copy_inputs(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(storage, "revision", lambda: REVISION)
+    registry = json.loads(REGISTRY.read_text())
+    selection = storage.selection()
+    sample = add_example("sample", registry, selection, monkeypatch)
+    if count == 4:
+        for key in ("third", "fourth"):
+            add_example(key, registry, selection, monkeypatch)
+    REGISTRY.write_bytes(storage.pretty(registry))
+    storage.INDEX.write_bytes(storage.pretty(selection))
     dist = site.DIST
+    if count == 2:
+        build(tmp_path, "fixtures")
+        assert "Demo · sample observations" in (dist / "sample/index.html").read_text()
+    build(tmp_path, "production")
     name = f"sample-{sample.sha256}.json"
-    assert 'href="/dataviz/sample/"' in (dist / "index.html").read_text()
     report = site.check()
     assert report["datasets"]["sample"]["sha256"] == sample.sha256
+    home = BeautifulSoup((dist / "index.html").read_text(), "html.parser")
+    assert [a.get("href") for a in home.select("main article a")] == [
+        "/dataviz/" + item["slug"] for item in registry
+    ]
+    assert [tag.get("lang") for tag in home.select("main article")] == [
+        item["lang"] for item in registry
+    ]
+    assert not home.select('a[href="/dataviz/"]')
+    index = (dist / "sample/index.html").read_text()
+    assert 'id="snapshot"' not in index
+    assert 'href="/dataviz/sample/experiment/"' in index
+    page = BeautifulSoup((dist / "sample/experiment/index.html").read_text(), "html.parser")
+    assert page.select_one('html[lang="en"][data-project="sample"]')
+    assert page.select_one('nav[aria-label="Main navigation"] a[href="/dataviz/about/#en"]')
+    skip = page.select_one("a")
+    assert skip
+    assert skip.get_text(strip=True) == "Skip to content"
+    sources = page.select_one('footer a[href="/dataviz/sample/#sources"]')
+    assert sources
+    assert sources.get_text(strip=True) == "Sources and methods"
+    assert len(page.select('a[href="/dataviz/"]')) == 1
+    assert report["routes"]["sample/index.html"]["javascript"] == 0
+    if count == 4:
+        return
     shared = next((dist / "_astro").glob("navigation.*.js"))
-    for route in ("sample", "a-prix-mur"):
-        entry = next((dist / "_astro").glob(f"{route}.astro*.js"))
+    for route in ("sample/experiment", "a-prix-mur"):
+        entry = next((dist / "_astro").glob(f"{Path(route).name}.astro*.js"))
         assert report["routes"][route + "/index.html"]["javascript"] == sum(
             len(gzip.compress(file.read_bytes())) for file in (entry, shared)
         )

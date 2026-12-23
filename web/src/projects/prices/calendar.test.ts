@@ -29,4 +29,17 @@ describe("calendar", () => {
     ).toBe(true);
     expect(new Set(cells.map((w) => w.path)).size).toBe(cells.length);
   });
+  it("adds a ring only when the first Thursday of the new year arrives", () => {
+    const weeks = [...data.weeks];
+    const old = calendar(data);
+    for (const date of ["2026-12-24", "2026-12-31"]) {
+      weeks.push(date);
+      expect(calendar({ ...data, weeks })).toEqual(old);
+    }
+    weeks.push("2027-01-07");
+    const cells = calendar({ ...data, weeks });
+    expect(cells.slice(0, weeks.length).map((w) => w.date)).toEqual(weeks);
+    expect(cells.at(-1)).toMatchObject({ date: "2027-12-30", month: 12 });
+    expect(new Set(cells.map((w) => w.path)).size).toBe(365);
+  });
 });

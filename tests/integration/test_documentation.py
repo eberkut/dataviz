@@ -90,8 +90,19 @@ def test_readme_exercise():
     assert french is not None
     assert imported is not None
     assert "15 June 2023" in exercise
+    assert "4 June 2026" in exercise
+    paired = fixture.weeks.index(date(2026, 6, 4))
+    loose, loose_import = packs[0][paired]
+    net, net_import = packs[1][paired]
+    assert loose is not None
+    assert loose_import is not None
+    assert loose < loose_import
+    assert net is not None
+    assert net_import is not None
+    assert net > net_import
+    assert net < loose
     assert re.findall(r"€(\d+\.\d{2})/kg", exercise) == [
-        f"{cents / 100:.2f}" for cents in (french, imported, french - imported)
+        f"{cents / 100:.2f}" for cents in (french, imported, french - imported, loose - net)
     ]
     assert "0,25 €/kg" in readme
     assert "Comparer les mêmes semaines" in readme
@@ -100,8 +111,12 @@ def test_readme_exercise():
 
 def test_active_projects_have_documentation():
     readme = Path("README.md").read_text()
+    intro = readme.split("## Try the June comparison", 1)[0]
+    root = "https://eberkut.github.io/dataviz/"
+    assert f"({root})" in intro
     for project in json.loads(Path("web/src/lib/projects.json").read_text()):
         if project["active"]:
+            assert f"({root}{project['slug']})" in intro
             assert f"docs/methodology/{project['id']}.md" in readme
             assert Path(f"data/{project['id']}/README.md").is_file()
             assert Path(f"web/src/pages/{project['slug'].rstrip('/')}.astro").is_file()

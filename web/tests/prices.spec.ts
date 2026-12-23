@@ -135,6 +135,8 @@ test("accessible comparison and source details", async ({ page }) => {
   await openPrices(page);
   await accessible(page);
   await page.locator("#prime").press("ArrowRight");
+  await page.locator("#week").selectOption("2026-06-04");
+  await page.locator("#paired summary").click();
   await accessible(page);
   await page.locator('a[href="#sources"]:visible').first().click();
   await expect(page.locator("#sources")).toHaveJSProperty("open", true);
@@ -567,14 +569,13 @@ test("inspecting a date beyond the survey leaves the chosen week intact", async 
   const original = page.url();
   const pending = page.locator('#wheel path[data-date="2026-12-24"]');
   await pending.dispatchEvent("click");
-  await expect(page.locator("#inspection")).toContainText(
-    /hors période|relevé/i,
-  );
+  await expect(page.locator("#outside")).toContainText(/hors période|relevé/i);
   await expect(page.locator("#focus")).toContainText("15/06/2023");
   await expect(week).toHaveValue("2023-06-15");
   expect(page.url()).toBe(original);
   await page.locator("#next-week").click();
-  await expect(page.locator("#inspection")).toBeEmpty();
+  await expect(page.locator("#outside")).toBeEmpty();
+  await expect(page.locator("#inspection")).toContainText("22/06/2023");
 });
 
 test("the annual view follows a change of product and premium", async ({

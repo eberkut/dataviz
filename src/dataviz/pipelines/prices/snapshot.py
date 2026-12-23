@@ -84,7 +84,7 @@ class Snapshot(Contract):
                 self.weeks
             ):
                 raise ValueError("Inconsistent series metadata or length")
-        dates = [cutoff - i * prices.WEEK for i in range(0, len(self.weeks), 52)]
+        dates = [cutoff - i * prices.WEEK for i in range(0, len(self.weeks), prices.WINDOW)]
         expected = [(m, d.strftime("%d-%m-%y")) for m in ("2502", "2503") for d in reversed(dates)]
         if [(s.market, s.last_date) for s in self.sources] != expected:
             raise ValueError("Incomplete source inventory")
@@ -220,6 +220,33 @@ def _june(snapshot: Snapshot) -> dict[str, dict[str, str]]:
     return result
 
 
+def _origin_coverage(weeks: list[date], current: Series, prior: Series) -> dict:
+    """Track quote loss even when the number of comparable pairs stays constant."""
+    result = {}
+    for position, origin in enumerate(("france", "imports")):
+        quoted = [pair[position] is not None for pair in current.values]
+        previous = sum(pair[position] is not None for pair in prior.values[-prices.WINDOW :])
+        # Every alignment can become a full export as the endpoint advances.
+        count = minimum = sum(quoted[: prices.WINDOW])
+        for i in range(prices.WINDOW, len(quoted)):
+            count += quoted[i] - quoted[i - prices.WINDOW]
+            minimum = min(minimum, count)
+        result[origin] = {
+            "previous52": previous,
+            "latest52": count,
+            "minimum52": minimum,
+            "lastQuote": next(
+                (
+                    str(day)
+                    for day, present in zip(reversed(weeks), reversed(quoted), strict=True)
+                    if present
+                ),
+                None,
+            ),
+        }
+    return result
+
+
 def compare(new: Snapshot, old: Snapshot) -> dict:
     if new.weeks[-1] < old.weeks[-1] or new.retrieved < old.retrieved:
         raise ValueError("Candidate predates active snapshot")
@@ -227,6 +254,7 @@ def compare(new: Snapshot, old: Snapshot) -> dict:
     after_digest = new.analytical_digest()
     changes = {}
     revised_rows = []
+    declines = []
     latest = _observations(new)
     end = str(new.weeks[-1])
     prior_end = str(old.weeks[-1])
@@ -246,8 +274,14 @@ def compare(new: Snapshot, old: Snapshot) -> dict:
                             "after": list(after),
                         }
                     )
+        origins = _origin_coverage(new.weeks, current, prior)
+        for origin, counts in origins.items():
+            delta = counts["latest52"] - counts["previous52"]
+            if delta < 0:
+                declines.append({"key": current.key, "origin": origin, "delta": delta})
         changes[current.key] = {
             "pairs": current.pairs,
+            "origins": origins,
             "delta": current.pairs - prior.pairs,
             "revised": revised,
             "above100EUR": sum(
@@ -261,6 +295,7 @@ def compare(new: Snapshot, old: Snapshot) -> dict:
         "calendarExtended": end > prior_end,
         "latestObservation": latest,
         "pendingMarkets": sorted(m for m, d in latest.items() if d < end),
+        "decliningOrigins": declines,
         "revisedRows": revised_rows,
         "june": {"before": _june(old), "after": _june(new)},
         "analyticalSha256": {"before": before_digest, "after": after_digest},

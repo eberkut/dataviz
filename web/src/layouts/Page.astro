@@ -2,7 +2,7 @@
 import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource-variable/fraunces/wght.css";
 import "../styles/site.css";
-import { href, repository, projects, routes } from "../lib/registry";
+import { href, repository, projects, routes, pages } from "../lib/registry";
 import build from "../../.prepared/build.json";
 interface Props {
   title: string;
@@ -10,16 +10,35 @@ interface Props {
   path: string;
   lang?: string;
 }
-const { title, description, path, lang = "fr" } = Astro.props;
+const { title, description, path } = Astro.props;
 if (path !== "404.html" && !routes.includes(path))
   throw Error("Unregistered page: " + path);
-const current = projects.find((project) => project.slug === path);
-const featured = current ?? projects[0];
+const current = pages.get(path);
+const lang = current?.lang ?? "fr";
+if (
+  (Astro.props.lang && Astro.props.lang !== lang) ||
+  (lang !== "en" && lang !== "fr")
+)
+  throw Error("Invalid page language");
+const english = lang === "en";
+const { preview, previewAlt } =
+  current ??
+  (path === "about/"
+    ? {
+        preview: "previews/about.png",
+        previewAlt:
+          "D’où viennent les chiffres ? Une loupe sur une feuille de relevés.",
+      }
+    : {
+        preview: "previews/collection.png",
+        previewAlt:
+          "Que révèlent les données publiques ? Un diagramme circulaire illustre la collection.",
+      });
 const canonical = new URL(href(path), Astro.site);
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-project={current?.id}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -32,27 +51,34 @@ const canonical = new URL(href(path), Astro.site);
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta
-      property="og:image"
-      content={new URL(href(featured.image), Astro.site)}
-    />
-    <meta property="og:image:alt" content={featured.alt} />
+    <meta property="og:image" content={new URL(href(preview), Astro.site)} />
+    <meta property="og:image:alt" content={previewAlt} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     {path === "404.html" && <meta name="robots" content="noindex" />}
   </head>
   <body>
     <a class="skip" href="#main">
-      Aller au contenu
+      {english ? "Skip to content" : "Aller au contenu"}
     </a>
     {build.profile === "fixtures" && (
-      <div class="watermark">Démonstration · {featured.fixtureNotice}</div>
+      <div class="watermark">
+        {english ? "Demo" : "Démonstration"}
+        {current && " · " + current.fixtureNotice}
+      </div>
     )}
     <header class="wrap">
-      <a class="brand" href={href()}>
+      <a class="brand" href={path ? href() : undefined}>
         <img src={href("icon.svg")} width="30" height="30" alt="" />
         dataviz
       </a>
-      <nav aria-label="Navigation principale">
-        <a href={href("about/")}>À propos</a>
+      <nav aria-label={english ? "Main navigation" : "Navigation principale"}>
+        {path !== "about/" && (
+          <a href={href("about/") + (english ? "#en" : "")}>
+            {english ? "About" : "À propos"}
+          </a>
+        )}
         <a href={repository}>GitHub ↗</a>
       </nav>
     </header>
@@ -60,10 +86,12 @@ const canonical = new URL(href(path), Astro.site);
       <slot />
     </main>
     <footer class="wrap">
-      <a href={href()}>← Collection</a>
+      {current && path !== current.slug && (
+        <a href={href(current.slug)}>← {current.title}</a>
+      )}
       {(current ? [current] : projects).map((project) => (
-        <a href={href(project.slug) + "#sources"}>
-          Sources et méthode
+        <a href={href(project.slug) + "#sources"} lang={project.lang}>
+          {project.lang === "en" ? "Sources and methods" : "Sources et méthode"}
           {!current && projects.length > 1 && " · " + project.title}
         </a>
       ))}

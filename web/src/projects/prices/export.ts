@@ -2,9 +2,13 @@ import {
   credit,
   descriptions,
   euro,
+  formats,
   french,
   months,
+  observations,
+  packs,
   selected,
+  signedGap,
   stats,
   summary,
   type Data,
@@ -66,7 +70,11 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   const title = product.name + " · " + months[state.month - 1];
   const result = stats(data, state);
   const answer = summary(data, state);
-  const comparison = state.matched ? "Semaines communes" : "Par produit";
+  const comparison = state.matched
+    ? "Semaines communes aux deux formats"
+    : state.product === "courgette"
+      ? "Semaines propres à chaque format"
+      : "Semaines comparables";
   const root = svgElement("svg", {
     width,
     lang: "fr",
@@ -74,9 +82,14 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
     fill: ink,
     "font-family": "sans-serif",
   });
+  const description = svgElement(
+    "desc",
+    {},
+    `${comparison}. ${answer} ${result.basis}`,
+  );
   root.append(
     svgElement("title", {}, "À prix mûr · " + title),
-    svgElement("desc", {}, `${comparison}. ${answer} ${result.basis}`),
+    description,
     svgElement("rect", { width, height: "100%", fill: paper }),
   );
   const measure = document.createElement("canvas").getContext("2d")!;
@@ -158,25 +171,10 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   text(
     width / 2,
     `${comparison} · Une case par semaine · ${start.slice(0, 4)} au centre, ${end.slice(0, 4)} au bord`,
-    26,
+    23,
     { "text-anchor": "middle" },
   );
   y += 22;
-  const row = result.rows.find((week) => week.date === state.thursday);
-  if (row) {
-    const price = (value: number | null) =>
-      value === null ? "prix absent" : euro(value);
-    const gap =
-      row.gap === null
-        ? ""
-        : " · Écart " + (row.gap > 0 ? "+" : "") + euro(row.gap);
-    paragraph(french(row.date) + " · " + descriptions[row.status], 28, 700);
-    paragraph(
-      `France ${price(row.fr)} · Hors France ${price(row.foreign)}${gap}`,
-      26,
-    );
-    y += 18;
-  }
   Object.entries(descriptions).forEach(([status, label], i) => {
     if (i % 2 === 0) y += 50;
     const x = margin + (i % 2) * 550;
@@ -195,6 +193,46 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   });
   y += 40;
   rule();
+  const index = result.rows.findIndex((week) => week.date === state.thursday);
+  const row = result.rows[index];
+  if (row) {
+    const heading =
+      french(row.date) +
+      " · " +
+      product.name +
+      " · " +
+      descriptions[row.status];
+    y += 10;
+    paragraph(heading, 27, 700);
+    description.append(" " + heading + ".");
+    const right = { "text-anchor": "end" };
+    y += 48;
+    text(margin, "Prix TTC", 24);
+    text(550, "France", 24, right);
+    text(805, "Hors France", 24, right);
+    text(width - margin, "France − hors France", 24, right);
+    const price = (value: number | null) =>
+      value === null ? "prix absent" : euro(value);
+    for (const pack of state.matched ? packs : [state.pack]) {
+      const active = pack === state.pack;
+      const values = active
+        ? row
+        : observations(data, { ...state, pack }, state.month)[index]!;
+      const label = state.product === "courgette" ? formats[pack] : "Au kilo";
+      const gap = signedGap(values.gap);
+      y += 50;
+      const style = { "font-weight": active ? 700 : 400 };
+      text(margin, label, 28, style);
+      text(550, price(values.fr), 28, { ...right, ...style });
+      text(805, price(values.foreign), 28, { ...right, ...style });
+      text(width - margin, gap, 28, { ...right, ...style });
+      description.append(
+        ` ${label}. France ${price(values.fr)}, hors France ${price(values.foreign)}, écart ${gap}.`,
+      );
+    }
+    y += 35;
+    rule();
+  }
   y += 10;
   paragraph(
     "Prix moyens TTC au kilo en grandes et moyennes surfaces · France et autres origines",

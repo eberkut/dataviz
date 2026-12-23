@@ -85,6 +85,25 @@ def test_noop_and_outage(checkout, monkeypatch):
     assert db.load() == before
 
 
+def test_malformed_export_preserves_candidate_and_offline_build(checkout, monkeypatch, export_form):
+    before = db.load()
+
+    def respond(_client, url, form=None):
+        if form is None:
+            return export_form(url.split("?M")[1][:4])
+        return b"<html>Temporarily unavailable</html>"
+
+    monkeypatch.setattr(db.prices, "_request", respond)
+    with pytest.raises(ValueError, match="SYLK response"):
+        db.refresh(checkout)
+    assert db.load(checkout) == before
+    result = runner.invoke(
+        app, ["prepare", "--profile", "production", "--manifest", str(storage.INDEX)]
+    )
+    assert result.exit_code == 0, result.exception
+    assert storage.read(storage.PREPARED / db.PAYLOAD) == before[1]
+
+
 @pytest.mark.parametrize("target", [storage.INDEX, db.ACTIVE / db.PAYLOAD, db.ACTIVE / db.MANIFEST])
 @pytest.mark.usefixtures("checkout")
 def test_corrupt_selection(target):
@@ -133,7 +152,8 @@ def test_paths(checkout):
         db.refresh(link)
 
 
-def test_promotion_and_rollback(checkout, monkeypatch):
+@pytest.mark.parametrize("interrupt_after", [1, 2, 3])
+def test_promotion_and_rollback(checkout, monkeypatch, interrupt_after):
     before = db.load()
     s = json.loads(before[1])
     s["series"][0]["values"][1] = [202, 202]
@@ -154,14 +174,15 @@ def test_promotion_and_rollback(checkout, monkeypatch):
 
     def interrupt(path, content):
         calls.append(path)
-        if len(calls) == 2:
-            raise OSError("interruption")
         original(path, content)
+        if len(calls) == interrupt_after:
+            raise OSError("interruption")
 
     monkeypatch.setattr(db, "replace", interrupt)
     with pytest.raises(OSError, match="interruption"):
         db.promote(*args)
     assert db.load() == before
+    assert storage.selection() == selection
     assert db.promote(*args)
     assert db.load()[1] == raw
     assert storage.selection()["active"]["example"] == {"edition": "unchanged"}

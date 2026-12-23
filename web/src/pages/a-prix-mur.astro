@@ -5,6 +5,7 @@ import build from "../../.prepared/build.json";
 import { projectById, datasetStem, href, repository } from "../lib/registry";
 import { data, start, years, end } from "../projects/prices/data";
 import {
+  comparisonCounts,
   months,
   packs,
   formats,
@@ -20,6 +21,7 @@ import {
   euro,
 } from "../projects/prices/model";
 import "../projects/prices/prices.css";
+import "../projects/prices/season.css";
 import { calendar, labelPosition } from "../projects/prices/calendar";
 const longDate = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "long",
@@ -48,7 +50,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
       <p class="eyebrow">
         {prices.title} &nbsp; / &nbsp; {years}
       </p>
-      <h1>Quand acheter français&#8239;?</h1>
+      <h1>{prices.question}</h1>
     </div>
     <img src={href(prices.image)} width="210" height="158" alt="" />
   </div>
@@ -69,41 +71,61 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
           <h2 id="story" tabindex="-1">
             {headline(data, initial)}
           </h2>
-          <h2 id="story-size" aria-hidden="true"></h2>
         </div>
         <div class="summary-space">
           <p id="summary" role="status" aria-atomic="true">
-            {summary(data, initial)}
+            {summary(data, initial)
+              .split(comparisonCounts)
+              .map((text, index) =>
+                index % 2 ? <strong>{text}</strong> : text,
+              )}
           </p>
-          <p id="summary-size" aria-hidden="true"></p>
+          <p id="summary-size" aria-hidden="true">
+            {summary(data, { ...initial, premium: 200 })
+              .split(comparisonCounts)
+              .map((text, index) =>
+                index % 2 ? <strong>{text}</strong> : text,
+              )}
+          </p>
         </div>
       </div>
-      <fieldset id="packs" form="choices">
-        <legend>Conditionnement</legend>
-        <div class="switch">
-          {packs.map((pack) => (
-            <label>
-              <input
-                type="radio"
-                name="format"
-                value={pack}
-                checked={pack === "vrac"}
-              />
-              <span>{formats[pack]}</span>
-            </label>
-          ))}
-        </div>
-        <label class="check">
-          <input type="checkbox" id="commun" checked />
-          Comparer les mêmes semaines
-        </label>
-      </fieldset>
-      <div class="adjust">
+      <div class="pack-controls">
+        <fieldset id="packs" form="choices">
+          <legend>Conditionnement</legend>
+          <div class="switch">
+            {packs.map((pack) => (
+              <label>
+                <input
+                  type="radio"
+                  name="format"
+                  value={pack}
+                  checked={pack === "vrac"}
+                />
+                <span>{formats[pack]}</span>
+              </label>
+            ))}
+          </div>
+          <label class="check">
+            <input type="checkbox" id="commun" checked />
+            Comparer les mêmes semaines
+          </label>
+          <span id="pack-basis" hidden>
+            Chaque format a ses propres semaines.
+          </span>
+        </fieldset>
         <p id="fallback">
           Les réglages nécessitent JavaScript. Le calendrier et le tableau
           ci-dessous présentent les courgettes en vrac en juin, sans supplément.{" "}
           <a href="">Recharger la page</a>
         </p>
+      </div>
+      <div class="shortcuts">
+        <a href="#produit">Autre produit</a>
+        <a href="#season">
+          Au marché en <span id="market-month">juin</span> ↓
+        </a>
+      </div>
+      <div class="adjust">
         <form id="choices" autocomplete="off">
           <div class="inputs">
             <label>
@@ -128,8 +150,8 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
               </select>
             </label>
             <label>
-              Mois
-              <select id="mois">
+              Mois (sem.)
+              <select id="mois" title="Nombre de semaines comparables par mois">
                 {months.map((m, i) => (
                   <option value={i + 1} selected={i === 5}>
                     {m}
@@ -165,6 +187,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
       <p id="gain" hidden></p>
       <p id="basis">{result.basis}</p>
       <button id="independent" hidden></button>
+      <button id="supported-month" hidden></button>
       <p class="actions">
         <button id="reset">Réinitialiser</button>
         <button id="share">Partager ↗</button>
@@ -248,7 +271,11 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
           {result.unit}
         </text>
       </svg>
-      <p id="inspection" role="status"></p>
+      <div class="readout enhanced">
+        <p id="inspection" role="status" aria-atomic="true"></p>
+        <p id="outside" role="status"></p>
+        <a href="#weekly-detail">Voir les prix par semaine ↓</a>
+      </div>
       <p class="legend">
         {Object.entries(descriptions).map(([key, text]) => (
           <span>
@@ -269,7 +296,9 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
   <section class="details">
     <div class="week-panel enhanced">
       <div>
-        <h2>Au fil des semaines</h2>
+        <h2 id="weekly-detail" tabindex="-1">
+          Au fil des semaines
+        </h2>
         <p id="week-context"></p>
         <div class="stepper">
           <button id="prev-week" aria-label="Relevé précédent">
@@ -284,15 +313,29 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
             →
           </button>
         </div>
-        <div id="focus" role="status" aria-atomic="true"></div>
+        <div id="focus"></div>
       </div>
       <div>
-        <p id="week-help">
-          Choisissez un jeudi du mois pour comparer les deux prix au kilo.
-        </p>
+        <p id="week-help">Choisissez un jeudi pour voir les prix au kilo.</p>
         <div id="timeline" role="group" aria-labelledby="week-help"></div>
       </div>
     </div>
+    <details id="paired" class="enhanced" hidden>
+      <summary>Vrac et filet · les écarts du même jeudi</summary>
+      <div class="paired-grid">
+        <div>
+          <h3 id="paired-period"></h3>
+          <p>
+            Pour chaque format, on retire le prix importé du prix français. À
+            gauche du zéro, acheter français coûte moins cher.
+          </p>
+          <p id="paired-facts"></p>
+          <p id="paired-limit"></p>
+          <p>Ces relevés ne permettent pas d’isoler l’effet de l’emballage.</p>
+        </div>
+        <div id="pairs" role="group" aria-labelledby="paired-period"></div>
+      </div>
+    </details>
     <details id="weekly">
       <summary>Tableau des prix hebdomadaires</summary>
       <table id="weeks">
@@ -331,6 +374,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
                 <i></i>
               </span>
               <b></b>
+              <small></small>
             </button>
           ))}
         </div>
@@ -341,7 +385,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
           comparables.
         </small>
       </div>
-      <section id="season">
+      <section id="season" tabindex="-1">
         <h2>
           Au marché en <span id="season-month">juin</span>
         </h2>
@@ -352,7 +396,8 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
           <p>
             Pour chaque produit, on compare les semaines où les deux prix sont
             connus. Le vrac et le filet peuvent donc avoir des totaux
-            différents.
+            différents. Choisir le vrac ou le filet ici affiche les semaines
+            propres à ce format.
           </p>
           <label>
             Trier par
@@ -382,7 +427,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
       </section>
     </section>
     <details id="sources">
-      <summary>Sources et méthode</summary>
+      <summary id="source-heading">Sources et méthode</summary>
       <p>
         FranceAgriMer publie les prix moyens nationaux TTC relevés en grandes et
         moyennes surfaces dans le cadre du Réseau des nouvelles des marchés
@@ -412,9 +457,10 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
         écarts observés ne permettent pas d’isoler l’effet de l’emballage.
       </p>
       <p>
-        Un tiret signale une valeur absente. Un produit français ne vient pas
-        forcément de votre région. Sa présence en magasin ne renseigne pas sur
-        sa date de récolte.
+        Un tiret signale une valeur absente. Un prix manquant ne signifie pas
+        que le produit était en rupture de stock. Un produit français ne vient
+        pas forcément de votre région. Sa présence en magasin ne renseigne pas
+        sur sa date de récolte.
       </p>
       <p>
         <a href="https://rnm.franceagrimer.fr/rnm/enquetes.shtml">

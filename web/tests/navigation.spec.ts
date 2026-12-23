@@ -79,6 +79,8 @@ test("premium limits leave browser history intact", async ({ page }) => {
 for (const [name, trigger, destination] of [
   ["month", '#annual button[data-month="8"]', "#story"],
   ["product", '#products a[href*="produit=aubergine&"]', "#story"],
+  ["market", '.shortcuts a[href="#season"]', "#season"],
+  ["weekly prices", ".readout a", "#weekly-detail"],
   ["sources", '.origin a[href="#sources"]', "#sources summary"],
 ]) {
   test("history restores keyboard position for " + name, async ({ page }) => {

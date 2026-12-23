@@ -126,3 +126,32 @@ def test_revision_report_caps_details_but_counts_every_revision(frozen):
     report = db.compare(new, old)
     assert len(report["revisedRows"]) == db.ROW_LIMIT
     assert report["series"]["courgette-vrac"]["revised"] == n
+
+
+def test_one_sided_coverage_loss_without_a_lost_pair(frozen):
+    series = frozen.series[0]
+    series.values = [(110, 125)] * (len(frozen.weeks) - 52) + [(None, 125)] * 52
+    new = frozen.model_copy(deep=True)
+    new.series[0].values[-52] = (None, None)
+    new.series[0].values[-1] = (None, None)
+    report = db.compare(new, frozen)
+    assert report["decliningOrigins"] == [{"key": series.key, "origin": "imports", "delta": -2}]
+    change = report["series"][series.key]
+    assert change["delta"] == 0
+    assert change["origins"]["imports"] == {
+        "previous52": 52,
+        "latest52": 50,
+        "minimum52": 50,
+        "lastQuote": str(new.weeks[-2]),
+    }
+    assert change["origins"]["france"]["latest52"] == 0
+    assert change["origins"]["france"]["lastQuote"] == str(new.weeks[-53])
+
+
+def test_historical_gap_in_a_shifted_window(frozen):
+    series = frozen.series[0]
+    series.values = [(110, 125)] + [(None, 125)] * 52 + [(110, 125)] * (len(frozen.weeks) - 53)
+    coverage = db.compare(frozen, frozen)["series"][series.key]["origins"]
+    assert coverage["france"]["minimum52"] == 0
+    assert coverage["france"]["latest52"] == 52
+    assert coverage["imports"]["minimum52"] == 52
