@@ -74,23 +74,25 @@ def test_cli_and_npm_examples():
     assert used == set(scripts) - {"test:live"}
 
 
-def test_readme_exercise():
-    readme = Path("README.md").read_text()
+def test_price_method_example():
+    method = Path("docs/methodology/prices.md").read_text()
+    exercise = method.split("## Reproduce the June example", 1)[1].split("\n## ", 1)[0]
     fixture = parse(Path("tests/fixtures/prices.json").read_bytes(), fixtures=True)
     packs = [list(map(list, s.values)) for s in fixture.series[:2]]
     expected = []
-    for premium in (0, 25):
-        for i in (0, 1):
-            numerator, total = counts(packs[i], premium, packs[1 - i])
+    for premium, matched in [(0, True), (25, True), (25, False), (0, False)]:
+        for i, pack in enumerate(packs):
+            numerator, total = counts(pack, premium, packs[1 - i] if matched else None)
             expected.append(f"{numerator}/{total}")
-    exercise = readme.split("## Try the June comparison", 1)[1].split("\n## ", 1)[0]
     assert re.findall(r"\b\d+/\d+\b", exercise) == expected
     week = fixture.weeks.index(date(2023, 6, 15))
+    domestic, foreign = packs[0][week]
     french, imported = packs[1][week]
+    assert domestic is not None
+    assert foreign is not None
+    assert domestic - foreign == 2
     assert french is not None
     assert imported is not None
-    assert "15 June 2023" in exercise
-    assert "4 June 2026" in exercise
     paired = fixture.weeks.index(date(2026, 6, 4))
     loose, loose_import = packs[0][paired]
     net, net_import = packs[1][paired]
@@ -101,23 +103,28 @@ def test_readme_exercise():
     assert net_import is not None
     assert net > net_import
     assert net < loose
-    assert re.findall(r"€(\d+\.\d{2})/kg", exercise) == [
-        f"{cents / 100:.2f}" for cents in (french, imported, french - imported, loose - net)
-    ]
-    assert "0,25 €/kg" in readme
-    assert "Comparer les mêmes semaines" in readme
-    assert "docs/methodology/prices.md" in readme
+    steps = re.split(r"^\d+\. ", exercise, flags=re.MULTILINE)
+    for day, amounts in (
+        ("15 June 2023", (domestic, foreign, french, imported, french - imported)),
+        ("4 June 2026", (loose, net, loose_import, net_import, loose - net)),
+    ):
+        step = next(step for step in steps if day in step)
+        for value in amounts:
+            assert f"€{value / 100:.2f}/kg" in step
+    assert "0,25 €/kg" in exercise
+    assert "Comparer les mêmes semaines" in exercise
 
 
 def test_active_projects_have_documentation():
     readme = Path("README.md").read_text()
-    intro = readme.split("## Try the June comparison", 1)[0]
+    publications = readme.split("## Publications", 1)[1].split("\n## ", 1)[0]
     root = "https://eberkut.github.io/dataviz/"
-    assert f"({root})" in intro
+    assert f"({root})" in readme
     for project in json.loads(Path("web/src/lib/projects.json").read_text()):
         if project["active"]:
-            assert f"({root}{project['slug']})" in intro
-            assert f"docs/methodology/{project['id']}.md" in readme
+            assert f"({root}{project['slug']})" in publications
+            assert f"docs/methodology/{project['id']}.md" in publications
+            assert f"data/{project['id']}/README.md" in publications
             assert Path(f"data/{project['id']}/README.md").is_file()
             assert Path(f"web/src/pages/{project['slug'].rstrip('/')}.astro").is_file()
             assert Path(f"schemas/{project['id']}.json").is_file()

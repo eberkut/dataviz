@@ -1,10 +1,30 @@
 # Contributing to dataviz
 
-Follow the [June example](README.md#try-the-june-comparison) to install dependencies and preview the
-comparison. Use the Node version in [web/.node-version](web/.node-version) and Python version in
-[.python-version](.python-version). Use the exact uv version in [pyproject.toml](pyproject.toml). CI
-uses Linux and npm. Run commands from the repository root. Stop the development server before
-building.
+## Local preview
+
+Use Git, [Python](.python-version), [Node.js](web/.node-version) with npm and
+[uv](https://docs.astral.sh/uv/). The runtime files specify the supported Python and Node.js
+versions. Use the uv version in [`tool.uv.required-version`](pyproject.toml).
+
+Install the locked dependencies from the repository root.
+
+```bash
+uv sync --locked --all-groups
+npm --prefix web ci
+```
+
+Prepare the bundled examples and start Astro. Both commands work offline after installation.
+
+```bash
+uv run python -m dataviz prepare --profile fixtures
+npm --prefix web run dev
+```
+
+Open [the local collection](http://localhost:4321/dataviz/). A banner identifies each example.
+Try the [June price comparison](docs/methodology/prices.md#reproduce-the-june-example) to check
+the controls against known results. Stop the development server before building.
+
+## Test prerequisites
 
 For browsers, install Playwright's matching binaries once. On Linux, provide the
 [required system libraries](https://playwright.dev/docs/browsers#install-system-dependencies) first.
@@ -160,12 +180,12 @@ npm --prefix web audit --audit-level=high
 
 ## Documentation ownership
 
-Update the guide that answers the reader’s question. Keep the fixture walkthrough in the
-[README](README.md) tied to the checked-in example. Explain changes to the calculation and its
-limits in the [method](docs/methodology/prices.md). Record source attribution and reuse terms
-[with the data](data/prices/README.md). Update the [architecture guide](docs/architecture.md)
-when a data contract or shared component changes. Keep approval, recovery and deployment steps in
-the [runbook](docs/runbooks/publication.md).
+Give each published story one short paragraph in the [collection overview](README.md). Link to the
+live page, its method and the data credits. Keep worked examples with the calculation and its limits
+in the [methodology guides](docs/methodology/). Check examples against the bundled fixtures. Record
+source attribution and reuse terms [with the data](data/). Update the
+[architecture guide](docs/architecture.md) when a data contract or shared component changes. Keep
+approval, recovery and deployment steps in the [runbook](docs/runbooks/publication.md).
 
 ## Review
 
