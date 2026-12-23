@@ -196,6 +196,19 @@ def test_dependency_updates_cover_the_manifests():
     assert not manifests
 
 
+def test_node_types_follow_the_runtime_major():
+    major = Path("web/.node-version").read_text().strip()
+    assert major.isdecimal()
+    packages = json.loads(Path("web/package-lock.json").read_text())["packages"]
+    assert packages["node_modules/@types/node"]["version"].split(".")[0] == major
+
+    updates = yaml.safe_load(Path(".github/dependabot.yml").read_text())["updates"]
+    npm = next(item for item in updates if item["package-ecosystem"] == "npm")
+    assert npm["ignore"] == [
+        {"dependency-name": "@types/node", "update-types": ["version-update:semver-major"]}
+    ]
+
+
 REVISION = "a" * 40
 EDITION = "2026-W51"
 PAYLOAD = b"example"

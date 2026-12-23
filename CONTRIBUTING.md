@@ -128,6 +128,12 @@ local, so review their dependencies in the project manifests and the Betterleaks
 When updating uv, change `tool.uv.required-version` and the Linux archive checksum in
 [setup](.github/actions/setup/action.yml) together.
 
+[Python](.python-version) tracks a minor series and [Node.js](web/.node-version) tracks a major
+series. For a new Python series, update `requires-python` and ty's target in
+[pyproject.toml](pyproject.toml) together. For a new Node.js major, update `web/.node-version`,
+`@types/node` and the npm lockfile in the same pull request. Dependabot handles minor and patch
+updates to `@types/node`.
+
 Run `uv run pre-commit run --all-files` on a checkout of tracked files to check secrets, Python and
 Markdown. The [CI workflow](.github/workflows/ci.yml) uses the
 [Betterleaks action](https://github.com/dortort/betterleaks-action) on the clean checkout and
