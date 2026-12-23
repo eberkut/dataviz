@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clock, cohort, raceView, readRace } from "./race";
+import { clock, cohort, raceGaps, raceView, readRace } from "./race";
 import type { RaceData } from "./data";
 
 const initial = readRace(new URLSearchParams(), 3);
@@ -98,6 +98,14 @@ describe("five-way race", () => {
       [4683, 8197],
       [4983, 8197],
     ]);
+    expect(raceGaps(cohort(data, 5, blind))).toEqual({
+      checked: "+10.46",
+      blind: "−0.07",
+    });
+    expect(raceGaps(cohort(data, 2, blind))).toEqual({
+      checked: "+7.72",
+      blind: "+0.21",
+    });
     expect(cohort(data, 5, blind)[2].rate).toBeCloseTo(46.6068886991);
     expect(data.byDelay.map((_, i) => cohort(data, i, blind)[3].count)).toEqual(
       [...data.byDelay].sort((a, b) => a - b),

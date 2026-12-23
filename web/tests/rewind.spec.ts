@@ -11,7 +11,7 @@ test("Rewind keeps future results out of the decision, then reveals the regressi
   const marker = page.getByRole("slider", { name: "Stopping step" });
   await expect(marker).toBeEnabled();
   await expect(page.locator("#rw-count")).toHaveText(
-    "90 of 500 passed at step 25",
+    "90 of 500 would pass with a limit of 25 steps",
   );
   await expect(page.locator("#rw-history")).toHaveText("1–22 fail, 23–25 pass");
   const section = page.getByRole("region", { name: "Choose a stopping step" });
@@ -55,7 +55,7 @@ test("Rewind restores framework at narrow widths with accessible lane details", 
     route + "?step=40&framework=openHands&lane=2&reveal=1&edition=2026-12",
   );
   await expect(page.locator("#rw-count")).toHaveText(
-    "177 of 500 passed at step 40",
+    "177 of 500 would pass with a limit of 40 steps",
   );
   await expect(page.locator("#rw-history")).toContainText("18–36 pass");
   await expect(page.locator("#rw-result")).toContainText("219 pass");
@@ -85,7 +85,7 @@ test("Rewind still has a useful first answer without scripts", async ({
   try {
     await page.goto(route);
     await expect(page.locator("#rw-count")).toHaveText(
-      "90 of 500 passed at step 25",
+      "90 of 500 would pass with a limit of 25 steps",
     );
     await expect(page.locator(".rw-row")).toHaveCount(8);
     await expect(page.getByRole("slider")).toBeDisabled();
@@ -118,10 +118,16 @@ test("the selected task and the cohort follow the same cutoff after reveal", asy
   await page.locator("#rw-reveal").click();
   const summary = page.locator(".rw-row[aria-pressed=true] .rw-summary");
   await expect(summary).toHaveText(
-    "Pass at step 25 · fail at finish (step 71)",
+    "Pass with a limit of 25 steps · fail at finish (step 71)",
   );
   await expect(page.locator("#rw-total")).toHaveText("162");
+  await expect(page.locator("#rw-legend-value")).toBeVisible();
+  await expect(page.locator("#rw-legend-value")).toHaveText("90");
+  await expect(page.locator("#rw-trend")).toHaveAccessibleName(
+    /At 25 steps, 90.*At 50, 142.*At 75, 157/,
+  );
   await page.locator("#rw-step").press("End");
+  await expect(page.locator("#rw-value")).toHaveText("162");
   await expect(page.locator("#rw-result")).toContainText("0 lost a pass");
   await page.locator("#rw-step").press("ArrowLeft");
   await expect(page.locator("#rw-result")).toContainText("1 lost a pass");
@@ -129,4 +135,22 @@ test("the selected task and the cohort follow the same cutoff after reveal", asy
   await page.locator("#rw-reveal").click();
   await expect(summary).toBeHidden();
   await expect(page.locator("#rw-trend")).toBeHidden();
+});
+
+test("changing the cap keeps the slider under the pointer as counts wrap", async ({
+  page,
+}) => {
+  await page.goto(route + "?step=28&reveal=1");
+  const slider = page.locator("#rw-step");
+  await expect(slider).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [430, 1200]) {
+    await page.setViewportSize({ width, height: 800 });
+    await slider.fill("28");
+    const start = await slider.boundingBox();
+    for (const cap of [40, 60, 100, 1]) {
+      await slider.fill(String(cap));
+      expect((await slider.boundingBox())!.y).toBeCloseTo(start!.y, 0);
+    }
+  }
 });

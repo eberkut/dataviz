@@ -143,7 +143,7 @@
   right: 0.55rem;
   transform: translateY(-50%);
 }
-button#still-grid {
+button.still-board {
   display: block;
   width: 100%;
   padding: 0;
@@ -153,7 +153,7 @@ button#still-grid {
   border-radius: 0;
   opacity: 1;
 }
-#still-grid svg {
+.still-board svg {
   display: block;
   width: 100%;
   height: auto;
@@ -252,7 +252,7 @@ button#still-grid {
   box-shadow: 0 3px 0 var(--gold);
 }
 
-#still-edit {
+.still-edit {
   text-align: center;
   cursor: pointer;
   text-decoration: underline;
@@ -293,8 +293,8 @@ button#still-grid {
   }
   .still-x,
   .still-ticks,
-  #still-grid,
-  #still-edit {
+  .still-board,
+  .still-edit {
     grid-column: 2;
   }
   .still-axis {
@@ -320,5 +320,89 @@ button#still-grid {
   }
   #still-counts :is(th, td) {
     padding: 0.3rem 0.1rem;
+  }
+}
+
+.still-weights {
+  border-top: none;
+}
+.still-weights .still-settings p {
+  margin-top: 1rem;
+}
+.still-map .still-reading {
+  font: 650 0.93rem var(--mono);
+  text-align: center;
+  text-wrap: balance;
+  margin: 0 0 0.45rem;
+}
+
+#still-pair {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  text-align: center;
+}
+#still-pair p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+#still-pair div {
+  padding: 0.4rem;
+  background: #ffedbb;
+}
+#still-pair strong {
+  display: block;
+  font-size: 1.15rem;
+}
+#still-range {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.still-signs {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+  font:
+    500 0.9rem/1.4 "DM Sans Variable",
+    sans-serif;
+}
+.still-signs span::before {
+  content: "";
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  vertical-align: middle;
+  margin-right: 0.4rem;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+}
+.still-signs span:nth-child(2)::before {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--ink) 0 2px,
+    var(--paper) 2px 4px
+  );
+}
+.still-signs span:last-child::before {
+  background: #efece5;
+}
+#still-reading {
+  white-space: pre-line;
+}
+
+@container (width < 24rem) {
+  .still-weights .still-y {
+    grid-row: 2;
+  }
+}
+
+@container (width < 17rem) {
+  #still-pair {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

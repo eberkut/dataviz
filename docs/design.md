@@ -1,0 +1,252 @@
+# Designing a publication
+
+Is it worth waiting for a better answer? In
+[First Isn’t Always Best](https://eberkut.github.io/dataviz/are-we-there-yet/first-back-or-first-green/),
+we replay
+[8,197 groups of five Terminal-Bench attempts](methodology/waiting.md#terminal-bench-cohort) as if
+the five attempts in each group started together. Extend the deadline from five to thirty minutes
+after the first answer. With a perfect checker, the pass rate rises from 57.13% to 60.71%. Pick a
+returned answer at random and the expected pass rate falls from 46.61% to 44.48%.
+
+The table gives the exact rates at one deadline. Draw both lines against the same clock and
+you can see where they part company. Keep the first answer’s pass rate in view as a reference.
+Now the reader can try a deadline of their own and see what the extra time buys.
+
+Use this guide while sketching the page, then
+[review the result in a browser](../CONTRIBUTING.md#visual-and-editorial-review).
+
+## Find the question
+
+Picture someone arriving with a decision to make. Write down what they can change, what stays
+fixed and what the records let them conclude. Try answering with a sentence and a small table.
+Sketch the view that would make something else apparent. What pattern is hard to see in the
+table? What could the reader investigate by changing the example?
+
+Try a second case where the answer changes or the evidence runs out. If the proposed headline
+only works for the opening example, give it a narrower scope. For a decision the reader makes
+before a reveal, make the stakes and the available information clear without giving away the
+outcome.
+
+Separate the finding you can explain from the question the reader can pursue.
+[Alberto Cairo](https://www.peachpit.com/articles/article.aspx?p=1928560) describes both
+roles for a graphic. For a useful test of the second, try
+[Bret Victor’s *Explorable Explanations*](https://worrydream.com/ExplorableExplanations/).
+Which assumption in your opening sentence could the reader change? If a static view already
+answers the question, keep it and save the interaction for a comparison that needs it.
+
+## Give the story a visual identity
+
+Look for a visual idea in the subject itself. The tape recorder on the cover of
+[Are We There Yet?](https://eberkut.github.io/dataviz/are-we-there-yet/) introduces a playhead.
+In [Rewind](https://eberkut.github.io/dataviz/are-we-there-yet/rewind/), choose **Show the
+finish**. The gold playhead marks the same step on the curve for all 500 runs and on the
+timelines for eight handpicked examples. On narrow screens each track gets its own gold
+marker. The marks stay aligned without cutting through the labels above each track.
+
+Cover the recorder illustration. What character does the page lose? Now hide the gold
+markers. How would you find the same step on the curve and on an individual run? Try this
+with your own sketch to see which details give the story its character and which help
+readers make a comparison. Some do both.
+
+Try a different composition before settling on the first sketch. For a story about seasonal
+prices, lead one sketch with a year of observations and another with a single week’s shopping.
+Which invites a reader to look for a pattern? Which makes the price difference easier to
+understand? Decide which question deserves the opening and how to reach the other view.
+
+Lay out the opening at phone and desktop sizes using real labels and values. Decide where
+the eye should land first and what it should find next. Try the following edits on the sketch.
+
+- **Remove the frames.** Use alignment and space to show which control, result and graphic
+  belong together. Restore a boundary where it helps distinguish separate comparisons.
+- **Look at the page in greyscale.** Check which marks dominate. If the decoration or grid
+  is easier to see than the data, change its weight. Preserve distinctions with labels,
+  position, line styles or texture wherever colour carries meaning.
+- **Change the numbers.** Set a narrow value beside a wide one, change the sign and try the
+  longest label in the publication’s language. Align comparable digits. Use tabular figures
+  for changing readouts and reserve room for the widest value. Inspect small type at its actual
+  size. [Datawrapper’s type specimens](https://www.datawrapper.de/blog/fonts-for-data-visualization)
+  show how numeral widths and weights change a table.
+
+View the collection teaser, article and exported graphic together. Carry a recognizable detail
+across them, such as a drawn shape, a type treatment or a distinctive way of marking time.
+Keep navigation familiar across the collection. Choose the composition, palette, illustration
+and voice for each story.
+
+## Make the comparison visible
+
+Use the
+[Financial Times Visual Vocabulary](https://github.com/Financial-Times/chart-doctor/blob/main/visual-vocabulary/README.md)
+to find two ways to show the same relationship. Draw both with the same observations.
+Try a crowded case and a sparse one.
+
+Ask what the eye has to judge. In a stacked bar chart, the bottom segments share a baseline.
+To compare two middle segments, the reader must judge lengths with different starting
+points. Try aligned dots if that is the comparison that matters.
+[Cleveland and McGill](https://faculty.washington.edu/aragon/classes/hcde511/s12/readings/cleveland84.pdf)
+illustrate the distinction on page 533. Check the task as well as the marks. In
+[Kim and Heer’s experiment](https://idl.uw.edu/papers/task-data-effectiveness), people could
+compare individual points in a coloured scatterplot but struggled to summarize groups as
+the number of categories grew.
+
+If lines overlap, try small multiples. Sketch the race in two panels, one for a perfect
+checker and one for a random pick. Use identical scales and repeat the first-answer rate
+in both. Can you follow the random pick more easily where it nearly touches the reference
+line? Can you still judge the gap between the strategies at five minutes? Edward Tufte
+discusses small multiples in
+[*The Visual Display of Quantitative Information*](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information/).
+
+| What the reader wants to do | What to try | What could mislead them |
+| --- | --- | --- |
+| Compare two amounts | Align dots on a common scale, or start bars at zero. | Independent scales can make unequal changes look identical. |
+| See when two strategies diverge | Draw both against the same clock. Label the reference and mark the selected time. | A change of scale between selections can look like a change in the data. |
+| Find a seasonal pattern | Align recurring dates and give missing observations a distinct mark. | Empty space can mean zero, missing data or a date outside the survey. |
+| Find a place or compare places | Try a map for a spatial pattern and an ordered list for rank. | A large shaded area can dominate a small one with a more extreme value. |
+
+### Choose what each mark means
+
+Take a single mark and list what its position, size, colour and texture tell you.
+[Jacques Bertin’s *Semiology of Graphics*](https://www.esri.com/en-us/esri-press/browse/semiology-of-graphics-diagrams-networks-maps)
+illustrates these choices. On the first map in Still Running?, stripes identify a restart lead even
+if the two hues look alike. Within each lead colour, darker shades indicate larger gaps. Check
+whether a reader could mistake that darkness for greater certainty.
+
+Use [ColorBrewer’s scheme examples](https://colorbrewer2.org/learnmore/schemes_full.html)
+to distinguish unordered categories, ordered values and deviations from a meaningful
+midpoint. Test the chosen colours against their actual neighbours. Check
+[WCAG 2.2 non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+for the marks needed to understand the chart and identify control states. Inspect thin
+lines at their rendered size as well as measuring contrast.
+
+On a map, show a reading at its location unless the data support an estimate for a wider area.
+Consult the
+[ONS guide to shading areas](https://service-manual.ons.gov.uk/data-visualisation/chart-types/choropleth-maps)
+before filling a region. Check the closest pair of labels on a phone. Try shortening or moving one
+while keeping the full name available, as in
+[Datawrapper’s mobile maps](https://www.datawrapper.de/docs/locator-maps-for-mobile-devices).
+
+### Keep the denominator in view
+
+In the [June example for À prix mûr](methodology/prices.md#reproduce-the-june-example), French
+courgettes cost no more than imports in 16 of 17 weeks when loose and 3 of the same 17 weeks
+in 1 kg nets. Aligning the weeks lets the reader compare formats. Allow each format its own
+weeks and the denominators become 18 and 25. Show the change where readers see the result.
+Neither comparison establishes that packaging caused the price difference.
+
+Use a count alongside a percentage when a small sample can look decisive. Give the reader a
+way to inspect the dates behind it. In the monthly bars, zero means that no comparable week
+met the budget. A dash means there were no comparable weeks.
+
+### Check what catches the eye
+
+Cover the caption and describe the strongest feature of the chart. Now read the caption alone. If
+they tell different stories, try moving the label to the relevant mark, changing the visual emphasis
+or rewriting the claim. In a [study of line charts and captions](https://arxiv.org/abs/2101.08235),
+readers often reported a prominent feature even when the caption described a subtler one.
+
+Try the annotation at the extremes of the controls. A note about five extra minutes still
+needs to name that deadline when the slider moves to thirty. If the note describes the
+selection, update it with the marks. Check its placement again on a phone. A leader line
+that crosses another series can attach the right words to the wrong observation.
+[Rahman and colleagues](https://arxiv.org/abs/2604.07691) illustrate the choices involved
+in placing and styling annotations.
+
+### Show when the conclusion changes
+
+In [Still Running?](methodology/waiting.md#which-tasks-count-most), the first map gives each ongoing
+run equal weight. At 30 minutes elapsed with ten left, waiting leads by 6.50 percentage points. Give
+each task equal weight and the estimate favours restarting by 5.89 points. The second map marks
+opposite signs and uses stripes where the run-weighted interval includes zero. No interval was
+calculated for the task-weighted estimate. Put both estimates in the result, the accessible
+announcement and the export. Keep the interval beside the estimate it describes. An interval
+spanning zero leaves the direction uncertain. An exact tie at zero elapsed time follows from the
+pairing rule.
+
+## Let readers explore
+
+In
+[three interactive articles studied by Conlen, Kale and Heer](https://idl.uw.edu/papers/idyll-analytics),
+some readers skimmed the page before deciding where to spend time. Look at the headings, graphics
+and captions in isolation. Could someone following that path mistake a handpicked example for a
+typical outcome? Put the distinction where the example appears.
+
+Use a verb that predicts the next state. **Show the finish** in Rewind keeps the selected step
+visible while revealing what happened later. Of 500 mini-SWE-agent runs, 90 would pass with a
+25-step limit and 162 passed at the end. Selecting [Django #11276](methodology/waiting.md#rewind)
+reveals a loss at step 31. Let readers move between the pattern and the exception without
+losing their place.
+
+Decide what belongs in a shared link by asking what another person needs to see to check
+the claim. In a replay, preserve the stopping point and whether the finish was visible.
+In a price comparison, preserve the selected week and the rule for matching weeks. When
+a selection is unavailable, explain what changed and offer a way back to a valid view.
+
+Keep controls and feedback close. On a phone, try moving the selected value above the plot, placing
+a label at the end of a line or replacing a wide legend with labelled rows. Keep the comparison
+intact when reflowing the page. [Hoffswell, Li and Liu](https://idl.uw.edu/papers/responsive-vis)
+illustrate how to reposition labels and change marks for a smaller display.
+
+Try rapid changes, then reverse direction. Keep focus stable and check that the chart, link
+and download all reflect the last input, even if an earlier request finishes later.
+[Experiments on response time](https://idl.uw.edu/papers/latency) found that delays reduced
+how much of a dataset people explored. Test repeated comparisons as well as the first load.
+Use motion to explain a change of position or state. Preserve the same information with
+reduced motion.
+
+Test what happens between marks. On a time series, pointing between two lines might mean
+“show me the nearest series” or “compare all series on this date”. For the latter, select
+by time and report all the values together. The
+[Observable Plot pointer examples](https://github.com/observablehq/plot/blob/main/docs/interactions/pointer.md)
+show how a nearest-point rule can leave parts of a mark unreachable.
+
+## Support independent reading
+
+Describe the overall pattern in words and offer a way to inspect individual values. For a dense
+grid, give the reader a way to jump to a coordinate, move to a neighbour and hear the current
+location and result together. Reading every cell in sequence makes it hard to find a boundary.
+[Zong and colleagues](https://vis.csail.mit.edu/pubs/rich-screen-reader-vis-experiences/) explore
+how screen-reader users navigate between levels of detail.
+
+Make the same question answerable by keyboard and touch. Provide a tap or input alternative
+to dragging and make details available without hovering. Test those paths separately.
+The [W3C guidance on dragging](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
+explains why arrow keys alone can leave a touchscreen user without an alternative.
+
+## Edit the result for reuse
+
+Write in the publication’s language. Read the title, controls, changing sentences and fallback
+messages together. Check a single observation, a tie and a missing result. Name the unit and
+the direction of a difference. If rounding would turn a small lead into an apparent tie, show
+enough digits to explain the verdict.
+
+Read each claim without the controls. “Waiting improves the pass rate” leaves out the
+selection rule. Try “Five minutes after the first answer, a perfect checker could identify
+a pass in 4,683 of 8,197 qualifying groups of five Terminal-Bench attempts.” Use the same
+terms in the chart, the accessible description and the download.
+
+Finally, open the export on its own. Can someone tell what was selected, what the marks mean,
+which observations count and where the numbers came from? Keep the date or edition, units,
+source and any qualification that changes the conclusion legible at the intended viewing size.
+
+## Study a design decision
+
+When a sketch feels wrong, locate the problem before redrawing it. A clearer legend can
+explain a colour scale. It cannot fix a comparison between different populations.
+[Tamara Munzner’s nested model](https://www.cs.ubc.ca/labs/imager/tr/2009/NestedModel/)
+separates the reader’s problem, the data and operations, the visual design and the
+implementation. Here are four decisions worth trying against a sketch.
+
+- **Show two measures together.**
+  [Reuters](https://source.opennews.org/articles/how-we-made-feds-balancing-act/) plotted inflation
+  against unemployment and connected successive observations. Compare that path with two time
+  series. Which makes it easier to find a particular year?
+- **Eliminate branches.**
+  [The New York Times](https://source.opennews.org/articles/nyts-512-paths-white-house/) stopped
+  expanding election scenarios once the winner was known. Which choices in your graphic can still
+  change the answer?
+- **Connect two views.**
+  [Bloomberg Graphics](https://awards.journalists.org/entries/the-voters-who-gave-trump-the-white-house/)
+  linked histograms to county maps. Select a range. Can the reader tell which places it includes and
+  what population those places represent?
+- **Make the metaphor accountable.** [The Pudding](https://pudding.cool/2024/10/abortion-mazes/)
+  used state policies to set the difficulty of a maze. Can the reader distinguish what
+  the designers encoded from what a person actually experienced?

@@ -59,9 +59,49 @@
 .summary-space > * {
   grid-area: 1/1;
 }
-.lead [aria-hidden] {
+#summary-size {
   visibility: hidden;
   user-select: none;
+}
+#budget-pairs {
+  font-size: 0.85rem;
+  padding-bottom: 0.3rem;
+}
+.budget-row {
+  display: grid;
+  grid-template-columns: 2.7rem 1fr 3.6rem;
+  gap: 0.35rem;
+  align-items: center;
+  font-weight: 650;
+  margin-top: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.budget-row b {
+  text-align: right;
+}
+.budget-row span {
+  display: flex;
+  gap: 2px;
+}
+.budget-row i {
+  flex: 1;
+  max-width: 1.55rem;
+  height: 0.85rem;
+  border: 1px solid var(--ink);
+  border-radius: 0.15rem;
+}
+.budget-row .met {
+  background: #156044;
+}
+#see-gaps,
+#next-budget {
+  text-align: left;
+  text-decoration: underline;
+  font-size: 0.85rem;
+}
+#see-gaps span,
+#budget-count {
+  display: none;
 }
 .lead {
   border-bottom: 1px solid var(--line);
@@ -214,7 +254,11 @@ button {
   cursor: pointer;
 }
 path[data-date]:not(.active) {
-  opacity: 0.77;
+  opacity: 0.55;
+}
+path[data-date].active:where(:not(.chosen, .future, :hover)) {
+  stroke: var(--ink);
+  stroke-width: 0.7;
 }
 path[data-date]:hover,
 path.chosen {
@@ -605,6 +649,13 @@ body:has(#fallback:not([hidden])) .enhanced {
   .filters:has(#packs[hidden], #pack-basis:not([hidden])) > #basis {
     margin-bottom: 0.75rem;
   }
+  #budget-count:not(:empty) {
+    display: block;
+    font-weight: 700;
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 0.35rem;
+  }
   .adjust {
     margin-top: 1rem;
   }
@@ -646,11 +697,21 @@ body:has(#fallback:not([hidden])) .enhanced {
     font-size: 1.34rem;
     line-height: 1.1;
   }
+  body:has(#fallback[hidden]) #budget-pairs p {
+    display: none;
+  }
+  #see-gaps span {
+    display: inline;
+    font-weight: 400;
+  }
+  #budget-pairs {
+    padding-bottom: 0;
+  }
   .lead {
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.35rem;
   }
   .summary-space {
-    margin: 0.5rem 0 0.7rem;
+    margin: 0.5rem 0 0.35rem;
     line-height: 1.35;
   }
   .inputs {
@@ -684,12 +745,17 @@ body:has(#fallback:not([hidden])) .enhanced {
   }
 
   #wheel {
-    max-width: 380px;
+    max-width: clamp(290px, 74vw, 380px);
+  }
+  .explorer:has(#budget-pairs:not([hidden])) {
+    padding-top: 0.6rem;
   }
   #wheel .month {
-    font-size: 16px;
+    font-size: 18px;
   }
   .legend {
+    min-height: 5rem;
+    align-content: center;
     gap: 0.25rem 0.6rem;
     font-size: 0.81rem;
   }
@@ -765,6 +831,13 @@ body:has(#fallback:not([hidden])) .enhanced {
 
 /* Reflow when enlarged text leaves too little room for columns. */
 @container (width < 18rem) {
+  .budget-row {
+    grid-template-columns: 1fr auto;
+  }
+  .budget-row span {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
   .title-space > h2 {
     font-size: 1.15rem;
   }

@@ -1,7 +1,7 @@
 ---
 import { blindSixtieths } from "../../../.prepared/waiting.supplement.json";
 import type { RaceData } from "./data";
-import { clock, cohort, raceView, readRace } from "./race";
+import { clock, cohort, raceGaps, raceView, readRace } from "./race";
 import "./race.css";
 
 interface Props {
@@ -14,6 +14,7 @@ const view = raceView(example.attempts, initial);
 const rates = data.byDelay.map((_, minute) =>
   cohort(data, minute, blindSixtieths),
 );
+const gaps = raceGaps(rates[initial.delay]);
 const series = [
   { label: "Perfect checker", row: 3, color: "#006857", dash: "" },
   { label: "First back", row: 1, color: "#1b2546", dash: "7 5" },
@@ -24,9 +25,9 @@ const format = (n: number) => n.toLocaleString("en-US");
 
 <section class="race" aria-label="Five attempts">
   <p>
-    Five attempts start together. Green means a pass. We use each recorded
-    duration as the time to return an answer. All five use computing time, even
-    if you take the first.
+    Five attempts at the same task start together. Each takes as long as it did
+    in the recording. All five use computing time, even if you take the first
+    answer. Green means a pass.
   </p>
   <div class="race-board">
     <div class="race-heading">
@@ -97,9 +98,11 @@ const format = (n: number) => n.toLocaleString("en-US");
     </div>
   </div>
   <p>
-    Choose before you see any grades. Take the first answer now, or wait the
-    full extra time? At your deadline a perfect checker instantly identifies any
-    passing answers already back.
+    <span id="race-prompt">
+      Take the first answer or wait until the deadline?
+    </span>{" "}
+    At your deadline a perfect checker instantly flags any passing answers that
+    arrived in time.
   </p>
   <div class="race-controls">
     <label for="race-delay">
@@ -131,6 +134,11 @@ const format = (n: number) => n.toLocaleString("en-US");
     <strong id="race-outcome">{view.result}</strong>
     <span id="race-context">{view.context}</span>
   </div>
+  <p id="race-selection" hidden>
+    A five-minute wait looks especially good in these handpicked races. In 5 of
+    these 10 races the first answer failed and a pass arrived within five more
+    minutes. That happened in 857 of {format(data.groups)} groups overall.
+  </p>
   <noscript>
     <p>
       {raceView(example.attempts, { ...initial, decision: "first" }).result}
@@ -146,8 +154,9 @@ const format = (n: number) => n.toLocaleString("en-US");
     <h2 id="race-comparison">How often does waiting pay off?</h2>
     <p>
       These rates cover all {format(data.groups)} qualifying groups across{" "}
-      {data.pairs} agent and model combinations. The examples above were picked
-      to show how a race can turn around.
+      {data.pairs} agent and model combinations. A perfect checker picks a
+      passing answer if one arrives in time. With a blind pick, each answer that
+      arrives in time has the same chance of selection.
     </p>
     <figure class="race-curve">
       <figcaption>
@@ -165,7 +174,13 @@ const format = (n: number) => n.toLocaleString("en-US");
         {[45, 50, 55, 60].map((rate) => (
           <span style={`top:${(62 - rate) * 5}%`}>{rate}%</span>
         ))}
-        <svg viewBox="0 0 600 200" preserveAspectRatio="none" fill="none">
+        <svg
+          width="600"
+          height="200"
+          viewBox="0 0 600 200"
+          preserveAspectRatio="none"
+          fill="none"
+        >
           <path stroke="#bfc2c7" d="M0 20H600M0 70H600M0 120H600M0 170H600" />
           <path
             id="race-cursor"
@@ -194,14 +209,39 @@ const format = (n: number) => n.toLocaleString("en-US");
           ))}
         </div>
       </div>
-      <div class="race-units">Extra minutes after the first answer</div>
+      <label class="race-units" for="race-cohort-delay">
+        Extra minutes after the first answer
+      </label>
+      <div class="race-range">
+        <span aria-hidden="true">1 min</span>
+        <input
+          id="race-cohort-delay"
+          type="range"
+          min="1"
+          max="30"
+          value="5"
+          aria-valuetext="5 minutes"
+          disabled
+        />
+        <span aria-hidden="true">30 min</span>
+      </div>
+      <div class="race-gaps" role="status" aria-atomic="true">
+        <span>
+          Change at <strong id="race-gap-delay">+5 min</strong> compared with
+          taking the first answer (percentage points)
+        </span>
+        <span>
+          Perfect checker <b id="race-checked">{gaps.checked}</b>
+        </span>
+        <span>
+          Blind pick <b id="race-blind">{gaps.blind}</b>
+        </span>
+      </div>
     </figure>
     <p>
-      After five extra minutes, picking a returned answer at random gives almost
-      the same pass rate as taking the first. A perfect checker can find a pass
-      in 857 more groups by then. From five to 30 minutes, the checked rate
-      rises from 57.13% to 60.71%, while the blind pick falls from 46.61% to
-      44.48%.
+      Extend the wait from 5 to 30 minutes and the pass rate with a perfect
+      checker rises from 57.13% to 60.71%. With a blind pick it falls from
+      46.61% to 44.48%.
     </p>
     <div
       class="race-scroll"
@@ -210,9 +250,7 @@ const format = (n: number) => n.toLocaleString("en-US");
       aria-label="Compare pass rates"
     >
       <table>
-        <caption>
-          Terminal-Bench 2.0 · best available means checked at the deadline
-        </caption>
+        <caption>Terminal-Bench 2.0 · Pass rates by strategy</caption>
         <thead>
           <tr>
             <th scope="col">Selection</th>
@@ -236,41 +274,42 @@ const format = (n: number) => n.toLocaleString("en-US");
       </table>
     </div>
     <p>
-      For a blind pick, choose at random from the answers that arrived in time.
-      We average the chance of picking a pass across all groups. The perfect
-      checker gives an upper bound. These recordings can’t tell us how often a
-      developer would pick a passing answer.
+      For a blind pick we average the share of passing answers across groups. A
+      perfect checker gives an upper bound. These recordings can’t tell us how
+      often a developer would pick a passing answer.
     </p>
   </section>
   <details>
     <summary>How the race works</summary>
     <p>
-      These are recorded attempts from Yoonho Lee’s Terminal-Bench 2.0
-      trajectories. We replay them as if they started together, with no
-      competition for resources or time needed to check an answer. Lane order is
-      shuffled. Times are rounded to the nearest second for display only.
+      We replay Yoonho Lee’s Terminal-Bench 2.0 recordings as if all five
+      attempts started together. We assume they never compete for resources and
+      checking takes no time. We shuffle the lanes and round times to the
+      nearest second for display only.
     </p>
     <p>
-      The examples illustrate individual races. For the comparison we grouped{" "}
-      {format(data.rows)} attempts by task, agent and model. We kept groups with
-      exactly five distinct trials, five different positive durations and a pass
-      or fail for each. That left {format(data.groups * 5)} attempts across{" "}
-      {data.tasks} tasks and {data.pairs} agent and model combinations. The
-      random baseline uses every retained attempt. Each group carries equal
-      weight in the other rows. The best available rates assume a perfect
-      checker and give an upper bound.
+      To compare strategies, we grouped {format(data.rows)} attempts by task,
+      agent and model. We kept groups with exactly five distinct trials, five
+      different positive durations and a pass or fail for each. That left{" "}
+      {format(data.groups * 5)} attempts across {data.tasks} tasks and{" "}
+      {data.pairs} agent and model combinations. The random baseline uses every
+      retained attempt. Each group carries equal weight in the other rows.
     </p>
     <p>
-      At five extra minutes, a later pass rescued a failed first answer in five
-      of the ten examples, compared with 857 of {format(data.groups)} groups
-      overall. The excluded attempts passed less often (23.34%) than those kept
-      (44.05%).
+      The excluded attempts passed less often (23.34%) than those kept (44.05%).
     </p>
   </details>
 </section>
 <script>
   import type { RaceData } from "./data";
-  import { clock, cohort, raceView, readRace, type RaceState } from "./race";
+  import {
+    clock,
+    cohort,
+    raceGaps,
+    raceView,
+    readRace,
+    type RaceState,
+  } from "./race";
   import { createNavigation } from "../../lib/navigation";
   import { sensitivity, bindTools, pageUrl, pageParams, frame } from "./tools";
 
@@ -280,7 +319,9 @@ const format = (n: number) => n.toLocaleString("en-US");
   );
   const { blindSixtieths } = sensitivity();
   const select = el("case") as HTMLSelectElement;
-  const slider = el("delay") as HTMLInputElement;
+  const sliders = document.querySelectorAll<HTMLInputElement>(
+    '.race input[type="range"]',
+  );
   const lanes = document.querySelector<HTMLTableElement>(".race-lanes")!;
   const summary =
     document.querySelector<HTMLTableElement>(".race-cohort table")!;
@@ -297,11 +338,16 @@ const format = (n: number) => n.toLocaleString("en-US");
     const item = race.cases[index];
     const view = raceView(item.attempts, state);
     select.value = String(index + 1);
-    slider.value = String(delay);
-    slider.setAttribute(
-      "aria-valuetext",
-      delay === 1 ? "1 minute" : delay + " minutes",
-    );
+    for (const slider of sliders) {
+      slider.value = String(delay);
+      slider.setAttribute(
+        "aria-valuetext",
+        delay === 1 ? "1 minute" : delay + " minutes",
+      );
+    }
+    el("prompt").textContent = decision
+      ? "Move either slider to change the deadline. Grades stay visible."
+      : "Take the first answer or wait until the deadline?";
     el("model").textContent = item.agent + " · " + item.model;
     el("minutes").textContent = delay + " min";
     el("wait").textContent = "Wait " + delay + " min";
@@ -314,6 +360,7 @@ const format = (n: number) => n.toLocaleString("en-US");
       : "Dotted · running";
     el("outcome").textContent = view.result;
     el("context").textContent = view.context;
+    el("selection").hidden = !decision;
     el("comparison").textContent =
       decision === "first"
         ? `What if you waited ${delay} min?`
@@ -330,7 +377,11 @@ const format = (n: number) => n.toLocaleString("en-US");
       row.cells[3].textContent = lane.label;
     });
     const rates = cohort(race, delay, blindSixtieths);
-    el("extra").textContent = "+" + delay + " min";
+    const gaps = raceGaps(rates);
+    el("extra").textContent = el("gap-delay").textContent =
+      "+" + delay + " min";
+    el("checked").textContent = gaps.checked;
+    el("blind").textContent = gaps.blind;
     el("cursor").setAttribute("transform", `translate(${20 * delay})`);
     for (const label of document.querySelectorAll<HTMLElement>(".race-key b"))
       label.textContent =
@@ -353,8 +404,17 @@ const format = (n: number) => n.toLocaleString("en-US");
   }
   select.onchange = () =>
     change({ ...state, index: Number(select.value) - 1, decision: null });
-  slider.oninput = () =>
-    change({ ...state, delay: Number(slider.value), decision: null }, false);
+  for (const slider of sliders) {
+    slider.oninput = () => {
+      // Keep Back available for the original decision, without adding an
+      // entry for every minute crossed while exploring other deadlines.
+      const decision = state.decision ? "reveal" : null;
+      change(
+        { ...state, delay: slider.valueAsNumber, decision },
+        decision !== state.decision,
+      );
+    };
+  }
   function choose(decision: NonNullable<RaceState["decision"]>) {
     change({ ...state, decision });
     el("answer").scrollIntoView({ block: "nearest" });
@@ -397,9 +457,11 @@ const format = (n: number) => n.toLocaleString("en-US");
       state.decision === "first"
         ? `What if you waited ${state.delay} min after the first answer?`
         : `Extra time starts at the first answer (+${state.delay} min).`;
-    const rates = cohort(race, state.delay, blindSixtieths)
+    const selected = cohort(race, state.delay, blindSixtieths);
+    const gaps = raceGaps(selected);
+    const rates = selected
       .map(({ name, count, total, rate }, i) => {
-        const y = 588 + i * 38;
+        const y = 915 + i * 38;
         return `<text x="64" y="${y}">${name}</text><text x="565" y="${y}">${count === null ? `Mean of ${total}` : `${count} / ${total}`}</text><text x="925" y="${y}">${rate.toFixed(2)}%</text>`;
       })
       .join("");
@@ -407,16 +469,26 @@ const format = (n: number) => n.toLocaleString("en-US");
       "First Isn’t Always Best",
       edition,
       `<g font-size="25" font-family="monospace" fill="#1b2546">
-  <text x="64" y="36">${item.task} · ${item.agent} · ${item.model}</text>
+  <text x="64" y="36">Handpicked race · ${item.task} · ${item.agent} · ${item.model}</text>
   <text x="64" y="91">First back ${clock(view.first)} · Deadline ${clock(view.deadline)} · Scale 0–${clock(view.scale)} (min:sec)</text>
   ${rows}<path stroke="#a06508" stroke-width="5" d="M${x} 116v279"/>
   <text x="64" y="438" font-weight="bold" font-size="19">${view.result}</text>
   <text x="64" y="479" font-size="22">Gold = deadline · * after deadline · Clocks start at launch</text>
   <text x="64" y="540" font-weight="bold">${comparison}</text>
+  <g font-size="21">
+    <text x="64" y="582">Pass rates across ${race.groups.toLocaleString("en-US")} groups of five · extra minutes after the first answer</text>
+    <g transform="translate(135 602)" fill="none">${new XMLSerializer().serializeToString(document.querySelector(".race-plot svg")!)}</g>
+    ${[45, 50, 55, 60].map((rate) => `<text x="113" y="${609 + (62 - rate) * 10}" text-anchor="end">${rate}%</text>`).join("")}
+    ${[0, 5, 10, 15, 20, 25, 30].map((minute) => `<text x="${135 + minute * 20}" y="833" text-anchor="middle">${minute}</text>`).join("")}
+    <text x="780" y="628">Change vs first (pct. points)</text>
+    <text x="780" y="676" fill="#006857" font-weight="bold">Perfect checker ${gaps.checked}</text>
+    <text x="780" y="724">First back (dashed)</text>
+    <text x="780" y="772" fill="#aa421d" font-weight="bold">Blind pick ${gaps.blind}</text>
+  </g>
   ${rates}
-  <text x="64" y="792" font-size="21">Blind pick = random timely answer. Best = perfect check at the deadline.</text>
-  <text x="64" y="824" font-size="21">Five simultaneous attempts. No resource contention. Checking takes no time.</text></g>`,
-      860,
+  <text x="64" y="1119" font-size="21">Blind pick = random on-time answer. A perfect checker finds any pass in time.</text>
+  <text x="64" y="1151" font-size="21">All five start together without competing for resources. Checking takes no time.</text></g>`,
+      1187,
     );
   }
   const invalidate = bindTools(url, exportRace);

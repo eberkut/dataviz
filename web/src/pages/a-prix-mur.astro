@@ -1,4 +1,5 @@
 ---
+import { pairedWeeks } from "../projects/prices/paired";
 import Snapshot from "../components/Snapshot.astro";
 import Page from "../layouts/Page.astro";
 import build from "../../.prepared/build.json";
@@ -14,6 +15,7 @@ import {
   headline,
   initial,
   descriptions,
+  showKey,
   observations,
   products,
   stats,
@@ -34,6 +36,7 @@ const dataset = build.datasets.prices;
 if (dataset.edition !== data.edition) throw Error("Price edition mismatch");
 const catalogue = products(data);
 const result = stats(data, initial);
+const paired = pairedWeeks(data, initial);
 const byDate = new Map(observations(data, initial).map((w) => [w.date, w]));
 const method = /^[0-9a-f]{40}$/.test(build.revision)
   ? repository + "/blob/" + build.revision + "/docs/methodology/prices.md"
@@ -61,8 +64,9 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
     <a href={href(prices.slug)}>Garder cette sélection</a>
   </p>
   <p id="invalid-week" hidden>
-    La semaine demandée est indisponible pour ce mois. Le détail présente la
-    semaine par défaut. <a href={href(prices.slug)}>Corriger le lien</a>
+    La semaine demandée ne figure pas dans les relevés de ce mois. La page
+    affiche la semaine par défaut.{" "}
+    <a href={href(prices.slug)}>Corriger le lien</a>
   </p>
   <p id="stale" hidden>
     <span id="delay"></span>{" "}
@@ -93,6 +97,27 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
               )}
           </p>
         </div>
+        <div id="budget-pairs" hidden={!paired.common.length}>
+          <div aria-hidden="true">
+            <p>Une colonne par semaine · en vert, dans le budget</p>
+            {paired.withinBudget(0).map(({ label, marks, count }) => (
+              <div class="budget-row">
+                {label}
+                <span>
+                  {marks.map((met) => (
+                    <i class:list={{ met }}></i>
+                  ))}
+                </span>
+                <b>
+                  {count}/{marks.length}
+                </b>
+              </div>
+            ))}
+          </div>
+          <button class="enhanced" id="see-gaps" aria-controls="paired">
+            <span>En vert, dans le budget · </span>Voir les écarts ↓
+          </button>
+        </div>
       </div>
       <div class="pack-controls">
         <fieldset id="packs" form="choices">
@@ -115,7 +140,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
             Comparer les mêmes semaines
           </label>
           <span id="pack-basis" hidden>
-            Chaque format a ses propres semaines.
+            Les semaines comparées peuvent différer selon le format.
           </span>
         </fieldset>
         <p id="fallback">
@@ -126,6 +151,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
       </div>
       <div class="shortcuts">
         <a href="#produit">Autre produit</a>
+        <a href="#seasons">Les 12 mois ↓</a>
         <a href="#season">
           Au marché en <span id="market-month">juin</span> ↓
         </a>
@@ -189,9 +215,11 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
           </div>
         </form>
       </div>
+      <p id="budget-count" aria-hidden="true"></p>
       <p id="gain" hidden></p>
       <p id="basis">{result.basis}</p>
       <p id="exception">{result.exception.replace(" €/kg", "\u00a0€/kg")}</p>
+      <button id="next-budget" hidden></button>
       <button id="independent" hidden></button>
       <button id="supported-month" hidden></button>
       <p class="actions">
@@ -227,7 +255,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
         viewBox="-240 -230 480 460"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <title id="wheel-title">Prix français par rapport aux produits hors France, de l’année la plus ancienne au centre à la plus récente en périphérie</title>
+        <title id="wheel-title">Prix des produits français et importés, de l’année la plus ancienne au centre à la plus récente au bord</title>
         <defs>
           <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
             <rect width="5" height="5" fill="#d0cebf" />
@@ -284,7 +312,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
       </div>
       <p class="legend">
         {Object.entries(descriptions).map(([key, text]) => (
-          <span>
+          <span data-key={key} hidden={!showKey(key, initial)}>
             <i class={key}></i>
             {text}
           </span>
@@ -334,8 +362,9 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
         <div>
           <h3 id="paired-period" tabindex="-1"></h3>
           <p>
-            Prix français moins prix importé. À gauche de zéro, le produit
-            français coûte moins cher.
+            À gauche de zéro, les courgettes françaises coûtent moins cher que
+            les courgettes importées du même format. À droite, elles coûtent
+            plus cher.
           </p>
           <p id="paired-facts"></p>
           <p id="paired-limit"></p>
@@ -373,7 +402,9 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
     </details>
     <section class="comparisons enhanced">
       <div class="year">
-        <h2>D’un mois à l’autre</h2>
+        <h2 id="seasons" tabindex="-1">
+          D’un mois à l’autre
+        </h2>
         <p id="annual-context"></p>
         <div id="annual">
           {months.map((label, i) => (
@@ -388,10 +419,9 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
           ))}
         </div>
         <small>
-          Chaque barre représente la part des semaines qui respectent votre
-          seuil, de 0 à 100 %. Un tiret indique qu’aucune semaine ne permet la
-          comparaison. Les hachures signalent moins de cinq semaines
-          comparables.
+          Chaque barre indique la part des semaines où le produit français entre
+          dans votre budget, de 0 à 100 %. Les hachures signalent moins de cinq
+          semaines comparables, un tiret l’absence de comparaison.
         </small>
       </div>
       <section id="season" tabindex="-1">
@@ -399,14 +429,15 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
           Au marché en <span id="season-month">juin</span>
         </h2>
         <p id="no-products" hidden>
-          Aucun produit ne permet de comparer les deux origines ce mois-ci.
+          Ce mois-ci, aucun produit n’a de prix connu pour les deux origines la
+          même semaine.
         </p>
         <div id="monthly-results">
           <p>
-            Pour chaque produit, on compare les semaines où les deux prix sont
-            connus. Le vrac et le filet peuvent donc avoir des totaux
-            différents. Choisir le vrac ou le filet ici affiche les semaines
-            propres à ce format.
+            Pour chaque produit, le tableau retient les semaines où les deux
+            prix sont connus. Pour les courgettes, ces semaines peuvent différer
+            selon le format. Choisissez le vrac ou le filet pour voir les
+            semaines correspondantes.
           </p>
           <label>
             Trier par
@@ -438,9 +469,9 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
     <details id="sources">
       <summary id="source-heading">Sources et méthode</summary>
       <p>
-        FranceAgriMer publie les prix moyens nationaux TTC relevés en grandes et
-        moyennes surfaces dans le cadre du Réseau des nouvelles des marchés
-        (RNM, Détail GMS). Les relevés couvrent les{" "}
+        Le Réseau des nouvelles des marchés (RNM) de FranceAgriMer relève les
+        prix en grandes et moyennes surfaces. Les prix affichés sont les
+        moyennes nationales TTC (Détail GMS). Les relevés couvrent les{" "}
         <a href="https://rnm.franceagrimer.fr/prix?M2502:12MOIS">
           légumes (M2502)
         </a>{" "}
@@ -452,17 +483,17 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
         {displayDate(data.retrieved)} · Édition {data.edition}.
       </p>
       <p>
-        Nous comparons les prix au kilo de deux produits dont les libellés RNM
-        ne diffèrent que par l’origine. La variété, le calibre ou le
+        On compare les prix au kilo de deux produits dont les libellés RNM ne
+        diffèrent que par l’origine. La variété, le calibre ou le
         conditionnement ne sont donc pris en compte que si le libellé les
-        précise. L’écart correspond au prix français moins le prix importé. Une
-        semaine compte si cet écart ne dépasse pas le supplément que vous
-        acceptez.
+        précise. Pour calculer l’écart, on soustrait le prix du produit importé
+        à celui du produit français. Le produit français entre dans votre budget
+        si l’écart ne dépasse pas le supplément accepté.
       </p>
       <p>
-        Chaque semaine a le même poids et se rattache au mois de son jeudi. Si
-        l’un des prix manque, la semaine est exclue. Pour comparer le vrac et le
-        filet sur les mêmes semaines, il faut connaître les quatre prix. Les
+        Chaque semaine a le même poids et compte pour le mois où tombe le jeudi.
+        Si l’un des prix manque, la semaine est exclue. Pour comparer le vrac et
+        le filet sur les mêmes semaines, il faut connaître les quatre prix. Les
         écarts observés ne permettent pas d’isoler l’effet de l’emballage.
       </p>
       <p>
@@ -487,14 +518,15 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
           <>
             {" "}
             ·{" "}
-            <a href={method} lang="en">
-              Technical method
+            <a href={method} hreflang="en">
+              Méthode de calcul (en anglais)
             </a>
           </>
         ) : (
           <>
             {" "}
-            · Méthode du dépôt : <code>docs/methodology/prices.md</code>
+            · Méthode de calcul (en anglais) ·{" "}
+            <code>docs/methodology/prices.md</code>
           </>
         )}
       </p>

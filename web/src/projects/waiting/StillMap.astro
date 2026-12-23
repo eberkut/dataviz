@@ -1,0 +1,119 @@
+---
+interface Props {
+  reversals?: boolean;
+}
+const { reversals = false } = Astro.props;
+const label = reversals ? "still-locate" : "still-edit";
+const lines = reversals ? "still-secondary-lines" : "still-lines";
+---
+
+<div class="still-x">Minutes left →</div>
+<div class="still-ticks">
+  {[1, 10, 20, 30, 40, 45].map((n) => (
+    <span style={`left:${(100 * (n - 0.5)) / 45}%`}>{n}</span>
+  ))}
+</div>
+<div class="still-y">Minutes elapsed ↓</div>
+<div class="still-axis">
+  {[0, 5, 10, 15, 20, 25, 30].map((n) => (
+    <span style={`top:${(100 * (n + 0.5)) / 31}%`}>{n}</span>
+  ))}
+</div>
+<button
+  id={reversals ? "still-reversals" : "still-grid"}
+  class="still-board"
+  aria-labelledby={label}
+  aria-describedby={
+    reversals
+      ? "still-meaning still-uncertain still-help still-pair still-range"
+      : "still-help still-sample still-result still-reading"
+  }
+  aria-keyshortcuts="ArrowLeft ArrowRight ArrowDown ArrowUp"
+  disabled
+>
+  <svg viewBox="0 0 450 310" aria-hidden="true">
+    <defs>
+      <pattern id={lines} width="10" height="10" patternUnits="userSpaceOnUse">
+        <path d="M0 10V0H10" fill="none" stroke="#bfc2c7" stroke-width=".7" />
+      </pattern>
+      {reversals ? (
+        <pattern
+          id="still-unclear"
+          width="5"
+          height="5"
+          patternUnits="userSpaceOnUse"
+        >
+          <path d="M0 0L5 5" stroke="#faf8f1" stroke-width="2" />
+        </pattern>
+      ) : (
+        <pattern
+          id="still-hatch"
+          width="5"
+          height="5"
+          patternUnits="userSpaceOnUse"
+        >
+          <path d="M0 5L5 0" stroke="#773722" stroke-width=".9" />
+        </pattern>
+      )}
+    </defs>
+    <rect width="450" height="310" fill="#efece5" />
+    {!reversals && (
+      <g id="still-picker">
+        <path
+          id="still-budget"
+          d="M0 105H95V0"
+          fill="none"
+          stroke="#ffcb47"
+          stroke-width="9"
+        />
+        <text
+          id="still-readout"
+          x="118"
+          y="130"
+          font-family="monospace"
+          font-size="19"
+          font-weight="bold"
+          fill="#1b2546"
+        >
+          10 gone, 10 left
+        </text>
+      </g>
+    )}
+    <g id={reversals ? "still-opposite" : "still-surface"}></g>
+    <rect width="450" height="310" fill={`url(#${lines})`} />
+    <g
+      class="still-cross"
+      transform="translate(95 105)"
+      stroke="#1b2546"
+      fill="none"
+    >
+      <path
+        stroke="white"
+        stroke-width="2.5"
+        d="M-450 0H-5 M5 0H450 M0 -310V-5 M0 5V310"
+      />
+      <path
+        d="M-450 0H-5 M5 0H450 M0 -310V-5 M0 5V310"
+        stroke-dasharray="3 2"
+        stroke-width="1"
+      />
+      <rect
+        x="-4"
+        y="-4"
+        width="8"
+        height="8"
+        stroke="#fff"
+        fill="none"
+        stroke-width="3"
+      />
+      <rect x="-4" y="-4" width="8" height="8" stroke-width="1.5" />
+    </g>
+  </svg>
+</button>
+<label
+  id={label}
+  class="still-edit"
+  for={reversals ? "still-reversals" : "still-grid"}
+>
+  Edit time budget · 10 gone, 10 left
+</label>

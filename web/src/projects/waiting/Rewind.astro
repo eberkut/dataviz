@@ -13,8 +13,8 @@ const initial = playback(data, state);
 
 <section class="rewind" aria-label="Choose a stopping step">
   <p class="rw-lede">
-    Pick a step limit for all 500 runs. Would more runs pass at this limit or at
-    the recorded end?
+    Set one step limit for all 500 runs. Would more runs pass if you stopped
+    there or let them finish?
   </p>
   <div class="rw-toolbar">
     <select id="rw-agent" aria-label="Agent framework" disabled>
@@ -45,13 +45,19 @@ const initial = playback(data, state);
     reveal the finish.
   </noscript>
   <div class="rw-answer" aria-live="polite" aria-atomic="true">
-    <strong id="rw-count">{initial.answer}</strong>
-    <span id="rw-result"></span>
-    <span id="rw-savings"></span>
+    <div>
+      <strong id="rw-count">{initial.answer}</strong>
+    </div>
+    <div>
+      <span id="rw-result"></span>
+    </div>
+    <div>
+      <span id="rw-savings"></span>
+    </div>
   </div>
   <p class="rw-caption">
-    Eight handpicked examples below. Counts include all {data.mini.length} runs.
-    The agent couldn’t see these grades.
+    Runs that ended before your limit keep their final grade. The agent couldn’t
+    see the grades. We picked eight examples for the timelines below.
   </p>
   <div class="rw-chart" style="--step:25%">
     <div class="rw-axis">
@@ -73,30 +79,52 @@ const initial = playback(data, state);
       </div>
       <span id="rw-grade">At {state.step}</span>
     </div>
-    <div id="rw-trend" hidden>
-      <span>
-        Runs passing
-        <br />
-        0–500
-      </span>
-      <svg viewBox="0 0 100 500" preserveAspectRatio="none" aria-hidden="true">
-        <path
-          id="rw-line"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          vector-effect="non-scaling-stroke"
-        />
-        <line
-          id="rw-cursor"
-          y1="0"
-          y2="500"
-          stroke="var(--gold)"
-          stroke-width="3"
-          vector-effect="non-scaling-stroke"
-        />
-      </svg>
-      <span id="rw-total"></span>
+    <div
+      id="rw-trend"
+      role="img"
+      aria-label="Passing runs by step limit"
+      hidden
+    >
+      <div class="rw-legend">
+        <b>
+          Passing runs <b id="rw-legend-value"></b>
+        </b>
+        <span>
+          Finish <b id="rw-total"></b>
+        </span>
+      </div>
+      <div class="rw-plot" aria-hidden="true">
+        <span class="rw-tick" id="rw-top"></span>
+        <span class="rw-tick" id="rw-middle"></span>
+        <span class="rw-tick">0</span>
+        <svg id="rw-graph" preserveAspectRatio="none">
+          <path id="rw-area" fill="var(--mint)" opacity=".4" />
+          <path
+            id="rw-reference"
+            stroke="currentColor"
+            stroke-dasharray="5 4"
+            vector-effect="non-scaling-stroke"
+          />
+          <path
+            id="rw-line"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            vector-effect="non-scaling-stroke"
+          />
+          <line
+            id="rw-cursor"
+            y1="0"
+            y2="100%"
+            stroke="var(--gold)"
+            stroke-width="3"
+            vector-effect="non-scaling-stroke"
+          />
+        </svg>
+        <span id="rw-point">
+          <b id="rw-value"></b>
+        </span>
+      </div>
     </div>
     <div class="rw-rows">
       {initial.lanes.map((lane, index) => (
@@ -104,7 +132,7 @@ const initial = playback(data, state);
           class="rw-row"
           disabled
           aria-pressed={index + 1 === state.lane}
-          aria-description={`Grade at step ${state.step}`}
+          aria-description={`Grade ${initial.limit}`}
         >
           <span class="rw-name">{lane.name}</span>
           <span class="rw-track" aria-hidden="true">
@@ -146,9 +174,7 @@ const initial = playback(data, state);
     <b id="rw-task">{initial.selected.name}</b>{" "}
     <span id="rw-history">{initial.selected.history}</span>
   </p>
-  <p class="rw-caption">
-    Select a row to trace each change. After a run ends, its last grade stands.
-  </p>
+  <p class="rw-caption">Select a row to trace each change.</p>
   <details>
     <summary>Step history for the eight examples</summary>
     <table>
@@ -172,27 +198,26 @@ const initial = playback(data, state);
     <summary>How the replay works</summary>
     <p>
       Each framework ran Qwen3-Coder-30B-A3B on the same {data.mini.length}{" "}
-      SWE-bench Verified tasks with a limit of 100 steps. One step counts one
-      model response and its tool calls. Steps vary in length and cost.
+      SWE-bench Verified tasks with a limit of 100 steps. A step is one model
+      response, including its tool calls. Steps vary in length and cost.
     </p>
     <p>
-      At each step we check whether the patch passed the benchmark tests. A
-      missing patch counts as a failure. Once a run ends we keep the submitted
-      grade, even for unfinished runs. Passing these tests doesn’t guarantee the
-      fix is correct.
+      At each step we use the patch’s grade on the benchmark tests. A missing
+      patch counts as a failure. From the last recorded step onward, we use the
+      submitted result, even if the agent left the task unfinished. A passing
+      patch can still have bugs.
     </p>
     <p>
-      We chose these eight tasks to show how grades can change. In the full set,
-      we compare the grade at your stopping step with the submitted grade. We
-      count only recorded steps beyond your cutoff as steps avoided.
+      For all 500 runs we compare the grade at your limit with the submitted
+      result. Only recorded steps beyond your limit count as steps saved.
     </p>
     <p>
       This independent replay uses{" "}
       <a href="https://huggingface.co/datasets/musacim/termination-lag-trajectories">
         Termination Lag trajectories
       </a>{" "}
-      by Cim, Topcu and Kandemir. A live agent can’t use the hidden grades to
-      know when to stop.
+      by Cim, Topcu and Kandemir. The agent couldn’t use the hidden grades to
+      decide when to stop.
     </p>
   </details>
 </section>
@@ -200,7 +225,7 @@ const initial = playback(data, state);
   import type { RewindData } from "./data";
   import {
     illustration,
-    passCounts,
+    curves,
     params,
     playback,
     position,
@@ -212,10 +237,7 @@ const initial = playback(data, state);
   const { rewind: data, edition } = JSON.parse(
     document.getElementById("snapshot")!.textContent!,
   ) as { rewind: RewindData; edition: string };
-  const totals = {
-    mini: passCounts(data.mini),
-    openHands: passCounts(data.openHands),
-  };
+  const totals = curves(data);
   const navigation = createNavigation(history);
   const el = (id: string) => document.getElementById("rw-" + id)!;
   const agent = el("agent") as HTMLSelectElement;
@@ -224,26 +246,58 @@ const initial = playback(data, state);
   const cells = document.querySelectorAll(".rewind tbody td");
   let state = position(pageParams());
   const url = () => pageUrl(params(state));
+  // Reserve the widest line breaks so the slider stays under the pointer.
+  // Both cohorts have three-digit counts and a 100-step cap.
+  function readout(id: string, value: string) {
+    const field = el(id);
+    const line = field.parentElement!;
+    field.textContent = value;
+    line.hidden = !value;
+    if (value && !line.dataset.measure) {
+      line.dataset.measure = value
+        .replace(/\d+(?:[,.]\d+)?/g, (n) =>
+          n.includes(",") ? n : n.includes(".") ? "100.0" : "100",
+        )
+        .replace(/100 step$/, "100 steps");
+    }
+  }
   function render() {
-    const { answer, result, savings, lanes, selected } = playback(data, state);
+    const { answer, result, savings, lanes, selected, limit } = playback(
+      data,
+      state,
+    );
     agent.value = state.framework;
     step.value = String(state.step);
     el("number").textContent = step.value;
     el("grade").textContent = state.reveal ? "Final" : "At " + step.value;
-    const counts = totals[state.framework];
     el("trend").hidden = !state.reveal;
     if (state.reveal) {
-      el("line").setAttribute(
-        "d",
-        counts.map((n, i) => (i ? "L" : "M") + i + " " + (500 - n)).join(""),
+      const { ceiling } = totals;
+      const { values, path, finish } = totals[state.framework];
+      const count = values[state.step]!;
+      el("trend").setAttribute(
+        "aria-label",
+        `Passing runs by step limit. At 25 steps, ${values[25]}. At 50, ${values[50]}. At 75, ${values[75]}. At the finish, ${finish}. Use the stopping step slider to inspect each limit.`,
       );
+      el("graph").setAttribute("viewBox", "0 0 100 " + ceiling);
+      el("line").setAttribute("d", path);
+      el("area").setAttribute("d", path + "V" + ceiling + "H0Z");
+      el("reference").setAttribute("d", "M0 " + (ceiling - finish) + "H100");
       el("cursor").setAttribute("x1", step.value);
       el("cursor").setAttribute("x2", step.value);
-      el("total").textContent = String(counts[100]);
+      el("top").textContent = String(ceiling);
+      el("middle").textContent = String(ceiling / 2);
+      el("total").textContent = String(finish);
+      const value = el("point");
+      el("legend-value").textContent = el("value").textContent = String(count);
+      value.style.top = 100 - (100 * count) / ceiling + "%";
+      value.classList.toggle("below", count > ceiling / 2);
+      value.classList.toggle("before", state.step > 75);
+      value.classList.toggle("center", state.step >= 25 && state.step <= 75);
     }
-    el("count").textContent = answer;
-    el("result").textContent = result;
-    el("savings").textContent = savings;
+    readout("count", answer);
+    readout("result", result);
+    readout("savings", savings);
     el("reveal").textContent = state.reveal ? "Hide finish" : "Show the finish";
     document
       .querySelector<HTMLElement>(".rw-chart")!
@@ -260,7 +314,7 @@ const initial = playback(data, state);
       button.setAttribute("aria-pressed", String(row === selected));
       button.setAttribute(
         "aria-description",
-        `Grade ${comparison}at step ${state.step}${end}`,
+        `Grade ${comparison}${limit}${end}`,
       );
       if (row === selected)
         button.setAttribute("aria-describedby", "rw-history");
@@ -270,7 +324,7 @@ const initial = playback(data, state);
       summary.hidden = !state.reveal || row !== selected;
       summary.textContent = summary.hidden
         ? ""
-        : `${row.status} at step ${state.step} · ${status.toLowerCase()} at finish (step ${row.last})`;
+        : `${row.status} ${limit} · ${status.toLowerCase()} at finish (step ${row.last})`;
       const record = button.querySelector<HTMLElement>(".rw-record")!;
       record.style.width = row.last + "%";
       record.dataset.finished = String(row.finished);

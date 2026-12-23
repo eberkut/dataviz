@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { illustration, params, passCounts, playback, position } from "./rewind";
+import {
+  curves,
+  illustration,
+  params,
+  passCounts,
+  playback,
+  position,
+} from "./rewind";
 
 // Include an immediate pass, a one-step recovery, a late loss and an unfinished run.
 const mini = [[1, 1], [71, 23, 31], [64, 14, 21, 23, 27, 31, 35, 54], [100]];
@@ -41,7 +48,7 @@ describe("Rewind", () => {
 
   it("withholds future grades, stops and cohort outcomes", () => {
     const result = playback(data, initial);
-    expect(result.answer).toBe("3 of 4 passed at step 25");
+    expect(result.answer).toBe("3 of 4 would pass with a limit of 25 steps");
     expect(result.selected.history).toBe("1–22 fail, 23–25 pass");
     expect(result.result).toBe("");
     expect(result.savings).toBe("");
@@ -108,6 +115,21 @@ describe("Rewind", () => {
     expect(series[99]! - series[100]!).toBe(1);
   });
 
+  it("keeps a common scale and only exports the curve after reveal", () => {
+    const sample = { ...data, openHands: Array<number[]>(51).fill([25, 1]) };
+    const { mini, openHands, ceiling } = curves(sample);
+    expect(ceiling).toBe(100);
+    expect(mini.finish).toBe(2);
+    expect(openHands.finish).toBe(51);
+    const preview = illustration(sample, initial, "2026-12");
+    expect(preview).not.toContain(mini.path);
+    expect(preview).toContain("4 handpicked examples");
+    const image = illustration(sample, { ...initial, reveal: true }, "2026-12");
+    expect(image).toContain(mini.path);
+    expect(image).toContain("Limit · 3");
+    expect(image).toContain("Finish · 2");
+  });
+
   it("carries finished grades to the cap and avoids no steps there", () => {
     const final = playback(data, {
       ...initial,
@@ -115,7 +137,7 @@ describe("Rewind", () => {
       reveal: true,
       framework: "openHands",
     });
-    expect(final.answer).toBe("2 of 2 passed at step 100");
+    expect(final.answer).toBe("2 of 2 would pass with a limit of 100 steps");
     expect(final.savings).toBe(
       "0.0% of 75 recorded steps avoided. Step length and cost vary.",
     );

@@ -1,8 +1,10 @@
+import { pairedWeeks } from "./paired";
 import { imageUrl } from "../../lib/download";
 import {
   credit,
   weekReference,
   descriptions,
+  showKey,
   euro,
   formats,
   french,
@@ -53,7 +55,8 @@ function calendar(wheel: SVGSVGElement, y: number) {
     #wheel .month {font-size:14px;text-transform:uppercase}
     #wheel .month.active {fill:${red};font-size:17px}
     #wheel #count {font: bold 49px serif}
-    path[data-date]:not(.active) {opacity:.77}
+    path[data-date]:not(.active) {opacity:.55}
+    path[data-date].active:not(.chosen,.future) {stroke:#153e30;stroke-width:.7}
     path.chosen {stroke:${ink};stroke-width:2;opacity:1}
     .lower {fill:#156044}
     .within {fill:#edb730;stroke:#80641b}
@@ -163,6 +166,35 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   paragraph(answer, 30, 700);
   y += 5;
   paragraph(context, 26);
+  if (state.matched && result.total) {
+    y += 14;
+    paragraph("Une colonne par semaine commune · en vert, dans le budget", 25);
+    for (const { label, marks, count } of pairedWeeks(data, state).withinBudget(
+      state.premium,
+    )) {
+      y += 48;
+      text(margin, label, 29, { "font-weight": 700 });
+      const step = Math.min(50, 795 / marks.length);
+      marks.forEach((met, i) =>
+        root.append(
+          svgElement("rect", {
+            x: margin + 125 + i * step,
+            y: y - 25,
+            width: step - 5,
+            height: 28,
+            rx: 4,
+            stroke: ink,
+            "stroke-width": 2,
+            fill: met ? "#156044" : paper,
+          }),
+        ),
+      );
+      text(width - margin, count + "/" + marks.length, 29, {
+        "text-anchor": "end",
+        "font-weight": 700,
+      });
+    }
+  }
   y += 25;
   const chart = calendar(wheel, y);
   if (!state.thursday)
@@ -178,22 +210,24 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
     { "text-anchor": "middle" },
   );
   y += 22;
-  Object.entries(descriptions).forEach(([status, label], i) => {
-    if (i % 2 === 0) y += 50;
-    const x = margin + (i % 2) * 550;
-    root.append(
-      svgElement("rect", {
-        x,
-        y: y - 24,
-        width: 30,
-        height: 30,
-        rx: 4,
-        class: status,
-        stroke: "#52624b",
-      }),
-    );
-    text(x + 45, label, 25);
-  });
+  Object.entries(descriptions)
+    .filter(([key]) => showKey(key, state))
+    .forEach(([status, label], i) => {
+      if (i % 2 === 0) y += 50;
+      const x = margin + (i % 2) * 550;
+      root.append(
+        svgElement("rect", {
+          x,
+          y: y - 24,
+          width: 30,
+          height: 30,
+          rx: 4,
+          class: status,
+          stroke: "#52624b",
+        }),
+      );
+      text(x + 45, label, 25);
+    });
   y += 40;
   rule();
   const index = result.rows.findIndex((week) => week.date === state.thursday);

@@ -93,7 +93,9 @@ test("keyboard and assistive activation edit the budget without changing the ans
   await page.goto(route + "?elapsed=20&left=45");
   const board = page.locator("#still-grid");
   const result = page.locator("#still-result");
-  await expect(board).toHaveAccessibleName("Edit time budget · 20 + 45 min");
+  await expect(board).toHaveAccessibleName(
+    "Edit time budget · 20 gone, 45 left",
+  );
   const audit = await new AxeBuilder({ page })
     .include(".still")
     .withRules(["label-content-name-mismatch"])
@@ -116,8 +118,8 @@ test("keyboard and assistive activation edit the budget without changing the ans
       await expect(result).toHaveText(answer!);
       await expect(board).toHaveAccessibleName(
         action === "reset"
-          ? "Edit time budget · 10 + 10 min"
-          : "Edit time budget · 20 + 45 min",
+          ? "Edit time budget · 10 gone, 10 left"
+          : "Edit time budget · 20 gone, 45 left",
       );
     }
   }
@@ -153,7 +155,9 @@ test("one status explains both estimates and keeps the reader’s choice separat
   await expect(status).toContainText("+8.77");
   await expect(status).not.toContainText("reverse");
   await compare.press("Enter");
-  await expect(status).toContainText("Restarting leads (−5.89 points)");
+  await expect(status).toContainText(
+    "Equal task weights: −5.89 points. No interval calculated.",
+  );
   await expect(status).toContainText("You chose to wait.");
   await expect(page).toHaveURL(/elapsed=30&left=10&decision=wait/);
   await page.goBack();
@@ -161,7 +165,9 @@ test("one status explains both estimates and keeps the reader’s choice separat
   await page.goForward();
   await page.locator("#still-left").fill("17");
   await expect(status).toContainText("+4.88");
-  await expect(status).toContainText("Restarting leads (−9.82 points)");
+  await expect(status).toContainText(
+    "Equal task weights: −9.82 points. No interval calculated.",
+  );
   await page.locator("#still-reset").click();
   await expect(status).not.toContainText("Restarting");
   await expect(compare).toBeHidden();
@@ -197,7 +203,7 @@ test("elapsed time changes task support, and weighting can reverse the gap", asy
     "79 tasks",
     "Each ongoing run counts once",
     "+6.50",
-    "Equal task weights reverse the estimate. Restarting leads (−5.89 points).",
+    "Equal task weights: −5.89 points. No interval calculated. Opposite signs.",
     "You chose to restart.",
   ])
     expect(svg).toContain(value);
@@ -254,4 +260,81 @@ test("enlarged text keeps the verdict and time controls within the page", async 
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
   }
+});
+
+test("the disagreement map tracks both estimates and never reveals them before a choice", async ({
+  page,
+}) => {
+  await page.goto(route + "?elapsed=30&left=10");
+  const map = page.locator("#still-reversals");
+  const region = page.locator("#still-opposite path");
+  await expect(map).toBeHidden();
+  await expect(region).toHaveCount(0);
+  await page.locator("#still-wait").click();
+  await expect(map).toBeVisible();
+  await expect(page.locator("#still-total")).toContainText("486 of 1,350");
+  await expect(page.locator("#still-uncertain")).toContainText(
+    "247 of those 486",
+  );
+  await expect(page.locator("#still-pair")).toContainText("+6.50");
+  await expect(page.locator("#still-pair")).toContainText("−5.89");
+  const cells = await region.first().evaluate((path: SVGPathElement) =>
+    [
+      [95, 305],
+      [95, 105],
+      [95, 5],
+    ].map(([x, y]) => path.isPointInFill(new DOMPoint(x, y))),
+  );
+  expect(cells).toEqual([true, false, false]);
+  await map.press("ArrowRight");
+  await expect(page.locator("#still-left")).toHaveValue("11");
+  await expect(page.locator("#still-reading")).toContainText("+6.21");
+  await expect(page.locator("#still-pair")).toContainText("−6.95");
+  await expect(page.locator(".still-cross")).toHaveCount(2);
+  for (const cross of await page.locator(".still-cross").all())
+    await expect(cross).toHaveAttribute("transform", "translate(105 305)");
+  await map.click({ position: { x: 2, y: 2 } });
+  await expect(page.locator("#still-result")).toContainText("Exact tie");
+  await page.locator("#still-reset").click();
+  await expect(map).toBeHidden();
+  await expect(region).toHaveCount(0);
+});
+
+test("opposite estimates can still leave the lead uncertain", async ({
+  page,
+}) => {
+  await page.goto(route + "?elapsed=5&left=29&decision=wait");
+  await expect(page.locator("#still-pair")).toContainText("−0.0004");
+  await expect(page.locator("#still-range")).toContainText(
+    "−0.0041 to +1.41 points. No clear lead.",
+  );
+});
+
+test("a reversal does not establish a lead when the run interval includes zero", async ({
+  page,
+}) => {
+  await page.goto(route + "?elapsed=30&left=28&decision=wait");
+  await expect(page.locator("#still-result")).toContainText(
+    "No clear advantage",
+  );
+  await expect(page.locator("#still-reading")).toContainText("−3.82 to +4.31");
+  await expect(page.locator("#still-sensitivity")).toHaveText(
+    "Equal task weights: −12.75 points. No interval calculated. Opposite signs.",
+  );
+  const overlay = page.locator("#still-opposite path").last();
+  expect(
+    await overlay.evaluate((path: SVGPathElement) =>
+      path.isPointInFill(new DOMPoint(275, 305)),
+    ),
+  ).toBe(true);
+  const download = page.waitForEvent("download");
+  await page.locator("#view-svg").click();
+  await download;
+  const svg = decodeURIComponent(
+    (await page.locator("#view-download").getAttribute("href"))!,
+  );
+  expect(svg).toContain(
+    "Equal task weights: −12.75 points. No interval calculated.",
+  );
+  expect(svg).toContain("247 of those 486");
 });

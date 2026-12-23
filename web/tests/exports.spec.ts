@@ -53,6 +53,9 @@ test("the plot, weekly detail and SVG agree with the approved June prices", asyn
   expect(new URL(page.url()).searchParams.get("jeudi")).toBe(date);
   const card = await readCard(page);
   expect(card.selected).toBe(date);
+  expect(card.labels).toContain("Une colonne par semaine commune");
+  for (const count of await page.locator(".budget-row b").allTextContents())
+    expect(card.labels).toContain(count);
   expect(card.labels).toContain(date.split("-").reverse().join("/"));
   expect(card.labels).toContain(
     "Le jeudi sert de repère pour les prix moyens de la semaine.",
@@ -83,6 +86,8 @@ test("independent July exports date the evidence for both formats", async ({
   await page.locator(".switch label").last().click();
   await page.locator("#commun").uncheck();
   const card = await readCard(page);
+  expect(card.labels).not.toContain("Une colonne par semaine commune");
+  expect(card.labels).not.toContain("Autre format incomplet");
   for (const pack of ["vrac", "filet"]) {
     const series = data.series.find((s) => s.key === "courgette-" + pack)!;
     const last = data.weeks.findLast(

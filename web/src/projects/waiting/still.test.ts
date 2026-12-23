@@ -33,10 +33,10 @@ it("compares successes across the same ordered pairs", () => {
 it("calls out opposite point estimates independently of interval classification", () => {
   expect(taskEstimate(6.5, -5.89)).toEqual({
     reversed: true,
-    text: "Equal task weights reverse the estimate. Restarting leads (−5.89 points).",
+    text: "Equal task weights: −5.89 points. No interval calculated. Opposite signs.",
   });
   expect(taskEstimate(-0.002, 0.003).text).toContain(
-    "Waiting leads (+0.0030 points)",
+    "Equal task weights: +0.0030 points.",
   );
   for (const [gap, equal] of [
     [1, 2],
