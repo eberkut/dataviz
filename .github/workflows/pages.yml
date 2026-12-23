@@ -9,50 +9,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build approved site
-    if: github.repository == 'eberkut/dataviz' && github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    env:
-      UV_LOCKED: '1'
-      ASTRO_TELEMETRY_DISABLED: '1'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Verify the exact publication tree
-        run: |
-          uv run python -m dataviz prepare --profile production --manifest data/snapshots.json
-          npm --prefix web run build
-          web/node_modules/.bin/playwright install --with-deps chromium
-          npm --prefix web run test:e2e -- --project=chromium
-          uv run python -m dataviz check-site --require-commit
-          jq -e --arg sha "$GITHUB_SHA" '.revision == $sha and .profile == "production"' web/dist/build.json
-      - name: Scan the complete Pages artifact
-        uses: dortort/betterleaks-action@4348d8031089bc1842d445b4799cc5981b342a05 # v1.0.0
-        with:
-          version: v2.0.3
-          scan-mode: filesystem
-          scan-path: web/dist/
-          report-format: json
-          report-path: ${{ runner.temp }}/betterleaks.json
-          github-token: ''
-          redact: 'true'
-          validate: 'false'
-          analyze: 'false'
-          fail-on-leak: 'true'
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: web/dist/
-          retention-days: 1
-
   deploy:
     name: Deploy main
-    needs: build
+    if: >-
+      github.repository == 'eberkut/dataviz' && github.ref == 'refs/heads/main' &&
+      vars.PAGES_ENABLED == 'true' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

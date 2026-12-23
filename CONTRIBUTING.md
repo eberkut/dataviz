@@ -134,13 +134,23 @@ browser history and the missing-page response.
 
 ### Automation and dependencies
 
-CI runs repository checks, Python tests, frontend checks and dependency audits in parallel with
-two browser jobs. Each browser job builds its own edition. The fixture job compares screenshots.
-The production job verifies the publication tree and runs Lighthouse. A failure in one profile
-leaves the other running. Look for traces and screenshots in `browser-diagnostics-<profile>`.
+Changes to `main` require an up-to-date pull request. No approving review is required. Six
+GitHub Actions checks must pass. If you rename one, update the
+[branch ruleset](https://github.com/eberkut/dataviz/rules) with it.
 
-Pull requests limited to `docs/` and root Markdown files still build both editions and verify the
-production tree. They skip browser installation, Playwright and Lighthouse.
+- **Repository** scans for secrets and checks workflows, formatting and lockfile consistency.
+- **Python** and **Frontend** run type checks and tests.
+- **Dependencies** audits the locked Python and npm packages.
+- **Browsers (fixtures)** builds the example and compares screenshots.
+- **Browsers (production)** builds the selected edition, runs Lighthouse and verifies the site.
+
+Both browser jobs run Playwright in Chromium, Firefox and WebKit. A failure in one profile leaves
+the other running. Look for traces and screenshots in `browser-diagnostics-<profile>`. Pull requests
+limited to `docs/` and root Markdown files still build both editions and verify the production tree.
+They skip browser installation, Playwright and Lighthouse.
+
+Weekly and manual runs exercise both profiles in full. After a merge, CI checks the merged revision
+and [publishes the tested production build](docs/runbooks/publication.md#authorize-deployment).
 
 [Dependabot](.github/dependabot.yml) checks uv, npm, GitHub Actions and pre-commit weekly. Version
 updates have a seven-day cooldown. Minor and patch updates are grouped by ecosystem. All hooks are

@@ -102,13 +102,19 @@ documentation changes.
 4. To publish an existing approved main revision, manually run **CI** on `main` with `publish`
    selected.
 
-Confirm that **Repository**, **Python**, **Frontend**, **Dependencies** and both **Browsers**
-jobs passed for the intended SHA. A failed, cancelled or skipped job blocks publication. The
-[Pages workflow](../../.github/workflows/pages.yml) rebuilds the whole site from that checkout,
-runs the Chromium tests and checks the generated files with `check-site --require-commit`. The
-Betterleaks action scans the entire generated tree with redaction enabled and credential validation
-and analysis disabled. The runner stores the JSON report outside the site. A finding
-blocks the upload. Pages receives only `web/dist/` with one day of artifact retention.
+On a push to `main`, confirm that **Repository**, **Python**, **Frontend** and
+**Browsers (production)** passed for the merged SHA. The production job runs Chromium.
+**Dependencies** is skipped and the fixture job is absent. A manual publication also requires
+**Dependencies** and **Browsers (fixtures)** and runs all three browsers and Lighthouse.
+
+After the browser tests, the production job runs `check-site --require-commit` and compares
+the revision in `build.json` with the workflow SHA. For publication, Betterleaks scans the
+complete output with redaction enabled and credential validation and analysis disabled. The
+report stays outside the site. A finding blocks the upload.
+
+The [Pages workflow](../../.github/workflows/pages.yml) deploys the tested `web/dist/` artifact
+from the same run once all required jobs pass. The artifact expires after one day. If it has
+expired, dispatch **CI** on the current `main` revision with `publish` selected.
 
 The
 [deployment queue](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#example-queueing-multiple-pending-runs)

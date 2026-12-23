@@ -98,6 +98,7 @@ jobs:
 
   dependencies:
     name: Dependencies
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -125,7 +126,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [fixtures, production]
+        profile: ${{ fromJSON(github.event_name == 'push' && '["production"]' || '["fixtures","production"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -146,20 +147,49 @@ jobs:
         if: matrix.profile == 'production'
         run: uv run --no-default-groups python -m dataviz prepare --profile production --manifest data/snapshots.json
       - run: npm --prefix web run build
-      - name: Verify the publication tree
-        if: matrix.profile == 'production'
-        run: uv run --no-default-groups python -m dataviz check-site
-      - name: Install browsers
-        if: steps.scope.outputs.docs != 'true'
-        run: web/node_modules/.bin/playwright install --with-deps chromium firefox webkit
-      - name: Exercise the built site
-        if: steps.scope.outputs.docs != 'true'
+      - name: Exercise production in Chromium
+        if: github.event_name == 'push'
+        run: |
+          web/node_modules/.bin/playwright install --with-deps chromium
+          npm --prefix web run test:e2e -- --project=chromium
+      - name: Exercise the built site in all browsers
+        if: github.event_name != 'push' && steps.scope.outputs.docs != 'true'
         env:
           SCREENSHOTS: ${{ matrix.profile == 'fixtures' && '1' || '0' }}
-        run: npm --prefix web run test:e2e
+        run: |
+          web/node_modules/.bin/playwright install --with-deps chromium firefox webkit
+          npm --prefix web run test:e2e
       - name: Measure the production build
-        if: matrix.profile == 'production' && steps.scope.outputs.docs != 'true'
+        if: github.event_name != 'push' && matrix.profile == 'production' && steps.scope.outputs.docs != 'true'
         run: npm --prefix web run lighthouse
+      - name: Verify the publication tree
+        if: matrix.profile == 'production'
+        run: |
+          uv run --no-default-groups python -m dataviz check-site --require-commit
+          jq -e --arg sha "$GITHUB_SHA" '.revision == $sha and .profile == "production"' web/dist/build.json
+      - name: Scan the complete Pages artifact
+        if: &package >-
+          matrix.profile == 'production' &&
+          github.repository == 'eberkut/dataviz' && github.ref == 'refs/heads/main' &&
+          vars.PAGES_ENABLED == 'true' &&
+          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+        uses: dortort/betterleaks-action@4348d8031089bc1842d445b4799cc5981b342a05 # v1.0.0
+        with:
+          version: v2.0.3
+          scan-mode: filesystem
+          scan-path: web/dist/
+          report-format: json
+          report-path: ${{ runner.temp }}/betterleaks.json
+          github-token: ''
+          redact: 'true'
+          validate: 'false'
+          analyze: 'false'
+          fail-on-leak: 'true'
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: *package
+        with:
+          path: web/dist/
+          retention-days: 1
       - name: Report local Lighthouse results
         if: always() && hashFiles('web/.lighthouseci/lhr-*.json') != ''
         run: |
@@ -180,10 +210,15 @@ jobs:
 
   publish:
     needs: [repository, python, frontend, dependencies, browsers]
+    # Pushes intentionally skip the audit. Every other prerequisite must pass.
     if: >-
+      !cancelled() &&
+      needs.repository.result == 'success' && needs.python.result == 'success' &&
+      needs.frontend.result == 'success' && needs.browsers.result == 'success' &&
+      ((github.event_name == 'push' && needs.dependencies.result == 'skipped') ||
+       (github.event_name == 'workflow_dispatch' && inputs.publish && needs.dependencies.result == 'success')) &&
       github.repository == 'eberkut/dataviz' && github.ref == 'refs/heads/main' &&
-      vars.PAGES_ENABLED == 'true' &&
-      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+      vars.PAGES_ENABLED == 'true'
     permissions:
       contents: read
       pages: write # Submit the complete Pages deployment.
