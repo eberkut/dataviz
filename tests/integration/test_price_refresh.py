@@ -1,5 +1,6 @@
 import json
 from datetime import UTC, date, datetime, time, timedelta
+from itertools import pairwise
 from unittest.mock import Mock
 from urllib.parse import parse_qs
 
@@ -68,16 +69,19 @@ def test_transport(monkeypatch, status, error, retries):
     assert len(waits) == retries
 
 
-@pytest.mark.parametrize(
-    "scenario",
-    [
-        ("2026-12-28", "2026-W52", 312, "03-01-22", 6),
-        ("2027-01-04", "2026-W53", 313, "11-01-21", 7),
-        ("2027-01-11", "2027-W01", 314, "18-01-21", 7),
-    ],
-)
-def test_rollover(monkeypatch, tmp_path, sylk, export_form, scenario):
+def _rollover_snapshot(monkeypatch, tmp_path, sylk, export_form, scenario):
     cutoff, edition, weeks, oldest, requests = scenario
+    domestic = p.SERIES["courgette-vrac"][1]
+    sentinels = {date(2021, 1, 7): "2.31", date(2021, 1, 14): "3.57"}
+
+    def quote(label, week):
+        # RNM omits the domestic row in the two oldest partial exports.
+        if label == domestic and week <= date(2021, 1, 14):
+            return None
+        if label == p.imported(domestic) and week in sentinels:
+            return sentinels[week]
+        return "2.30"
+
     monday = date.fromisoformat(cutoff)
     clock = Mock(wraps=datetime)
     clock.now.return_value = datetime.combine(monday, time.min, tzinfo=UTC)
@@ -93,11 +97,7 @@ def test_rollover(monkeypatch, tmp_path, sylk, export_form, scenario):
         market = params["MARCHE"][0]
         day = date.strptime(params["LASTDATE"][0], "%d-%m-%y")
         calls.append((market, day))
-        body = sylk(market, day).replace(b"C;X5;K1.23\n", b"")
-        row = b"\n".join(f"C;X{col};K2.30".encode() for col in range(3, 55))
-        body = body.replace(b'C;X3;K""\nC;X4;K2.30', row)
-        if day.year == 2021:
-            body = body.replace(b"verte hors Fr. vrac", b"verte Espagne vrac")
+        body = sylk(market, day, quote=quote)
         return httpx2.Response(200, content=body)
 
     client = httpx2.Client(transport=httpx2.MockTransport(respond))
@@ -115,8 +115,52 @@ def test_rollover(monkeypatch, tmp_path, sylk, export_form, scenario):
     assert len(snapshot.weeks) == weeks
     assert snapshot.weeks[0] == date(2021, 1, 7)
     assert snapshot.weeks[-1] == monday - timedelta(days=4)
-    partial = weeks - 312
-    assert snapshot.series[0].values == [(230, None)] * partial + [(230, 230)] * 312
-    result = db.compare(snapshot, snapshot)
-    assert result["pendingMarkets"] == []
-    assert result["june"]["after"]["matched0"] == {"vrac": "26/26", "filet": "26/26"}
+    assert snapshot.series[0].values == [(None, 231), (None, 357)] + [(230, 230)] * (weeks - 2)
+    return snapshot
+
+
+def test_rollover(monkeypatch, tmp_path, sylk, export_form):
+    scenarios = [
+        ("2026-12-28", "2026-W52", 312, "03-01-22", 6),
+        ("2027-01-04", "2026-W53", 313, "11-01-21", 7),
+        ("2027-01-11", "2027-W01", 314, "18-01-21", 7),
+    ]
+    snapshots = []
+    for scenario in scenarios:
+        with monkeypatch.context() as patch:
+            snapshots.append(_rollover_snapshot(patch, tmp_path, sylk, export_form, scenario))
+
+    for old, new in pairwise(snapshots):
+        result = db.compare(new, old)
+        assert not result["revisedRows"]
+        assert result["pendingMarkets"] == []
+        assert result["june"]["after"]["matched0"] == {"vrac": "26/26", "filet": "26/26"}
+        assert result["coverageWindows"] == {
+            "previous52": {
+                "edition": old.edition,
+                "start": str(old.weeks[-52]),
+                "end": str(old.weeks[-1]),
+            },
+            "latest52": {
+                "edition": new.edition,
+                "start": str(new.weeks[-52]),
+                "end": str(new.weeks[-1]),
+            },
+        }
+
+        missing = new.model_copy(deep=True)
+        missing.series[0].values[0] = (None, None)
+        revised = db.compare(missing, old)
+        assert revised["revisedRows"] == [
+            {
+                "key": "courgette-vrac",
+                "week": "2021-01-07",
+                "before": [None, 231],
+                "after": [None, None],
+            }
+        ]
+        assert revised["analyticalSha256"]["after"] != result["analyticalSha256"]["after"]
+        assert (
+            revised["series"]["courgette-vrac"]["pairs"]
+            == result["series"]["courgette-vrac"]["pairs"]
+        )

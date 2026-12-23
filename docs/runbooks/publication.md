@@ -19,6 +19,9 @@ locally, use an empty output directory.
 uv run python -m dataviz refresh prices --output .local/candidate/prices
 ```
 
+For a SOCKS proxy, add `--with 'httpx2[socks]'` immediately after `uv run` in the refresh command.
+This adds the optional transport for that invocation. Offline builds and tests do not need it.
+
 If the scheduled job found changes, you can use its **prices-candidate** artifact instead. Check the
 run’s `main` revision and download the artifact within seven days. Extract only `prices.json` and
 `manifest.json` into an empty `.local/candidate/prices/`. Treat the contents as untrusted data. Run
@@ -41,11 +44,19 @@ summary. Stop if either differs.
 | `series` shows revisions | Check `revisedRows` and the June counts before and after the change. The report lists at most 20 revised rows. Compare the full files if there are more. |
 | Validation fails | Keep the current edition. Check the RNM export format, date range and coverage against the [price method](../methodology/prices.md). |
 
+`coverageWindows` gives the edition and inclusive dates for each count. `previous52` ends at the
+last week of the approved edition. `latest52` ends at the last week of the candidate. Both count up
+to 52 weeks. Consecutive weekly editions share 51 weeks, so the difference measures the change
+since approval. For example, the window ending 17 December 2026 starts on 25 December 2025.
+The next window runs from 1 January through 24 December 2026.
+
 An origin can lose quotes even when the pair count stays the same. A count of one means that
 losing one more observation could leave a 52-week window empty. RNM can then omit the label as the
 weekly backfill shifts. Inspect the affected export and check for label changes. Keep the approved
 edition if a full export omits a required label. Only the oldest window may extend before 2021 and
-omit labels.
+omit labels. When a new export window opens, check the oldest weeks against the approved file.
+For example, the loose courgette series in 2026-W51 has only import prices for 7 and 14 January
+2021 (€2.31/kg and €3.57/kg). Losing either quote would leave the pair count unchanged.
 
 Before accepting changes, check the survey period, pair counts, prices above €100/kg, file size and
 source hashes. If a scheduled run is missing, check the last run and the workflow’s enabled state in
