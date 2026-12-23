@@ -227,11 +227,11 @@ test("the published replay follows the selected edition through a change in grad
       ([, ...flips]: number[]) => flips.filter((t) => t <= step).length % 2,
     ).length;
   await expect(page.locator("#rw-count")).toHaveText(
-    at(25) + " of 500 passed at step 25",
+    at(25) + " of 500 would pass with a limit of 25 steps",
   );
   await page.locator("#rw-more").click();
   await expect(page.locator("#rw-count")).toHaveText(
-    at(26) + " of 500 passed at step 26",
+    at(26) + " of 500 would pass with a limit of 26 steps",
   );
   await page.locator("#rw-reveal").click();
   await expect(page.locator("#rw-history")).toContainText("31–71 fail");

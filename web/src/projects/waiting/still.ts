@@ -41,12 +41,13 @@ export function signed(value: number) {
   return (Number(rounded) > 0 ? "+" : "") + rounded.replace("-", "−");
 }
 
+export function oppositeSigns(gap: number, equal: number) {
+  return gap * equal < 0;
+}
+
 export function taskEstimate(gap: number, equal: number) {
-  const reversed = gap * equal < 0;
-  const lead = equal > 0 ? "Waiting" : "Restarting";
-  const text = reversed
-    ? `Equal task weights reverse the estimate. ${lead} leads (${signed(equal)} points).`
-    : `With equal weight per task, the gap is ${signed(equal)} points.`;
+  const reversed = oppositeSigns(gap, equal);
+  const text = `Equal task weights: ${signed(equal)} points. No interval calculated.${reversed ? " Opposite signs." : ""}`;
   return { reversed, text };
 }
 

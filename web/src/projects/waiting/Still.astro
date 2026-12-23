@@ -2,6 +2,7 @@
 import type { GridData } from "./data";
 import { compare, signed } from "./still";
 import "./still.css";
+import StillMap from "./StillMap.astro";
 
 interface Props {
   data: GridData;
@@ -12,9 +13,8 @@ const initial = compare(data[10][9]);
 
 <section class="still" aria-label="Wait or restart">
   <p>
-    Time is running out. Do you let the agent finish, or start a fresh attempt
-    with the same model? A restart takes no setup time here and keeps none of
-    the work.
+    The agent is still working. Would you wait or start over with the same
+    model? In this replay a restart is instant and discards all previous work.
   </p>
   <div class="still-layout">
     <div class="still-settings">
@@ -67,8 +67,8 @@ const initial = compare(data[10][9]);
           {initial.pairs / 4} active attempts · {initial.pairs} pairs
         </p>
         <p>
-          Each ongoing run counts once, paired with four alternatives. Tasks
-          with more unfinished runs count more.
+          We pair each ongoing run with four possible restarts. Tasks with more
+          unfinished runs carry more weight.
         </p>
         <b id="still-result">Which strategy gets more passes?</b>
         <p id="still-difference"></p>
@@ -78,10 +78,10 @@ const initial = compare(data[10][9]);
       </div>
       <noscript>
         <p>
-          With 10 minutes gone and 10 left, waiting passed{" "}
-          {initial.wait.toFixed(2)}% of the time and restarting passed{" "}
-          {initial.restart.toFixed(2)}%. The gap was {signed(initial.gap)}{" "}
-          percentage points.
+          With 10 minutes gone and 10 left, the pass rate was{" "}
+          {initial.wait.toFixed(2)}% for waiting and{" "}
+          {initial.restart.toFixed(2)}% for restarting. The gap was{" "}
+          {signed(initial.gap)} percentage points.
         </p>
       </noscript>
       <div id="still-bars" hidden>
@@ -99,98 +99,8 @@ const initial = compare(data[10][9]);
       </div>
     </div>
     <div class="still-map">
-      <div class="still-x">Minutes left →</div>
-      <div class="still-ticks">
-        {[1, 10, 20, 30, 40, 45].map((n) => (
-          <span style={`left:${(100 * (n - 0.5)) / 45}%`}>{n}</span>
-        ))}
-      </div>
-      <div class="still-y">Minutes elapsed ↓</div>
-      <div class="still-axis">
-        {[0, 5, 10, 15, 20, 25, 30].map((n) => (
-          <span style={`top:${(100 * (n + 0.5)) / 31}%`}>{n}</span>
-        ))}
-      </div>
-      <button
-        id="still-grid"
-        aria-labelledby="still-edit"
-        aria-describedby="still-help still-sample still-result"
-        aria-keyshortcuts="ArrowLeft ArrowRight ArrowDown ArrowUp"
-        disabled
-      >
-        <svg viewBox="0 0 450 310" aria-hidden="true">
-          <defs>
-            <pattern
-              id="still-lines"
-              width="10"
-              height="10"
-              patternUnits="userSpaceOnUse"
-            >
-              <path
-                d="M0 10V0H10"
-                fill="none"
-                stroke="#bfc2c7"
-                stroke-width=".7"
-              />
-            </pattern>
-            <pattern
-              id="still-hatch"
-              width="5"
-              height="5"
-              patternUnits="userSpaceOnUse"
-            >
-              <path d="M0 5L5 0" stroke="#773722" stroke-width=".9" />
-            </pattern>
-          </defs>
-          <rect width="450" height="310" fill="#efece5" />
-          <g id="still-picker">
-            <rect
-              id="still-budget"
-              width="95"
-              height="105"
-              fill="#ffedbb"
-              stroke="#ad7412"
-            />
-            <text
-              id="still-readout"
-              x="118"
-              y="130"
-              font-family="monospace"
-              font-size="21"
-              font-weight="bold"
-              fill="#1b2546"
-            >
-              10 + 10 min
-            </text>
-          </g>
-          <g id="still-surface"></g>
-          <rect width="450" height="310" fill="url(#still-lines)" />
-          <g
-            id="still-cross"
-            transform="translate(95 105)"
-            stroke="#1b2546"
-            fill="none"
-          >
-            <path
-              d="M-450 0H-5 M5 0H450 M0 -310V-5 M0 5V310"
-              stroke-dasharray="3 2"
-              stroke-width="1"
-            />
-            <rect
-              x="-4"
-              y="-4"
-              width="8"
-              height="8"
-              stroke="#fff"
-              stroke-width="2"
-            />
-            <rect x="-4" y="-4" width="8" height="8" stroke-width="1.5" />
-          </g>
-        </svg>
-      </button>
-      <label id="still-edit" for="still-grid">
-        Edit time budget · 10 + 10 min
-      </label>
+      <StillMap />
+      <p class="still-reading" id="still-reading" hidden></p>
       <div class="still-key" hidden id="still-key">
         <span>Restart ahead</span>
         <span>Exact tie at 0 min</span>
@@ -209,9 +119,46 @@ const initial = compare(data[10][9]);
       </p>
     </div>
   </div>
+  <section class="still-layout still-weights" id="still-weights" hidden>
+    <div class="still-settings">
+      <h2>When do the estimates disagree?</h2>
+      <p>
+        What if a task with one unfinished run counted as much as a task with
+        hundreds? We average the gap within each task, then give each task equal
+        weight.
+      </p>
+      <p id="still-meaning">
+        <strong id="still-total"></strong> The same runs appear in many cells.
+        Even a tiny difference can change the sign.
+      </p>
+      <p id="still-uncertain"></p>
+      <p>
+        We calculated a 95% interval only for the gap that gives each run equal
+        weight.
+      </p>
+    </div>
+    <div class="still-map">
+      <div class="still-signs">
+        <span>Opposite signs, run interval excludes zero</span>
+        <span>Opposite signs, run interval includes zero</span>
+        <span>Same sign or a tie</span>
+      </div>
+      <StillMap reversals />
+      <div id="still-pair">
+        <p>Wait minus restart (percentage points)</p>
+        <div>
+          By run <strong id="still-run-gap"></strong>
+        </div>
+        <div>
+          By task <strong id="still-task-gap"></strong>
+        </div>
+      </div>
+      <p id="still-range"></p>
+    </div>
+  </section>
   <p class="still-note">
-    These are pairs of recorded attempts. They can’t tell you what interrupting
-    your own session would do.
+    These comparisons use separate recordings. They can’t predict what would
+    happen if you interrupted your own session.
   </p>
   <details id="still-counts" hidden>
     <summary>See the pair counts</summary>
@@ -248,21 +195,19 @@ const initial = compare(data[10][9]);
       <p id="still-setup"></p>
       <p>
         At 30 minutes elapsed with 10 left, waiting leads by 6.50 points across
-        4,040 ongoing runs. Give each of the 79 tasks equal weight instead and
-        restarting leads by 5.89 points. That second calculation averages the
-        gaps within tasks, so a task with one ongoing run counts as much as one
-        with hundreds.
+        4,040 ongoing runs. With equal weight for each of the 79 tasks, the
+        estimated gap is 5.89 points in favour of restarting.
       </p>
       <p>
-        At zero minutes, every run can play both roles equally often. The two
-        strategies must tie, whatever the deadline.
+        At zero minutes, each run appears equally often as the original and the
+        restart. The two strategies must tie, whatever the deadline.
       </p>
     </div>
     <p>
-      The 95% interval applies to one cell and the run-weighted gap only. It
-      comes from 10,000 resamples of the tasks. A task’s attempts always travel
-      together. The interval describes variation across tasks, and doesn’t
-      capture uncertainty about whether this replay matches live conditions.
+      The 95% interval applies to the run-weighted gap in a single cell. We
+      resampled the tasks 10,000 times, keeping each task’s attempts together.
+      The interval reflects variation across tasks. It can’t account for
+      differences between the replay and a live session.
     </p>
   </details>
 </section>
@@ -275,6 +220,7 @@ const initial = compare(data[10][9]);
     readStill,
     shade,
     taskEstimate,
+    oppositeSigns,
     type StillState,
   } from "./still";
   import { createNavigation } from "../../lib/navigation";
@@ -285,6 +231,7 @@ const initial = compare(data[10][9]);
   const leftInput = el("left") as HTMLInputElement;
   const { tasks, equalTaskGaps } = sensitivity();
   const board = el("grid") as HTMLButtonElement;
+  const reversals = el("reversals") as HTMLButtonElement;
   const svg = board.querySelector("svg")!;
   const surface = svg.querySelector("#still-surface")!;
   const { grid, edition }: { grid: GridData; edition: string } = JSON.parse(
@@ -303,14 +250,38 @@ const initial = compare(data[10][9]);
     function add(color: string, path: string) {
       marks.set(color, (marks.get(color) ?? "") + path);
     }
+    let opposite = "";
+    let flips = 0;
+    let uncertain = 0;
+    let stripesPath = "";
     grid.forEach((row, y) =>
       row.forEach((cell, x) => {
         const { gap, direction } = compare(cell);
         const path = "M" + 10 * x + " " + 10 * y + "h10v10h-10z";
+        if (y > 0 && oppositeSigns(gap, equalTaskGaps[y][x])) {
+          opposite += path;
+          flips++;
+          if (direction === "unclear") {
+            stripesPath += path;
+            uncertain++;
+          }
+        }
         add(y === 0 ? "#cbdef9" : shade(gap, direction), path);
         if (direction === "restart") add("url(#still-hatch)", path);
       }),
     );
+    const region = document.createElementNS(svg.namespaceURI, "path");
+    region.setAttribute("fill", "#1b2546");
+    region.setAttribute("d", opposite);
+    const overlay = document.createElementNS(svg.namespaceURI, "path");
+    overlay.setAttribute("fill", "url(#still-unclear)");
+    overlay.setAttribute("d", stripesPath);
+    el("opposite").replaceChildren(region, overlay);
+    const total = (grid.length - 1) * grid[0].length;
+    el("total").textContent =
+      `The estimates have opposite signs in ${flips} of ${total.toLocaleString("en-US")} settings after the start.`;
+    el("uncertain").textContent =
+      `In ${uncertain} of those ${flips} cells, the run-weighted interval includes zero.`;
     // Draw hatching last so every negative band has the same non-colour cue.
     const hatch = "url(#still-hatch)";
     const stripes = marks.get(hatch);
@@ -330,14 +301,13 @@ const initial = compare(data[10][9]);
     elapsedInput.value = String(elapsed);
     leftInput.value = String(left);
     const position = elapsed + " min elapsed · " + left + " min left";
-    svg
-      .querySelector("#still-cross")!
-      .setAttribute(
+    for (const cross of document.querySelectorAll(".still-cross"))
+      cross.setAttribute(
         "transform",
         "translate(" + (10 * left - 5) + " " + (10 * elapsed + 5) + ")",
       );
-    el("edit").textContent =
-      "Edit time budget · " + elapsed + " + " + left + " min";
+    const budgetLabel = `${elapsed} gone, ${left} left`;
+    el("edit").textContent = "Edit time budget · " + budgetLabel;
     el("sample").textContent =
       position +
       " · " +
@@ -347,7 +317,9 @@ const initial = compare(data[10][9]);
       " tasks · " +
       pairs.toLocaleString("en-US") +
       " pairs";
-    el("examples").hidden =
+    el("weights").hidden =
+      el("reading").hidden =
+      el("examples").hidden =
       el("bands").hidden =
       el("key").hidden =
       el("bars").hidden =
@@ -363,17 +335,24 @@ const initial = compare(data[10][9]);
       const x = left * 10 - 5,
         y = elapsed * 10 + 5;
       const budget = svg.querySelector("#still-budget")!;
-      budget.setAttribute("width", String(x));
-      budget.setAttribute("height", String(y));
+      budget.setAttribute("d", `M0 ${y}H${x}V0`);
       const readout = svg.querySelector("#still-readout")!;
-      readout.setAttribute("x", String(x + (left > 25 ? -16 : 16)));
-      readout.setAttribute("text-anchor", left > 25 ? "end" : "start");
+      readout.setAttribute("x", String(x + (left > 23 ? -16 : 16)));
+      readout.setAttribute("text-anchor", left > 23 ? "end" : "start");
       readout.setAttribute("y", String(y + (elapsed > 24 ? -18 : 30)));
-      readout.textContent = elapsed + " + " + left + " min";
+      readout.textContent = budgetLabel;
       surface.replaceChildren();
+      el("opposite").replaceChildren();
       el("result").removeAttribute("data-direction");
       el("result").textContent = "Which strategy gets more passes?";
       for (const id of [
+        "reading",
+        "run-gap",
+        "task-gap",
+        "range",
+        "locate",
+        "total",
+        "uncertain",
         "interval",
         "difference",
         "sensitivity",
@@ -411,7 +390,21 @@ const initial = compare(data[10][9]);
     const delayed = left === 1 ? 0 : compare(grid[elapsed][left - 2]).restart;
     el("setup").textContent =
       `If restarting took one minute to set up, the fresh attempt would have ${left - 1} min to finish. Its pass rate would be ${delayed.toFixed(2)}%, giving a gap of ${signed(wait - delayed)} points. The main comparison assumes an instant restart.`;
-    const alternative = taskEstimate(gap, equalTaskGaps[elapsed][left - 1]);
+    const equal = equalTaskGaps[elapsed][left - 1];
+    const alternative = taskEstimate(gap, equal);
+    el("locate").textContent =
+      `Compare weights · ${elapsed} min elapsed, ${left} left`;
+    el("reading").textContent =
+      elapsed === 0
+        ? "Exact tie under both weightings."
+        : `Wait minus restart (points)\nBy run ${signed(gap)} · By task ${signed(equal)}\n95% interval by run: ${signed(lo)} to ${signed(hi)}`;
+    el("run-gap").textContent = signed(gap);
+    el("task-gap").textContent = signed(equal);
+
+    el("range").textContent =
+      elapsed === 0
+        ? "At the start, every run plays both roles equally often."
+        : `95% interval across runs: ${signed(lo)} to ${signed(hi)} points.${direction === "unclear" ? " No clear lead." : ""} No interval for equal task weights.`;
     el("sensitivity").textContent = elapsed === 0 ? "" : alternative.text;
     el("sensitivity").toggleAttribute("data-reversed", alternative.reversed);
     document
@@ -470,28 +463,30 @@ const initial = compare(data[10][9]);
       else move(state.elapsed, state.left + step);
     };
   }
-  board.onkeydown = (event) => {
-    const delta = new Map([
-      ["ArrowLeft", [0, -1]],
-      ["ArrowRight", [0, 1]],
-      ["ArrowDown", [1, 0]],
-      ["ArrowUp", [-1, 0]],
-    ]).get(event.key);
-    if (!delta) return;
-    event.preventDefault();
-    move(state.elapsed + delta[0], state.left + delta[1]);
-  };
-  board.onclick = (event) => {
-    if (!event.detail || event.target === board) {
-      elapsedInput.focus();
-      return;
-    }
-    const bounds = svg.getBoundingClientRect();
-    move(
-      Math.floor((31 * (event.clientY - bounds.top)) / bounds.height),
-      1 + Math.floor((45 * (event.clientX - bounds.left)) / bounds.width),
-    );
-  };
+  for (const plot of [board, reversals]) {
+    plot.onkeydown = (event) => {
+      const delta = new Map([
+        ["ArrowLeft", [0, -1]],
+        ["ArrowRight", [0, 1]],
+        ["ArrowDown", [1, 0]],
+        ["ArrowUp", [-1, 0]],
+      ]).get(event.key);
+      if (!delta) return;
+      event.preventDefault();
+      move(state.elapsed + delta[0], state.left + delta[1]);
+    };
+    plot.onclick = (event) => {
+      if (!event.detail || event.target === plot) {
+        elapsedInput.focus();
+        return;
+      }
+      const bounds = plot.querySelector("svg")!.getBoundingClientRect();
+      move(
+        Math.floor((31 * (event.clientY - bounds.top)) / bounds.height),
+        1 + Math.floor((45 * (event.clientX - bounds.left)) / bounds.width),
+      );
+    };
+  }
   function exampleElapsed() {
     return state.elapsed === 30 && state.left === 10 ? 10 : 30;
   }
@@ -515,43 +510,56 @@ const initial = compare(data[10][9]);
 
   function exportStill() {
     const { decision } = state;
-    const copy = svg.cloneNode(true) as SVGSVGElement;
-    if (decision) copy.querySelector("#still-picker")!.remove();
-    copy.setAttribute("x", "166");
-    copy.setAttribute("y", "107");
-    copy.setAttribute("width", "900");
-    copy.setAttribute("height", "620");
-    const x = [1, 10, 20, 30, 40, 45]
-      .map(
-        (n) =>
-          `<text x="${156 + n * 20}" y="95" text-anchor="middle">${n}</text>`,
-      )
-      .join("");
-    const y = [0, 5, 10, 15, 20, 25, 30]
-      .map(
-        (n) =>
-          `<text x="146" y="${125 + n * 20}" text-anchor="end">${n}</text>`,
-      )
-      .join("");
+    function map(source: SVGSVGElement, x: number, title: string) {
+      const copy = source.cloneNode(true) as SVGSVGElement;
+      if (decision) copy.querySelector("#still-picker")?.remove();
+      copy.setAttribute("x", String(x));
+      copy.setAttribute("y", "143");
+      copy.setAttribute("width", "450");
+      copy.setAttribute("height", "310");
+      const horizontal = [1, 10, 20, 30, 40, 45]
+        .map(
+          (n) =>
+            `<text x="${x + 10 * n - 5}" y="132" text-anchor="middle">${n}</text>`,
+        )
+        .join("");
+      const vertical = [0, 5, 10, 15, 20, 25, 30]
+        .map(
+          (n) =>
+            `<text x="${x - 12}" y="${155 + 10 * n}" text-anchor="end">${n}</text>`,
+        )
+        .join("");
+      return `<text x="${x + 225}" y="71" font-weight="bold" text-anchor="middle">${title}</text>
+      <text x="${x + 225}" y="103" text-anchor="middle">Minutes left →</text>
+      <text transform="translate(${x - 55} 298) rotate(-90)" text-anchor="middle">← Minutes elapsed</text>
+      ${horizontal}${vertical}${new XMLSerializer().serializeToString(copy)}`;
+    }
     const result = decision
-      ? `<text x="65" y="820" font-weight="bold">${el("result").textContent} ${el("choice").textContent}</text>
-  <text x="65" y="860">Wait ${el("bars").querySelector("strong")!.textContent} · Restart ${el("bars").querySelectorAll("strong")[1].textContent} · ${el("difference").textContent}</text>
-  <text x="65" y="900">${el("interval").textContent}</text>
-  <text x="65" y="940">Each ongoing run counts once. Tasks with more unfinished runs count more.</text>
-  <text x="65" y="980" font-weight="${el("sensitivity").hasAttribute("data-reversed") ? "bold" : "normal"}">${el("sensitivity").textContent}</text>
-  <text x="65" y="1020">Instant restart, no work carried over. Four comparisons per ongoing run.</text>`
+      ? `<text x="65" y="730" font-weight="bold">${el("result").textContent} ${el("choice").textContent}</text>
+  <text x="65" y="770">Wait ${el("bars").querySelector("strong")!.textContent} · Restart ${el("bars").querySelectorAll("strong")[1].textContent} · ${el("difference").textContent}</text>
+  <text x="65" y="810">${el("interval").textContent}</text>
+  <text x="65" y="850">Each ongoing run counts once. Tasks with more unfinished runs carry more weight.</text>
+  <text x="65" y="890" font-weight="${el("sensitivity").hasAttribute("data-reversed") ? "bold" : "normal"}">${el("sensitivity").textContent}</text>
+  <text x="65" y="930">Instant restart, no work carried over. Four comparisons per ongoing run.</text>`
       : "";
     return frame(
       "Still Running?",
       edition,
       `<g font-size="21" font-family="monospace" fill="#1b2546">
   <text x="65" y="31">${el("sample").textContent}</text>
-  <text x="610" y="63" text-anchor="middle">Minutes left →</text>
-  <text transform="translate(85 420) rotate(-90)" text-anchor="middle">← Minutes elapsed</text>
-  ${x}${y}${new XMLSerializer().serializeToString(copy)}
-  <text x="65" y="773">${decision ? "Stripes: restart · Blue: tie · Grey: unclear · Green: wait · Bands: 4, 8, 12 pts" : "Choose wait or restart to reveal the results."}</text>
+  ${
+    decision
+      ? `${map(svg, 110, "Equal weight per run")}
+  ${map(reversals.querySelector("svg")!, 680, "Where the estimates disagree")}
+  <text x="65" y="506">Left · Green favours waiting, stripes favour restarting. Blue marks ties.</text>
+  <text x="65" y="540">Grey includes zero in the 95% interval. Shading changes at 4, 8 and 12 points.</text>
+  <text x="65" y="596">Right · Navy marks opposite signs. Stripes mean the run interval includes zero.</text>
+  <text x="65" y="630">${el("total").textContent}</text>
+  <text x="65" y="664">${el("uncertain").textContent}</text>`
+      : `${map(svg, 375, "Your time budget")}<text x="65" y="510">Choose wait or restart to reveal the results.</text>`
+  }
   ${result}</g>`,
-      decision ? 1060 : 810,
+      decision ? 975 : 550,
     );
   }
   const invalidate = bindTools(url, exportStill);

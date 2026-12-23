@@ -39,8 +39,8 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       <span>01</span>
       <h2>Rewind</h2>
       <p>
-        With a 25-step limit, {passing} of {data.rewind.mini.length} runs had a
-        passing patch. Would you stop there?
+        With a 25-step limit, {passing} of {data.rewind.mini.length} runs would
+        pass. Some of those runs failed later. When would you stop?
       </p>
       <b aria-hidden="true">→</b>
     </a>
@@ -48,8 +48,8 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       <span>02</span>
       <h2>First Isn’t Always Best</h2>
       <p>
-        Five attempts start together. Take the first answer or wait and check
-        the answers together?
+        Five attempts start together. Is it worth waiting if you can check the
+        answers? What if you pick one at random?
       </p>
       <b aria-hidden="true">→</b>
     </a>
@@ -57,8 +57,8 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       <span>03</span>
       <h2>Still Running?</h2>
       <p>
-        Ten minutes gone, ten left. Let the agent keep working or start over
-        with the same model?
+        Wait or restart? The lead can change depending on whether you count each
+        run or each task equally.
       </p>
       <b aria-hidden="true">→</b>
     </a>
@@ -66,11 +66,10 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
   <section id="sources" class="prose">
     <h2>Sources and methods</h2>
     <p>
-      These are replays of recorded attempts. A pass means the benchmark
-      accepted the result. The agent couldn’t see the grades we use in Rewind.
-      In the race, you choose a deadline before seeing any grades. At that
-      deadline a perfect checker identifies any passing answers already back. In
-      Still Running? you choose whether to restart before seeing either grade.
+      Each experiment replays recorded attempts. A pass means the benchmark
+      accepted the result. In Rewind, you can see grades the agent never saw. In
+      the race, you set a deadline before seeing which answers passed. In Still
+      Running? you decide whether to restart before you see the pass rates.
     </p>
     <p>
       Rewind uses 1,000 Qwen3-Coder runs on SWE-bench Verified from{" "}
@@ -78,8 +77,9 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
         Termination Lag
       </a>{" "}
       by Cim, Topcu and Kandemir (
-      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). We
-      reduced the patch grades to the steps when a result changed.
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). For
+      each run, we kept the stopping step and every step where the grade
+      changed.
     </p>
     <p>
       The other experiments use Yoonho Lee’s{" "}

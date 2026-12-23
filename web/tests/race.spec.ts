@@ -11,9 +11,13 @@ test("race keeps grades hidden until a choice, supports a different deadline and
   const lanes = page.locator(".race-lanes");
   const outcome = page.locator("#race-outcome");
   await expect(page.locator("#race-first-choice")).toBeEnabled();
+  const selection = page.locator("#race-selection");
+  await expect(selection).toBeHidden();
   await expect(lanes.getByText("Running")).toHaveCount(4);
   expect(await lanes.ariaSnapshot()).not.toMatch(/Passed|Failed|6:26/);
   await page.locator("#race-first-choice").click();
+  await expect(selection).toBeVisible();
+  await expect(selection).toContainText("857 of 8,197");
   await expect(outcome).toContainText("No pass");
   await expect(lanes.getByText("Passed")).toHaveCount(2);
   await page.locator("#race-wait").click();
@@ -26,7 +30,11 @@ test("race keeps grades hidden until a choice, supports a different deadline and
   const delay = page.locator("#race-delay");
   await delay.press("Home");
   await delay.press("ArrowRight");
-  await expect(lanes.getByText("Running")).toHaveCount(4);
+  await expect(lanes.getByText("Passed")).toHaveCount(2);
+  await expect(outcome).toContainText("All five grades revealed");
+  await expect(selection).toBeVisible();
+  await expect(page.locator("#race-cohort-delay")).toHaveValue("2");
+  await expect(page.locator("#race-blind")).toHaveText("+0.21");
   await expect(page.locator(".race-cohort")).toContainText("4,459 / 8,197");
   await page.locator("#race-wait").click();
   await expect(outcome).toContainText("No pass");
@@ -52,11 +60,57 @@ test("all three curves follow the selected deadline and restore on Back", async 
   await expect(rates).toHaveText(["57.13%", "46.68%", "46.61%"]);
   await page.locator("#race-delay").press("End");
   await expect(marker).toHaveAttribute("transform", "translate(600)");
+  await expect(page.locator("#race-blind")).toHaveText("−2.19");
   await expect(rates).toHaveText(["60.71%", "46.68%", "44.48%"]);
   await page.locator("#race-reset").click();
   await expect(marker).toHaveAttribute("transform", "translate(100)");
   await page.goBack();
   await expect(marker).toHaveAttribute("transform", "translate(600)");
+  await expect(page.locator("#race-blind")).toHaveText("−2.19");
+});
+
+test("the cohort slider explores revealed deadlines without changing the original choice", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 720 });
+  await page.goto(route + "?delay=5&decision=wait");
+  const cohort = page.locator("#race-cohort-delay");
+  const trial = page.locator("#race-delay");
+  const outcome = page.locator("#race-outcome");
+  await expect(outcome).toContainText("You waited until 8:50");
+  await cohort.press("Home");
+  await cohort.press("ArrowRight");
+  await expect(cohort).toBeFocused();
+  await expect(trial).toHaveValue("2");
+  await expect(outcome).toContainText("No pass in time");
+  await expect(page.locator("#race-end")).toHaveText("5:50");
+  await expect(page).toHaveURL(/delay=2&decision=reveal/);
+  await expect(page.locator("#race-blind")).toHaveText("+0.21");
+  await page.goBack();
+  await expect(cohort).toHaveValue("5");
+  await expect(outcome).toContainText("You waited until 8:50");
+  await page.goForward();
+  await expect(trial).toHaveValue("2");
+  await page.locator("#race-wait").click();
+  await trial.press("End");
+  await expect(cohort).toHaveValue("30");
+  await expect(outcome).toContainText("All five grades revealed.");
+  await expect(page).toHaveURL(/delay=30&decision=reveal/);
+  await page.reload();
+  await expect(cohort).toHaveValue("30");
+  await expect(page.locator("#race-blind")).toHaveText("−2.19");
+  const download = page.waitForEvent("download");
+  await page.locator("#view-svg").click();
+  await download;
+  const svg = decodeURIComponent(
+    (await page.locator("#view-download").getAttribute("href"))!,
+  );
+  expect(svg).toContain("Deadline 33:50");
+  expect(svg).toContain("Blind pick −2.19");
+  expect(svg).not.toContain("You waited");
+  await page.goBack();
+  await expect(cohort).toHaveValue("2");
+  await expect(outcome).toContainText("You waited until 5:50");
 });
 
 test("race table remains readable at narrow widths", async ({ page }) => {
@@ -93,7 +147,7 @@ test("the decision stays in view and separates a blind pick from a checked answe
     "46.61%",
   );
   await expect(
-    table.getByRole("row", { name: /Best available/ }),
+    table.getByRole("row", { name: /Perfect checker at/ }),
   ).toContainText("57.13%");
   for (const [width, height] of [
     [320, 640],
@@ -172,7 +226,7 @@ test("race downloads preserve each decision for the same extra time", async ({
   for (const [id, caption] of [
     ["first-choice", "You took the first at 9:01."],
     ["wait", "You waited until 39:01."],
-    ["reveal", "All grades shown. No choice recorded."],
+    ["reveal", "All five grades revealed."],
   ]) {
     await page.locator("#race-" + id).click();
     for (const format of ["svg", "png"]) {
@@ -187,7 +241,9 @@ test("race downloads preserve each decision for the same extra time", async ({
         if (id === "first-choice")
           expect(svg).toContain("What if you waited 30 min");
         expect(svg).toContain("Blind pick at +30 min");
-        expect(svg).toContain("perfect check at the deadline");
+        expect(svg).toContain("Blind pick −2.19");
+        expect(svg).toContain("translate(600)");
+        expect(svg).toContain("A perfect checker finds any pass in time");
       }
     }
   }

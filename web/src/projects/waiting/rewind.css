@@ -13,8 +13,7 @@
 .rw-toolbar,
 .rw-stepper,
 .rw-key,
-.rw-key li,
-.rw-answer {
+.rw-key li {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -59,18 +58,28 @@
   font-size: 1.25rem;
 }
 .rw-answer {
-  column-gap: 1.25rem;
+  display: grid;
+  font-variant-numeric: tabular-nums;
   row-gap: 0.2rem;
   line-height: 1.35;
 }
+.rw-answer > div:first-child,
 .rw-answer strong {
   font-size: 1.25rem;
   font-weight: 730;
 }
-.rw-answer span:empty {
-  display: none;
+.rw-answer > div {
+  display: grid;
 }
-#rw-savings {
+.rw-answer > div::after {
+  content: attr(data-measure);
+  visibility: hidden;
+}
+.rw-answer > div::after,
+.rw-answer > div > * {
+  grid-area: 1/1;
+}
+.rw-answer > div:last-child {
   font-size: 0.9rem;
   font-weight: 650;
 }
@@ -332,6 +341,7 @@
   .rw-name {
     padding-left: 0.45rem;
   }
+  .rw-answer > div:first-child,
   .rw-answer strong {
     font-size: 1.12rem;
   }
@@ -371,7 +381,12 @@
   .rw-chart {
     padding-inline: 0.4rem;
   }
+  #rw-grade {
+    align-self: center;
+    margin-bottom: 0;
+  }
   .rw-axis {
+    padding-top: 0.6rem;
     height: auto;
   }
   .rw-scale,
@@ -391,6 +406,7 @@
     display: none;
   }
   .rw-track::after {
+    transform: translateX(-50%);
     content: "";
     position: absolute;
     left: var(--step);
@@ -426,29 +442,129 @@
   display: grid;
   grid-template-columns: var(--task) minmax(0, 1fr) var(--grade);
   align-items: center;
-  font-weight: 700;
+  padding-block: 0.75rem 1rem;
 }
-#rw-trend svg {
+.rw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding-inline: 0.5rem 2.2rem;
+}
+.rw-legend span::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 1.4rem;
+  margin-right: 0.3rem;
+  border-top: 1px dashed;
+}
+.rw-plot {
+  position: relative;
+  height: clamp(9rem, 19cqi, 13rem);
+  border-block: 1px solid var(--rule);
+  background: linear-gradient(
+    transparent calc(50% - 0.5px),
+    var(--rule) 50%,
+    transparent calc(50% + 0.5px)
+  );
+}
+.rw-plot svg {
+  display: block;
   width: 100%;
-  height: 4.5rem;
-  background:
-    linear-gradient(transparent 49%, #1b25462e 49% 51%, transparent 51%),
-    #79dcb226;
-  border-bottom: 1px solid;
+  height: 100%;
 }
-#rw-total {
-  text-align: center;
+.rw-tick,
+#rw-value {
+  white-space: nowrap;
+}
+.rw-tick {
+  position: absolute;
+  right: calc(100% + 0.35rem);
+  transform: translateY(-50%);
+  font: 500 0.78rem var(--mono);
+}
+#rw-middle {
+  top: 50%;
+}
+.rw-tick:nth-child(3) {
+  top: 100%;
+}
+#rw-point {
+  position: absolute;
+  left: var(--step);
+  font: bold 0.87rem var(--mono);
+  line-height: 1;
+  z-index: 1;
+}
+#rw-point::before {
+  content: "";
+  position: absolute;
+  width: 0.56rem;
+  height: 0.56rem;
+  border: 2px solid;
+  border-radius: 50%;
+  background: var(--gold);
+  transform: translate(-50%, -50%);
+}
+
+#rw-legend-value {
+  display: none;
+  background: var(--gold);
+  padding-inline: 0.25rem;
+}
+#rw-value {
+  position: absolute;
+  bottom: 0.45rem;
+  left: 0.45rem;
+  color: var(--ink);
+  padding: 0.2rem 0.32rem;
+  background: var(--gold);
+}
+/* Keep the label clear of the steep early rise on both curves. */
+#rw-point:not(.center, .before, .below) b {
+  bottom: 3rem;
+  left: 0;
+}
+#rw-point.center b {
+  left: 0;
+  transform: translateX(-50%);
+}
+#rw-point.before b {
+  left: auto;
+  right: 0.45rem;
+}
+#rw-point.below b {
+  top: 0.45rem;
+  bottom: auto;
+}
+@container (width < 41rem) {
+  #rw-trend:not([hidden]) {
+    display: block;
+    padding-inline: var(--task) var(--grade);
+  }
+  /* On narrow plots the next few steps can rise behind the point label. */
+  #rw-value {
+    display: none;
+  }
+  #rw-legend-value {
+    display: inline;
+  }
+  .rw-legend {
+    padding: 0 0 1rem;
+    justify-content: space-between;
+  }
 }
 @container (width < 24rem) {
   #rw-trend:not([hidden]) {
-    grid-template-columns: 1fr auto;
-    margin-inline: 0.5rem;
+    padding-inline: 2rem 0.5rem;
   }
-  #rw-trend svg {
-    grid-area: 2 / 1 / 3 / -1;
+  .rw-axis {
+    padding-left: 2rem;
+  }
+  .rw-track {
+    margin-left: 2rem;
   }
 }
-
 @container (width < 18rem) {
   .rw-toolbar > * {
     grid-column: 1/-1;

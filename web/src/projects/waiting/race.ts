@@ -63,7 +63,7 @@ export function raceView(attempts: Attempts, state: RaceState) {
         ? `You took the first at ${cutoff}.`
         : decision === "wait"
           ? `You waited until ${cutoff}.`
-          : "All grades shown. No choice recorded.";
+          : "All five grades revealed.";
     const letter = String.fromCharCode(65 + order.indexOf(firstPass));
     let outcome = "All five answers failed.";
     if (firstPass === 0) outcome = "The first answer passed.";
@@ -112,8 +112,8 @@ export function cohort(
     ["Random attempt", data.passes, data.groups * 5],
     ["First back", data.byDelay[0], data.groups],
     ["Blind pick at +" + delay + " min", null, data.groups],
-    ["Best available at +" + delay + " min", data.byDelay[delay], data.groups],
-    ["Best with no time limit", data.ever, data.groups],
+    ["Perfect checker at +" + delay + " min", data.byDelay[delay], data.groups],
+    ["Perfect checker, no time limit", data.ever, data.groups],
   ] as const;
   return rows.map(([name, count, total]) => ({
     name,
@@ -122,4 +122,18 @@ export function cohort(
     // Sixty divides evenly among any one to five timely answers.
     rate: (100 * (count ?? blindSixtieths[delay] / 60)) / total,
   }));
+}
+
+// Compare rates before rounding. At five minutes, subtracting the displayed
+// rates would understate the gain from a perfect checker by 0.01 points.
+export function raceGaps(rates: ReturnType<typeof cohort>) {
+  const change = (rate: number) =>
+    (rate - rates[1].rate)
+      .toLocaleString("en-US", {
+        signDisplay: "exceptZero",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+      .replace("-", "−");
+  return { checked: change(rates[3].rate), blind: change(rates[2].rate) };
 }
