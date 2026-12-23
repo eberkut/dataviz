@@ -31,7 +31,9 @@ def test_publisher_is_the_only_write_boundary():
                 assert job["uses"] == "./.github/workflows/pages.yml"
                 assert grants == {"contents": "read", "pages": "write", "id-token": "write"}
             elif (name, key) == ("pages", "deploy"):
-                assert job["needs"] == "build"
+                assert "needs" not in job
+                assert "github.ref == 'refs/heads/main'" in job["if"]
+                assert "vars.PAGES_ENABLED == 'true'" in job["if"]
                 assert job["environment"]["name"] == "github-pages"
                 assert grants == {"pages": "write", "id-token": "write"}
                 assert all("checkout" not in step.get("uses", "") for step in job["steps"])
@@ -48,7 +50,6 @@ def test_pinned_actions_and_upload_allowlist():
             ".local/candidate/prices/prices.json",
             ".local/candidate/prices/manifest.json",
         },
-        ("pages", "build"): {"web/dist/"},
     }
     for name, workflow in workflows():
         for key, job in workflow["jobs"].items():
@@ -61,16 +62,18 @@ def test_pinned_actions_and_upload_allowlist():
                 if action.startswith("actions/checkout@"):
                     assert step["with"]["persist-credentials"] is False
                 if action.startswith("actions/upload-"):
-                    assert set(step["with"]["path"].splitlines()) == allowed.pop((name, key))
                     if action.startswith("actions/upload-pages-artifact@"):
-                        assert "check-site --require-commit" in steps[i - 2]["run"]
-                        check_scan(steps[i - 1], step["with"]["path"])
+                        assert (name, key) == ("ci", "browsers")
+                        assert step["with"] == {"path": "web/dist/", "retention-days": 1}
+                        assert step["if"] == steps[i - 1]["if"]
+                        check_scan(steps[i - 1], "web/dist/")
+                    else:
+                        assert set(step["with"]["path"].splitlines()) == allowed.pop((name, key))
     assert not allowed
 
 
 def check_scan(step, path):
     assert step["uses"].startswith("dortort/betterleaks-action@")
-    assert "if" not in step
     assert "continue-on-error" not in step
     assert step["with"] == {
         "version": "v2.0.3",
@@ -89,6 +92,7 @@ def check_scan(step, path):
 def test_ci_scans_clean_checkout_before_installing_dependencies():
     steps = dict(workflows())["ci"]["jobs"]["repository"]["steps"]
     assert steps[0]["uses"].startswith("actions/checkout@")
+    assert "if" not in steps[1]
     check_scan(steps[1], ".")
     (hooks,) = (s for s in steps if "pre-commit run" in s.get("run", ""))
     assert hooks["env"]["SKIP"] == "secrets"
@@ -96,29 +100,65 @@ def test_ci_scans_clean_checkout_before_installing_dependencies():
 
 def test_ci_validation_jobs_run_independently():
     jobs = dict(workflows())["ci"]["jobs"]
-    for key in ("repository", "python", "frontend", "dependencies", "browsers"):
+    # These names are required by the main branch ruleset.
+    for key, name in {
+        "repository": "Repository",
+        "python": "Python",
+        "frontend": "Frontend",
+        "dependencies": "Dependencies",
+        "browsers": "Browsers (${{ matrix.profile }})",
+    }.items():
         job = jobs[key]
+        assert job["name"] == name
         assert "needs" not in job
         assert "continue-on-error" not in job
-        assert "if" not in job
-    assert jobs["browsers"]["strategy"] == {
-        "fail-fast": False,
-        "matrix": {"profile": ["fixtures", "production"]},
-    }
+        if key == "dependencies":
+            assert job["if"] == "github.event_name != 'push'"
+        else:
+            assert "if" not in job
+    strategy = jobs["browsers"]["strategy"]
+    assert strategy["fail-fast"] is False
+    assert strategy["matrix"]["profile"] == (
+        "${{ fromJSON(github.event_name == 'push' && "
+        """'["production"]' || '["fixtures","production"]') }}"""
+    )
 
 
 def test_ci_browser_profiles():
     steps = dict(workflows())["ci"]["jobs"]["browsers"]["steps"]
-    commands = {step["run"]: step.get("if") for step in steps if "run" in step}
-    assert commands["npm --prefix web run build"] is None
-    assert commands["npm --prefix web run test:e2e"] == "steps.scope.outputs.docs != 'true'"
-    assert commands["npm --prefix web run lighthouse"] == (
-        "matrix.profile == 'production' && steps.scope.outputs.docs != 'true'"
+    builds = [step for step in steps if step.get("run") == "npm --prefix web run build"]
+    assert len(builds) == 1
+    assert "if" not in builds[0]
+    chromium, full = (step for step in steps if "run test:e2e" in step.get("run", ""))
+    assert chromium["if"] == "github.event_name == 'push'"
+    assert "--project=chromium" in chromium["run"]
+    assert full["if"] == "github.event_name != 'push' && steps.scope.outputs.docs != 'true'"
+    assert "--project" not in full["run"]
+    (measure,) = (s for s in steps if s.get("run") == "npm --prefix web run lighthouse")
+    assert measure["if"] == (
+        "github.event_name != 'push' && matrix.profile == 'production' && "
+        "steps.scope.outputs.docs != 'true'"
     )
-    (verify,) = (step for step in steps if "dataviz check-site" in step.get("run", ""))
-    assert verify["if"] == "matrix.profile == 'production'"
-    (upload,) = (step for step in steps if step.get("uses", "").startswith("actions/upload-"))
+    (upload,) = (s for s in steps if s.get("uses", "").startswith("actions/upload-artifact@"))
     assert "${{ matrix.profile }}" in upload["with"]["name"]
+
+
+def test_only_tested_production_build_can_be_uploaded_to_pages():
+    jobs = dict(workflows())
+    assert set(jobs["pages"]["jobs"]) == {"deploy", "verify"}
+    steps = jobs["ci"]["jobs"]["browsers"]["steps"]
+    (index,) = (i for i, s in enumerate(steps) if "upload-pages-artifact@" in s.get("uses", ""))
+    verify = steps[index - 2]
+    assert verify["if"] == "matrix.profile == 'production'"
+    assert "check-site --require-commit" in verify["run"]
+    assert 'jq -e --arg sha "$GITHUB_SHA"' in verify["run"]
+    assert all(i < index - 2 for i, s in enumerate(steps) if "run test:e2e" in s.get("run", ""))
+    assert steps[index]["if"] == (
+        "matrix.profile == 'production' && github.repository == 'eberkut/dataviz' && "
+        "github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true' && "
+        "(github.event_name == 'push' || "
+        "(github.event_name == 'workflow_dispatch' && inputs.publish))"
+    )
 
 
 def test_triggers_and_publication_queue():
@@ -136,8 +176,14 @@ def test_triggers_and_publication_queue():
     }
     publish = jobs["ci"]["jobs"]["publish"]["if"]
     assert "github.repository == 'eberkut/dataviz'" in publish
-    assert "github.event_name == 'push'" in publish
-    assert "github.event_name == 'workflow_dispatch' && inputs.publish" in publish
+    assert "!cancelled()" in publish
+    for job in ("repository", "python", "frontend", "browsers"):
+        assert f"needs.{job}.result == 'success'" in publish
+    assert "github.event_name == 'push' && needs.dependencies.result == 'skipped'" in publish
+    assert (
+        "github.event_name == 'workflow_dispatch' && inputs.publish && "
+        "needs.dependencies.result == 'success'" in publish
+    )
     guard, deploy = jobs["pages"]["jobs"]["deploy"]["steps"]
     assert guard["id"] == "head"
     assert deploy["uses"].startswith("actions/deploy-pages@")
