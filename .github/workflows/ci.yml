@@ -1,0 +1,191 @@
+name: CI
+"on":
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '38 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish main after checks pass, if Pages is enabled
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  UV_LOCKED: '1'
+  ASTRO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  repository:
+    name: Repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan the clean checkout
+        uses: dortort/betterleaks-action@4348d8031089bc1842d445b4799cc5981b342a05 # v1.0.0
+        with:
+          version: v2.0.3
+          scan-mode: filesystem
+          scan-path: .
+          report-format: json
+          report-path: ${{ runner.temp }}/betterleaks.json
+          github-token: ''
+          redact: 'true'
+          validate: 'false'
+          analyze: 'false'
+          fail-on-leak: 'true'
+      - uses: ./.github/actions/setup
+        with:
+          web: 'false'
+      - run: uv lock --check
+      - name: Check workflows, composite actions and Dependabot
+        uses: jdx/arbitre@e96132ce6c8d7f0053b56b652f86d8b5ae3e8ef5 # v3.1.0
+        with:
+          profile: default
+          online: 'false'
+          token: ''
+          strict-exit: 'true'
+      - name: Check remaining hooks
+        env:
+          SKIP: secrets
+        run: uv run pre-commit run --all-files
+
+  python:
+    name: Python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Check Python and documentation
+        run: |
+          uv run ty check --error-on-warning
+          uv run pytest --cov=dataviz --cov-branch --cov-report=term-missing
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Run frontend unit tests with coverage
+        run: npm --prefix web run test
+      - name: Check the frontend against the fixture
+        run: |
+          uv run --no-default-groups python -m dataviz prepare --profile fixtures
+          npm --prefix web run check
+          npm --prefix web run lint
+          npm --prefix web run format:check
+
+  dependencies:
+    name: Dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          web: node
+      - name: Audit Python dependencies
+        run: |
+          uv export --locked --all-groups --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt" >/dev/null
+          uv run --only-group audit pip-audit --no-deps --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+      - name: Audit npm dependencies
+        run: npm --prefix web audit --audit-level=high
+
+  browsers:
+    name: Browsers (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [fixtures, production]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Skip browsers only for documentation-only pull requests
+        id: scope
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- . ':(exclude)docs/**' ':(exclude,top,glob)*.md'; then
+            echo 'docs=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: ./.github/actions/setup
+      - name: Prepare the offline example
+        if: matrix.profile == 'fixtures'
+        run: uv run --no-default-groups python -m dataviz prepare --profile fixtures
+      - name: Prepare the selected edition
+        if: matrix.profile == 'production'
+        run: uv run --no-default-groups python -m dataviz prepare --profile production --manifest data/snapshots.json
+      - run: npm --prefix web run build
+      - name: Verify the publication tree
+        if: matrix.profile == 'production'
+        run: uv run --no-default-groups python -m dataviz check-site
+      - name: Install browsers
+        if: steps.scope.outputs.docs != 'true'
+        run: web/node_modules/.bin/playwright install --with-deps chromium firefox webkit
+      - name: Exercise the built site
+        if: steps.scope.outputs.docs != 'true'
+        env:
+          SCREENSHOTS: ${{ matrix.profile == 'fixtures' && '1' || '0' }}
+        run: npm --prefix web run test:e2e
+      - name: Measure the production build
+        if: matrix.profile == 'production' && steps.scope.outputs.docs != 'true'
+        run: npm --prefix web run lighthouse
+      - name: Report local Lighthouse results
+        if: always() && hashFiles('web/.lighthouseci/lhr-*.json') != ''
+        run: |
+          jq -r '"\(.requestedUrl) — performance \(.categories.performance.score), accessibility \(.categories.accessibility.score)"' \
+            web/.lighthouseci/lhr-*.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve browser diagnostics
+        if: always() && steps.scope.outputs.docs != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-diagnostics-${{ matrix.profile }}
+          path: |
+            web/test-results/**/*.png
+            web/test-results/**/trace.zip
+            web/.lighthouseci/lhr-*.html
+          include-hidden-files: true
+          retention-days: 3
+          if-no-files-found: ignore
+
+  publish:
+    needs: [repository, python, frontend, dependencies, browsers]
+    if: >-
+      github.repository == 'eberkut/dataviz' && github.ref == 'refs/heads/main' &&
+      vars.PAGES_ENABLED == 'true' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    permissions:
+      contents: read
+      pages: write # Submit the complete Pages deployment.
+      id-token: write # Attest the deployment ref to Pages.
+    uses: ./.github/workflows/pages.yml

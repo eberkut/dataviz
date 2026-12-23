@@ -1,0 +1,10 @@
+{
+  "active": {
+    "prices": {
+      "edition": "2026-W51",
+      "manifest": "data/prices/manifest.json",
+      "sha256": "6a9f6368a9a1d9335b927a706618dc0cc8e809467503d277bb17c930cb6c58cb"
+    }
+  },
+  "schemaVersion": 1
+}

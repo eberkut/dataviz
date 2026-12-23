@@ -1,0 +1,452 @@
+---
+import Snapshot from "../components/Snapshot.astro";
+import Page from "../layouts/Page.astro";
+import build from "../../.prepared/build.json";
+import { projectById, datasetStem, href, repository } from "../lib/registry";
+import { data, start, years, end } from "../projects/prices/data";
+import {
+  months,
+  packs,
+  formats,
+  credit,
+  headline,
+  initial,
+  descriptions,
+  observations,
+  products,
+  stats,
+  summary,
+  french,
+  euro,
+} from "../projects/prices/model";
+import "../projects/prices/prices.css";
+import { calendar, labelPosition } from "../projects/prices/calendar";
+const longDate = new Intl.DateTimeFormat("fr-FR", {
+  dateStyle: "long",
+  timeZone: "UTC",
+});
+const displayDate = (day: string) => longDate.format(new Date(day));
+const prices = projectById("prices");
+const dataset = build.datasets.prices;
+if (dataset.edition !== data.edition) throw Error("Price edition mismatch");
+const catalogue = products(data);
+const result = stats(data, initial);
+const byDate = new Map(observations(data, initial).map((w) => [w.date, w]));
+const method = /^[0-9a-f]{40}$/.test(build.revision)
+  ? repository + "/blob/" + build.revision + "/docs/methodology/prices.md"
+  : null;
+---
+
+<Page
+  title={prices.title}
+  path={prices.slug}
+  lang={prices.lang}
+  description={prices.question}
+>
+  <div class="mast">
+    <div>
+      <p class="eyebrow">
+        {prices.title} &nbsp; / &nbsp; {years}
+      </p>
+      <h1>Quand acheter français&#8239;?</h1>
+    </div>
+    <img src={href(prices.image)} width="210" height="158" alt="" />
+  </div>
+  <p id="unavailable" hidden>
+    L’édition demandée n’est plus disponible. Les résultats affichés proviennent
+    de l’édition {data.edition}.{" "}
+    <a href={href(prices.slug)}>Garder cette sélection</a>
+  </p>
+  <p id="stale" hidden>
+    <span id="delay"></span>{" "}
+    <a href="#sources">Consulter les dates de cette édition</a>
+  </p>
+
+  <section class="explorer" aria-label="Comparaison des prix">
+    <div class="filters">
+      <div class="lead">
+        <div class="title-space">
+          <h2 id="story" tabindex="-1">
+            {headline(data, initial)}
+          </h2>
+          <h2 id="story-size" aria-hidden="true"></h2>
+        </div>
+        <div class="summary-space">
+          <p id="summary" role="status" aria-atomic="true">
+            {summary(data, initial)}
+          </p>
+          <p id="summary-size" aria-hidden="true"></p>
+        </div>
+      </div>
+      <fieldset id="packs" form="choices">
+        <legend>Conditionnement</legend>
+        <div class="switch">
+          {packs.map((pack) => (
+            <label>
+              <input
+                type="radio"
+                name="format"
+                value={pack}
+                checked={pack === "vrac"}
+              />
+              <span>{formats[pack]}</span>
+            </label>
+          ))}
+        </div>
+        <label class="check">
+          <input type="checkbox" id="commun" checked />
+          Comparer les mêmes semaines
+        </label>
+      </fieldset>
+      <div class="adjust">
+        <p id="fallback">
+          Les réglages nécessitent JavaScript. Le calendrier et le tableau
+          ci-dessous présentent les courgettes en vrac en juin, sans supplément.{" "}
+          <a href="">Recharger la page</a>
+        </p>
+        <form id="choices" autocomplete="off">
+          <div class="inputs">
+            <label>
+              Produit
+              <select id="produit">
+                {Object.entries({ "2502": "Légumes", "2503": "Fruits" }).map(
+                  ([market, label]) => (
+                    <optgroup label={label}>
+                      {catalogue
+                        .filter((product) => product.market === market)
+                        .map((product) => (
+                          <option
+                            value={product.key}
+                            selected={product.key === initial.product}
+                          >
+                            {product.name}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ),
+                )}
+              </select>
+            </label>
+            <label>
+              Mois
+              <select id="mois">
+                {months.map((m, i) => (
+                  <option value={i + 1} selected={i === 5}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div class="premium">
+            <label for="prime">Supplément accepté</label>
+            <b id="amount">0,00 €/kg</b>
+          </div>
+          <div class="slider">
+            <button type="button" id="less" aria-label="Retirer cinq centimes">
+              −
+            </button>
+            <input
+              id="prime"
+              type="range"
+              min="0"
+              max="200"
+              value="0"
+              step="5"
+              aria-describedby="amount"
+              aria-valuetext="0,00 €/kg"
+            />
+            <button type="button" id="more" aria-label="Ajouter cinq centimes">
+              +
+            </button>
+          </div>
+        </form>
+      </div>
+      <p id="gain" hidden></p>
+      <p id="basis">{result.basis}</p>
+      <button id="independent" hidden></button>
+      <p class="actions">
+        <button id="reset">Réinitialiser</button>
+        <button id="share">Partager ↗</button>
+        <button id="export" aria-label="PNG · Télécharger le graphique">
+          PNG ↓
+        </button>
+        <button id="svg" aria-label="SVG · Télécharger le graphique">
+          SVG ↓
+        </button>
+      </p>
+      <p role="status" id="notice"></p>
+      <label hidden id="manual">
+        Lien à copier
+        <input readonly id="link" />
+      </label>
+      <a id="download" hidden>
+        Ouvrir l’image
+      </a>
+    </div>
+    <div class="graphic">
+      <p class="guide">
+        Une case par semaine · Un anneau par an
+        <br />
+        {start.slice(0, 4)} au centre, {end.slice(0, 4)} au bord
+      </p>
+      <svg
+        id="wheel"
+        role="img"
+        aria-labelledby="wheel-title"
+        aria-describedby="summary"
+        viewBox="-240 -230 480 460"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <title id="wheel-title">Prix français par rapport aux produits hors France, de l’année la plus ancienne au centre à la plus récente en périphérie</title>
+        <defs>
+          <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+            <rect width="5" height="5" fill="#d0cebf" />
+            <circle cx="2.5" cy="2.5" r="1.45" fill="#464b3a" />
+          </pattern>
+          <pattern
+            id="stripes"
+            width="5"
+            height="5"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <rect width="5" height="5" fill="#b13c23" />
+            <path d="M0 0V5" stroke="#fff4dd" stroke-width="2" />
+          </pattern>
+        </defs>
+        {calendar(data).map(({ date, month, path }) => (
+          <path
+            d={path}
+            data-date={date}
+            data-month={month}
+            class:list={[
+              byDate.get(date)?.status ?? (date > end ? "future" : "missing"),
+              { active: month === 6 },
+            ]}
+          >
+            {date >
+              end && <title>{french(date)} · {descriptions.future}</title>}
+          </path>
+        ))}
+        {months.map((month, i) => (
+          <text
+            {...labelPosition(i)}
+            data-month={i + 1}
+            class:list={["month", { active: i === 5 }]}
+          >
+            {i === 5 ? "juin" : i === 6 ? "juil" : month.slice(0, 3)}
+          </text>
+        ))}
+        <text y="-42" id="caption">
+          juin · vrac
+        </text>
+        <text y="3" id="count">
+          {result.total ? result.count + "/" + result.total : "—"}
+        </text>
+        <text y="40" id="unit">
+          {result.unit}
+        </text>
+      </svg>
+      <p id="inspection" role="status"></p>
+      <p class="legend">
+        {Object.entries(descriptions).map(([key, text]) => (
+          <span>
+            <i class={key}></i>
+            {text}
+          </span>
+        ))}
+      </p>
+    </div>
+  </section>
+  <div class="origin">
+    <small>
+      {credit} · Prix moyens en France, en grande surface. Les prix de votre
+      magasin peuvent varier.
+    </small>
+    <a href="#sources">Sources et méthode</a>
+  </div>
+  <section class="details">
+    <div class="week-panel enhanced">
+      <div>
+        <h2>Au fil des semaines</h2>
+        <p id="week-context"></p>
+        <div class="stepper">
+          <button id="prev-week" aria-label="Relevé précédent">
+            ←
+          </button>
+          <select id="week" aria-label="Semaine du jeudi">
+            {result.rows.map((w) => (
+              <option value={w.date}>{french(w.date)}</option>
+            ))}
+          </select>
+          <button id="next-week" aria-label="Relevé suivant">
+            →
+          </button>
+        </div>
+        <div id="focus" role="status" aria-atomic="true"></div>
+      </div>
+      <div>
+        <p id="week-help">
+          Choisissez un jeudi du mois pour comparer les deux prix au kilo.
+        </p>
+        <div id="timeline" role="group" aria-labelledby="week-help"></div>
+      </div>
+    </div>
+    <details id="weekly">
+      <summary>Tableau des prix hebdomadaires</summary>
+      <table id="weeks">
+        <caption>Courgette en vrac · Juin · Prix TTC en €/kg</caption>
+        <thead>
+          <tr>
+            <th>Jeudi</th>
+            <th>France</th>
+            <th>Hors France</th>
+            <th>Écart</th>
+            <th>Comparaison</th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.rows.map((w) => (
+            <tr>
+              <th scope="row">{french(w.date)}</th>
+              {[w.fr, w.foreign, w.gap].map((value) => (
+                <td>{value === null ? "—" : euro(value).split(" ")[0]}</td>
+              ))}
+              <td>{descriptions[w.status]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+    <section class="comparisons enhanced">
+      <div class="year">
+        <h2>D’un mois à l’autre</h2>
+        <p id="annual-context"></p>
+        <div id="annual">
+          {months.map((label, i) => (
+            <button data-month={i + 1}>
+              <span>{label}</span>
+              <span class="track" aria-hidden="true">
+                <i></i>
+              </span>
+              <b></b>
+            </button>
+          ))}
+        </div>
+        <small>
+          Chaque barre représente la part des semaines qui respectent votre
+          seuil, de 0 à 100 %. Un tiret indique qu’aucune semaine ne permet la
+          comparaison. Les hachures signalent moins de cinq semaines
+          comparables.
+        </small>
+      </div>
+      <section id="season">
+        <h2>
+          Au marché en <span id="season-month">juin</span>
+        </h2>
+        <p id="no-products" hidden>
+          Aucun produit ne permet de comparer les deux origines ce mois-ci.
+        </p>
+        <div id="monthly-results">
+          <p>
+            Pour chaque produit, on compare les semaines où les deux prix sont
+            connus. Le vrac et le filet peuvent donc avoir des totaux
+            différents.
+          </p>
+          <label>
+            Trier par
+            <select id="sort">
+              <option value="gap">Écart de prix croissant</option>
+              <option value="share">Part des semaines dans le budget</option>
+              <option value="name">Nom du produit</option>
+            </select>
+          </label>
+          <table id="products">
+            <caption></caption>
+            <thead>
+              <tr>
+                <th scope="col">Produit</th>
+                <th scope="col">Écart moyen</th>
+                <th scope="col">Dans le budget</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <small>
+            Un écart négatif indique que le produit français coûte moins cher en
+            moyenne. Les produits comptant moins de cinq semaines comparables
+            figurent en fin de liste.
+          </small>
+        </div>
+      </section>
+    </section>
+    <details id="sources">
+      <summary>Sources et méthode</summary>
+      <p>
+        FranceAgriMer publie les prix moyens nationaux TTC relevés en grandes et
+        moyennes surfaces dans le cadre du Réseau des nouvelles des marchés
+        (RNM, Détail GMS). Les relevés couvrent les{" "}
+        <a href="https://rnm.franceagrimer.fr/prix?M2502:12MOIS">
+          légumes (M2502)
+        </a>{" "}
+        et les{" "}
+        <a href="https://rnm.franceagrimer.fr/prix?M2503:12MOIS">
+          fruits (M2503)
+        </a>{" "}
+        du {displayDate(start)} au {displayDate(end)}. Données extraites le{" "}
+        {displayDate(data.retrieved)} · Édition {data.edition}.
+      </p>
+      <p>
+        Nous comparons les prix au kilo de deux produits dont les libellés RNM
+        ne diffèrent que par l’origine. La variété, le calibre ou le
+        conditionnement ne sont donc pris en compte que si le libellé les
+        précise. L’écart correspond au prix français moins le prix importé. Une
+        semaine compte si cet écart ne dépasse pas le supplément que vous
+        acceptez.
+      </p>
+      <p>
+        Chaque semaine a le même poids et se rattache au mois de son jeudi. Si
+        l’un des prix manque, la semaine est exclue. Pour comparer le vrac et le
+        filet sur les mêmes semaines, il faut connaître les quatre prix. Les
+        écarts observés ne permettent pas d’isoler l’effet de l’emballage.
+      </p>
+      <p>
+        Un tiret signale une valeur absente. Un produit français ne vient pas
+        forcément de votre région. Sa présence en magasin ne renseigne pas sur
+        sa date de récolte.
+      </p>
+      <p>
+        <a href="https://rnm.franceagrimer.fr/rnm/enquetes.shtml">
+          Enquêtes RNM
+        </a>{" "}
+        ·{" "}
+        <a href="https://rnm.franceagrimer.fr/rnm/infolegal.shtml">
+          Conditions de réutilisation
+        </a>{" "}
+        ·{" "}
+        <a href={href(datasetStem(prices, dataset.sha256) + ".json")} download>
+          Télécharger les valeurs (JSON)
+        </a>
+        {method ? (
+          <>
+            {" "}
+            ·{" "}
+            <a href={method} lang="en">
+              Technical method
+            </a>
+          </>
+        ) : (
+          <>
+            {" "}
+            · Méthode du dépôt : <code>docs/methodology/prices.md</code>
+          </>
+        )}
+      </p>
+    </details>
+  </section>
+  <Snapshot data={data} sha256={dataset.sha256} />
+  <script>
+    import "../projects/prices/interactive";
+  </script>
+</Page>

@@ -1,0 +1,249 @@
+:root {
+  --ink: #153e30;
+  --paper: #faf6e9;
+  --red: #ac361f;
+  --line: #b6bca5;
+  --pear: #e2eb8b;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    17px/1.5 "DM Sans Variable",
+    sans-serif;
+  accent-color: var(--ink);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body,
+h1,
+h2,
+p,
+fieldset,
+legend {
+  margin: 0;
+  padding: 0;
+}
+a,
+button,
+input,
+select {
+  color: inherit;
+  font: inherit;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+a:hover,
+button:hover {
+  color: var(--red);
+}
+:focus-visible {
+  outline: 3px solid #924424;
+  outline-offset: 4px;
+}
+.wrap {
+  width: min(1160px, 91%);
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+main {
+  container-type: inline-size;
+}
+header,
+footer,
+.brand,
+nav,
+.intro {
+  display: flex;
+  align-items: center;
+}
+header,
+footer,
+.intro {
+  justify-content: space-between;
+}
+header {
+  min-height: 74px;
+  flex-wrap: wrap;
+  padding-block: 0.4rem;
+  border-bottom: 1px solid;
+}
+header a,
+footer a {
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+nav {
+  gap: 1.6rem;
+}
+.brand,
+h1,
+h2 {
+  font-family: "Fraunces Variable", Georgia, serif;
+  letter-spacing: -0.043em;
+  font-weight: 550;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.brand {
+  font-size: 1.8rem;
+  gap: 0.45rem;
+  font-weight: 680;
+}
+h1 {
+  font-size: clamp(2rem, 4.9vw, 4.2rem);
+}
+h2 {
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+}
+.eyebrow {
+  font-weight: 770;
+  font-size: 0.81rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 0.55rem;
+}
+footer.wrap {
+  margin-top: 4rem;
+  padding: 1.6rem 0;
+  border-top: 1px solid;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.skip {
+  position: absolute;
+  top: -8rem;
+  padding: 0.7rem;
+  background: white;
+}
+.skip:focus {
+  top: 0;
+}
+.watermark {
+  text-align: center;
+  background: var(--red);
+  color: white;
+  font-weight: 700;
+}
+.intro {
+  margin: 3rem 0 2rem;
+  align-items: end;
+  gap: 1rem;
+}
+.intro span {
+  display: block;
+  color: #546c58;
+}
+.feature {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  background: #efeeda;
+  border-block: 1px solid var(--ink);
+}
+.illustration {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(90deg, #d9e3be 0 2em, #e0e9c9 2em 4em);
+}
+.illustration img {
+  width: 100%;
+  height: auto;
+}
+.story {
+  padding: clamp(1.5rem, 4vw, 4rem);
+}
+.story h2 {
+  font-size: clamp(2rem, 4vw, 3.8rem);
+  margin-bottom: 1.4rem;
+}
+small {
+  display: block;
+  font-size: 0.84rem;
+  margin-top: 0.5rem;
+  color: #48614e;
+}
+.primary {
+  display: inline-flex;
+  gap: 2.5rem;
+  padding: 0.85rem 1.4rem;
+  background: var(--ink);
+  border-radius: 3rem;
+  color: white;
+  text-decoration: none;
+  font-weight: 650;
+  margin-top: 1.6rem;
+}
+.primary:hover {
+  background: #285b40;
+  color: white;
+}
+.prose {
+  max-width: 780px;
+  margin: 3rem auto;
+}
+.prose > * + * {
+  margin-top: 1em;
+}
+@media (max-width: 850px) {
+  :root {
+    font-size: 16px;
+  }
+  .feature {
+    grid-template-columns: 1fr;
+  }
+  .intro {
+    display: block;
+  }
+  .intro p {
+    margin-top: 1rem;
+  }
+  .illustration img {
+    max-width: 420px;
+  }
+}
+@media (max-width: 560px) {
+  header {
+    min-height: 58px;
+  }
+  nav {
+    gap: min(1rem, 5vw);
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-size: 1.5rem;
+  }
+  .brand img {
+    width: 24px;
+    height: 24px;
+  }
+  .intro {
+    margin: 1.4rem 0;
+  }
+  .eyebrow {
+    font-size: 0.7rem;
+    margin-bottom: 0.3rem;
+  }
+  footer a {
+    font-size: 0.8rem;
+  }
+}
+@container (width < 18rem) {
+  .story {
+    padding: 0.75rem;
+  }
+  .story h2,
+  .intro h1 {
+    font-size: 1.5rem;
+  }
+  .primary {
+    gap: 0.5rem;
+    padding: 0.65rem;
+    align-items: center;
+  }
+}

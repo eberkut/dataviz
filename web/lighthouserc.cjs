@@ -1,0 +1,31 @@
+const { chromium } = require("@playwright/test");
+
+const projects = require("./src/lib/projects.json");
+const base = "http://127.0.0.1:4321/dataviz/";
+
+module.exports = {
+  ci: {
+    collect: {
+      chromePath: chromium.executablePath(),
+      startServerCommand:
+        "npm run preview -- --host 127.0.0.1 --port 4321 --ignore-lock",
+      startServerReadyPattern: "127.0.0.1:4321",
+      url: [
+        base,
+        ...projects
+          .filter((project) => project.active)
+          .map((project) => base + project.slug),
+      ],
+      numberOfRuns: 1,
+      settings: { chromeFlags: "--headless" },
+    },
+    assert: {
+      assertions: {
+        "categories:accessibility": ["error", { minScore: 0.95 }],
+        "categories:performance": ["warn", { minScore: 0.9 }],
+        "cumulative-layout-shift": ["warn", { maxNumericValue: 0.1 }],
+        "errors-in-console": "error",
+      },
+    },
+  },
+};

@@ -1,0 +1,239 @@
+import {
+  credit,
+  descriptions,
+  euro,
+  french,
+  months,
+  selected,
+  stats,
+  summary,
+  type Data,
+  type State,
+} from "./model";
+
+const width = 1200;
+const margin = 64;
+const ink = "#153e30";
+const red = "#ac361f";
+const paper = "#faf6e9";
+
+function svgElement<T extends keyof SVGElementTagNameMap>(
+  tag: T,
+  attributes: Record<string, string | number>,
+  text?: string,
+) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attributes))
+    node.setAttribute(key, String(value));
+  if (text) node.textContent = text;
+  return node;
+}
+
+// A standalone image cannot inherit the page's styles or load its fonts.
+// Keep all pattern references local, including when the page has a query string.
+function calendar(wheel: SVGSVGElement, y: number) {
+  const copy = wheel.cloneNode(true) as SVGSVGElement;
+  copy.removeAttribute("aria-describedby");
+  copy.setAttribute("x", "160");
+  copy.setAttribute("y", String(y));
+  copy.setAttribute("width", "880");
+  copy.setAttribute("height", "844");
+  copy.prepend(
+    svgElement(
+      "style",
+      {},
+      `
+    #wheel text {text-anchor:middle;dominant-baseline:central;font-size:15px;font-weight:bold}
+    #wheel .month {font-size:14px;text-transform:uppercase}
+    #wheel .month.active {fill:${red};font-size:17px}
+    #wheel #count {font: bold 49px serif}
+    path[data-date]:not(.active) {opacity:.77}
+    path.chosen {stroke:${ink};stroke-width:2;opacity:1}
+    .lower {fill:#156044}
+    .within {fill:#edb730;stroke:#80641b}
+    .higher {fill:url(#stripes)}
+    .excluded {fill:url(#dots)}
+    .missing {fill:#e5e3d6}
+    .future {fill:none;stroke:#687b68;stroke-dasharray:3 2}
+  `,
+    ),
+  );
+  return copy;
+}
+
+function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
+  const product = selected(data, state);
+  const title = product.name + " · " + months[state.month - 1];
+  const result = stats(data, state);
+  const answer = summary(data, state);
+  const comparison = state.matched ? "Semaines communes" : "Par produit";
+  const root = svgElement("svg", {
+    width,
+    lang: "fr",
+    role: "img",
+    fill: ink,
+    "font-family": "sans-serif",
+  });
+  root.append(
+    svgElement("title", {}, "À prix mûr · " + title),
+    svgElement("desc", {}, `${comparison}. ${answer} ${result.basis}`),
+    svgElement("rect", { width, height: "100%", fill: paper }),
+  );
+  const measure = document.createElement("canvas").getContext("2d")!;
+  let y = 73;
+  function text(x: number, label: string, size: number, style = {}) {
+    root.append(
+      svgElement("text", { x, y, "font-size": size, ...style }, label),
+    );
+  }
+  function rule() {
+    root.append(
+      svgElement("path", {
+        d: `M${margin} ${y}H${width - margin}`,
+        stroke: ink,
+        "stroke-width": 2,
+      }),
+    );
+  }
+  function paragraph(content: string, size: number, weight = 400) {
+    measure.font = weight + " " + size + "px sans-serif";
+    let line = "";
+    // Keep an amount and its unit on the same line.
+    for (const word of content.split(
+      / (?!€\/kg|kg\b|semaines?\b|sur \d)(?<!sur )/,
+    )) {
+      if (
+        measure.measureText(line + " " + word).width >
+        width - 2 * margin - 32
+      ) {
+        y += size * 1.35;
+        text(margin, line, size, { "font-weight": weight });
+        line = "";
+      }
+      line = line ? line + " " + word : word;
+    }
+    y += size * 1.35;
+    text(margin, line, size, { "font-weight": weight });
+  }
+
+  text(margin, "À prix mûr", 48, {
+    "font-family": "serif",
+    "font-weight": 700,
+  });
+  if (document.querySelector(".watermark"))
+    text(width / 2, "DÉMONSTRATION", 23, {
+      fill: red,
+      "text-anchor": "middle",
+      "font-weight": 700,
+    });
+  text(width - margin, "Supplément accepté · " + euro(state.premium), 26, {
+    fill: red,
+    "text-anchor": "end",
+    "font-weight": 700,
+  });
+  y += 24;
+  rule();
+  y += 68;
+  measure.font = "bold 48px serif";
+  const scale = Math.min(
+    1,
+    (width - 2 * margin - 32) / measure.measureText(title).width,
+  );
+  text(margin, title, 48 * scale, {
+    "font-family": "serif",
+    "font-weight": 700,
+  });
+  y += 12;
+  paragraph(answer, 30, 700);
+  y += 5;
+  paragraph(result.basis, 26);
+  y += 25;
+  const chart = calendar(wheel, y);
+  if (!state.thursday)
+    chart.querySelector(".chosen")?.classList.remove("chosen");
+  root.append(chart);
+  y += 880;
+  const start = data.weeks[0]!;
+  const end = data.weeks.at(-1)!;
+  text(
+    width / 2,
+    `${comparison} · Une case par semaine · ${start.slice(0, 4)} au centre, ${end.slice(0, 4)} au bord`,
+    26,
+    { "text-anchor": "middle" },
+  );
+  y += 22;
+  const row = result.rows.find((week) => week.date === state.thursday);
+  if (row) {
+    const price = (value: number | null) =>
+      value === null ? "prix absent" : euro(value);
+    const gap =
+      row.gap === null
+        ? ""
+        : " · Écart " + (row.gap > 0 ? "+" : "") + euro(row.gap);
+    paragraph(french(row.date) + " · " + descriptions[row.status], 28, 700);
+    paragraph(
+      `France ${price(row.fr)} · Hors France ${price(row.foreign)}${gap}`,
+      26,
+    );
+    y += 18;
+  }
+  Object.entries(descriptions).forEach(([status, label], i) => {
+    if (i % 2 === 0) y += 50;
+    const x = margin + (i % 2) * 550;
+    root.append(
+      svgElement("rect", {
+        x,
+        y: y - 24,
+        width: 30,
+        height: 30,
+        rx: 4,
+        class: status,
+        stroke: "#52624b",
+      }),
+    );
+    text(x + 45, label, 25);
+  });
+  y += 40;
+  rule();
+  y += 10;
+  paragraph(
+    "Prix moyens TTC au kilo en grandes et moyennes surfaces · France et autres origines",
+    23,
+  );
+  paragraph(
+    `${credit} · M${product.market} · Du ${french(start)} au ${french(end)}`,
+    23,
+  );
+  paragraph(
+    `Extraction du ${french(data.retrieved)} · Calculs dataviz · ${data.edition} (${digest.slice(0, 12)})`,
+    23,
+  );
+  const height = Math.ceil(y + 50);
+  root.setAttribute("height", String(height));
+  root.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  return root;
+}
+
+export async function chartUrl(
+  wheel: SVGSVGElement,
+  data: Data,
+  state: State,
+  digest: string,
+  format: "png" | "svg",
+) {
+  const svg = card(wheel, data, state, digest);
+  let url =
+    "data:image/svg+xml;charset=utf-8," +
+    encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  if (format === "png") {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.getContext("2d")!.drawImage(image, 0, 0);
+    url = canvas.toDataURL("image/png");
+  }
+  return url;
+}

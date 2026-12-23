@@ -1,0 +1,143 @@
+{
+  "$defs": {
+    "Cents": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "Digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "Series": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "market": {
+          "title": "Market",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/Cents"
+              },
+              {
+                "$ref": "#/$defs/Cents"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "name",
+        "market",
+        "values"
+      ],
+      "title": "Series",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "lastDate": {
+          "title": "Lastdate",
+          "type": "string"
+        },
+        "market": {
+          "enum": [
+            "2502",
+            "2503"
+          ],
+          "title": "Market",
+          "type": "string"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Digest"
+        },
+        "url": {
+          "const": "https://rnm.franceagrimer.fr/prix",
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "market",
+        "url",
+        "lastDate",
+        "sha256"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "edition": {
+      "title": "Edition",
+      "type": "string"
+    },
+    "retrieved": {
+      "format": "date",
+      "title": "Retrieved",
+      "type": "string"
+    },
+    "series": {
+      "items": {
+        "$ref": "#/$defs/Series"
+      },
+      "title": "Series",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "weeks": {
+      "items": {
+        "format": "date",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Weeks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "edition",
+    "retrieved",
+    "weeks",
+    "series",
+    "sources"
+  ],
+  "title": "Snapshot",
+  "type": "object"
+}

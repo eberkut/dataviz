@@ -1,0 +1,51 @@
+name: Refresh prices
+"on":
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 4'
+
+permissions: {}
+concurrency:
+  group: refresh-prices
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    name: Compare RNM exports
+    if: github.repository == 'eberkut/dataviz' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      UV_LOCKED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          web: 'false'
+      - name: Download the RNM backfill
+        run: uv run --no-default-groups python -m dataviz refresh prices --output .local/candidate/prices
+      - name: Compare with the selected edition
+        id: compare
+        run: |
+          uv run --no-default-groups python -m dataviz validate --candidate .local/candidate/prices > "$RUNNER_TEMP/comparison.txt"
+          jq -e '.changed | type == "boolean"' "$RUNNER_TEMP/comparison.txt"
+          jq -r '"changed=\(.changed)"' "$RUNNER_TEMP/comparison.txt" >> "$GITHUB_OUTPUT"
+          {
+            echo '```json'
+            jq . "$RUNNER_TEMP/comparison.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.compare.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prices-candidate
+          path: |
+            .local/candidate/prices/prices.json
+            .local/candidate/prices/manifest.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

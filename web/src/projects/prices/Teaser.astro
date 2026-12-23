@@ -1,0 +1,50 @@
+---
+import { href, type Project } from "../../lib/registry";
+import { data } from "./data";
+import { initial, stats, credit, juneYears } from "./model";
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const years = juneYears(data);
+const loose = stats(data, initial),
+  net = stats(data, { ...initial, pack: "filet" });
+---
+
+<article class="feature" lang={project.lang}>
+  <div class="illustration">
+    <img src={href(project.image)} alt="" width="640" height="480" />
+  </div>
+  <div class="story">
+    <p class="eyebrow">
+      {project.title} &nbsp; / &nbsp; {project.language}
+    </p>
+    <h2>{project.question}</h2>
+    {loose.total ? (
+      <p>
+        En juin, les courgettes françaises coûtaient autant ou moins cher que
+        les courgettes importées <b>{loose.result}</b> en vrac, contre{" "}
+        <b>
+          {net.count} sur {net.total}
+        </b>{" "}
+        en filet de 1 kg.
+      </p>
+    ) : (
+      <p>Aucune semaine comparable en juin pour les deux formats.</p>
+    )}
+    <small>
+      {credit}
+      {years && (
+        <>
+          {" "}
+          · Semaines communes,{" "}
+          <span style="white-space:nowrap">juin {years}</span>
+        </>
+      )}
+    </small>
+    <a class="primary" href={href(project.slug)}>
+      Explorer {project.title} <span>↗</span>
+    </a>
+  </div>
+</article>
