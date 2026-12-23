@@ -161,6 +161,23 @@ export const descriptions = {
   future: "Hors période",
 };
 
+// Use the next reachable slider value, including any gaps in the same five-cent interval.
+export function nextThreshold(rows: Row[]) {
+  const gaps = rows
+    .filter((row) => row.status === "higher")
+    .map((row) => row.gap!);
+  const premium = Math.ceil(Math.min(...gaps) / 5) * 5;
+  if (premium > 200) return;
+  return { premium, extra: gaps.filter((gap) => gap <= premium).length };
+}
+
+export function showKey(key: string, state: State) {
+  return (
+    (key !== "excluded" || state.matched) &&
+    (key !== "within" || state.premium > 0)
+  );
+}
+
 function support(valid: Row[], possible: number, matched = false) {
   if (!valid.length) return "aucune semaine comparable";
   const first = valid[0]!;
@@ -187,11 +204,11 @@ function missingPrices(rows: Row[]) {
   const imported = rows.filter((row) => row.foreign !== null).length;
   if (!domestic && !imported) return "Aucun prix relevé ce mois-ci.";
   if (domestic && imported)
-    return "Les prix français et importés ont été relevés à des semaines différentes.";
+    return "Les relevés des deux origines portent sur des semaines différentes.";
   const count = domestic || imported;
   const origin = domestic ? "français" : "importé";
   const missing = domestic ? "importé" : "français";
-  return `Prix ${origin} relevé ${count} semaine${count > 1 ? "s" : ""} sur ${rows.length}. Aucun prix ${missing} relevé.`;
+  return `Le prix du produit ${origin} est connu pour ${count} semaine${count > 1 ? "s" : ""} sur ${rows.length}. Aucun prix pour le produit ${missing}.`;
 }
 
 function coverage(data: Data, s: State, rows: Row[], valid: Row[], own: Row[]) {
@@ -270,17 +287,17 @@ export function stats(data: Data, s: State) {
   if (total && !numbers.count) {
     const minimum = Math.min(...valid.map((row) => row.gap!));
     exception =
-      "Le prix français dépassait le prix importé d’au moins " +
+      "Le produit français coûtait au moins " +
       euro(minimum) +
-      ".";
+      " de plus que le produit importé.";
   } else if (total - numbers.count === 1) {
     const over = valid.find((row) => row.status === "higher")!;
     exception =
-      "Seul dépassement la semaine du " +
+      "Le seuil n’a été dépassé que la semaine du " +
       french(over.date) +
-      " : " +
+      " (" +
       signedGap(over.gap) +
-      " par rapport au prix importé.";
+      " par rapport au produit importé).";
   }
   const unit = total
     ? total === 1
@@ -323,10 +340,10 @@ export function headline(data: Data, state: State) {
 export const comparisonCounts = /(\d+(?: semaines?)? sur \d+)/;
 export function summary(data: Data, s: State) {
   const predicate = s.premium
-    ? " ne dépassait pas le prix importé de plus de " +
+    ? " ne dépassait pas celui du produit importé de plus de " +
       euro(s.premium) +
       " pendant"
-    : " était inférieur ou égal au prix importé";
+    : " était inférieur ou égal à celui du produit importé";
   const criterion = "Le prix français" + predicate;
   if (s.product !== "courgette") {
     const row = stats(data, s);
@@ -340,7 +357,7 @@ export function summary(data: Data, s: State) {
       return (
         "Sur " +
         period +
-        ", le prix français dépassait le prix importé" +
+        ", le prix français dépassait celui du produit importé" +
         excess +
         "."
       );
@@ -377,9 +394,9 @@ export function summary(data: Data, s: State) {
         ? "seul le filet respectait votre budget"
         : "les deux formats dépassaient votre budget";
     return (
-      "Une seule semaine commune. La semaine du " +
+      "Les quatre prix ne sont connus que pour la semaine du " +
       french(week.date) +
-      ", " +
+      ". Cette semaine-là, " +
       outcome +
       "."
     );

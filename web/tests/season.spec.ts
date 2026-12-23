@@ -71,6 +71,52 @@ function comparisonWeeks(month: string) {
   });
 }
 
+test("the two opening rows align common weeks and follow the mobile slider", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPrices(page);
+  const june = comparisonWeeks("06").filter(
+    ({ loose, net }) => !loose.includes(null) && !net.includes(null),
+  );
+  const rows = page.locator(".budget-row");
+  await expect(page.locator(".legend .within")).toBeHidden();
+  for (const premium of [0, 5]) {
+    if (premium) await page.locator("#more").click();
+    for (const [index, pack] of (["loose", "net"] as const).entries()) {
+      const expected = june.map(
+        (week) => week[pack][0]! <= week[pack][1]! + premium,
+      );
+      const row = rows.nth(index);
+      expect(
+        await row
+          .locator("i")
+          .evaluateAll((cells) =>
+            cells.map((cell) => cell.classList.contains("met")),
+          ),
+      ).toEqual(expected);
+      const count = expected.filter(Boolean).length + "/" + june.length;
+      await expect(row.locator("b")).toHaveText(count);
+      await expect(page.locator("#budget-count")).toContainText(count);
+    }
+  }
+  await expect(page.locator(".legend .within")).toBeVisible();
+  await page.locator("#see-gaps").click();
+  await expect(page.locator("#paired-period")).toBeFocused();
+  await page.goBack();
+  await expect(page.locator("#see-gaps")).toBeFocused();
+  await page.reload();
+  await page.goForward();
+  await expect(page.locator("#paired-period")).toBeFocused();
+  await expect(page.locator("#paired-period")).toBeInViewport();
+  await page.locator("#reset").click();
+  await page.goBack();
+  await expect(page.locator("#paired-period")).toBeFocused();
+  await page.locator("#commun").uncheck();
+  await expect(page.locator(".legend .excluded")).toBeHidden();
+  await expect(page.locator("#budget-pairs")).toBeHidden();
+});
+
 test("the alternative format keeps the current market order through history", async ({
   page,
 }) => {
@@ -127,4 +173,23 @@ test("the seasonal shortcut compares October at the same premium", async ({
   await page.goBack();
   await expect(compare).toBeFocused();
   await expect(page.locator("#week")).toHaveValue("2026-06-04");
+});
+
+test("the next premium includes new weeks and Back restores the original budget", async ({
+  page,
+}) => {
+  await openPrices(page);
+  await page.locator("#commun").uncheck();
+  const next = page.locator("#next-budget");
+  await expect(next).toBeVisible();
+  const count = page.locator("#count");
+  await expect(count).toHaveText("17/18");
+  await next.click();
+  await expect(page.locator("#prime")).toBeFocused();
+  await expect(page.locator("#prime")).toHaveValue("5");
+  await expect(count).toHaveText("18/18");
+  await page.goBack();
+  await expect(page.locator("#prime")).toHaveValue("0");
+  await expect(count).toHaveText("17/18");
+  await expect(next).toBeFocused();
 });

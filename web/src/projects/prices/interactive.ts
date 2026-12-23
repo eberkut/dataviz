@@ -6,6 +6,8 @@ import {
   comparisonCounts,
   latestObservation,
   descriptions,
+  showKey,
+  nextThreshold,
   euro,
   signedGap as gap,
   french,
@@ -82,6 +84,8 @@ function fromUrl(event?: PopStateEvent) {
           "button.chosen,tr.chosen button",
         ) ?? restorePanel?.querySelector("button"));
   if (target) {
+    const panel = target.closest("details");
+    if (panel && !panel.hidden) panel.open = true;
     target.focus({ preventScroll: true });
     // Browser scroll restoration can run after popstate and hide the control.
     requestAnimationFrame(() => {
@@ -154,7 +158,7 @@ function pairedDetail(index: number) {
     const diff = b.fr! - a.fr!;
     note.textContent =
       diff === 0
-        ? "Même prix au kilo pour les deux formats français."
+        ? "Les courgettes françaises coûtaient le même prix au kilo en vrac et en filet."
         : "Pour les courgettes françaises, le filet coûtait " +
           euro(Math.abs(diff)) +
           (diff < 0 ? " de moins" : " de plus") +
@@ -185,10 +189,15 @@ function spoken(text: string) {
   return hint;
 }
 
+element("see-gaps").onclick = () => {
+  element<HTMLDetailsElement>("paired").open = true;
+  explore(state, "see-gaps", "paired-period");
+};
+
 function drawPairs() {
   pair = state.matched ? pairedWeeks(data, state) : undefined;
   const panel = element<HTMLDetailsElement>("paired");
-  panel.hidden = !pair?.common.length;
+  element("budget-pairs").hidden = panel.hidden = !pair?.common.length;
   const plot = element("pairs");
   plot.replaceChildren();
   if (!pair || !pair.common.length) return;
@@ -199,7 +208,7 @@ function drawPairs() {
   element("paired-facts").textContent =
     n === 1
       ? "Une seule semaine permet de comparer les quatre prix ce mois-ci."
-      : `Sur ${n} semaines, le point du vrac se situe à gauche du filet ${smaller} fois. Les points sont de part et d’autre de zéro ${opposite} fois. Pour les courgettes françaises, le filet coûte moins cher ${cheaper} fois.`;
+      : `Sur ${n} semaines, l’écart avec les importations était plus favorable au vrac ${smaller} fois. ${opposite} fois, les courgettes françaises coûtaient moins cher dans un format et plus cher dans l’autre. Pour les seules courgettes françaises, le filet coûtait moins cher au kilo que le vrac ${cheaper} fois.`;
   const compare = element<HTMLButtonElement>("compare-month");
   const other = state.month === 6 ? 10 : 6;
   compare.hidden = !pairedWeeks(data, { ...state, month: other }).common.length;
@@ -294,10 +303,25 @@ function updateLimit() {
           limit +
           " centimes par kilo."
         : "Sans supplément.";
-  const { loose, net } = pair.withinBudget(limit);
+  const budget = pair.withinBudget(limit);
+  element("budget-pairs")
+    .querySelectorAll(".budget-row")
+    .forEach((row, index) => {
+      const { marks, count } = budget[index]!;
+      const strip = row.querySelector("span")!;
+      if (strip.childElementCount !== marks.length)
+        strip.replaceChildren(...marks.map(() => document.createElement("i")));
+      marks.forEach((met, i) =>
+        strip.children[i]!.classList.toggle("met", met),
+      );
+      row.querySelector("b")!.textContent = count + "/" + marks.length;
+    });
+  const loose = budget[0]!.count;
+  const net = budget[1]!.count;
   const total = pair.common.length;
-  element("paired-limit").textContent =
-    `${marker}\nDans le budget · vrac\u00a0${loose}/${total} · filet\u00a0${net}/${total}`;
+  const counts = `Dans le budget · vrac\u00a0${loose}/${total} · filet\u00a0${net}/${total}`;
+  element("budget-count").textContent = counts;
+  element("paired-limit").textContent = marker + "\n" + counts;
 }
 
 function highlight() {
@@ -553,6 +577,30 @@ function updateCoverage(result: ReturnType<typeof stats>) {
       (alternative === "filet" ? " en filet" : " en vrac");
     independent.onclick = () => explore(alternativeView(), independent.id);
   }
+  element("budget-count").textContent = total
+    ? `Dans le budget · ${result.result}`
+    : "";
+  const nextBudget = element("next-budget");
+  const next = nextThreshold(result.rows);
+  nextBudget.hidden = state.matched || !next;
+  if (next && !state.matched) {
+    nextBudget.textContent =
+      "Essayer " +
+      euro(next.premium) +
+      " pour inclure " +
+      (next.extra === 1
+        ? "une semaine de plus"
+        : next.extra + " semaines de plus");
+    nextBudget.onclick = () => {
+      navigate(
+        { ...state, premium: next.premium },
+        false,
+        nextBudget.id,
+        premium.id,
+      );
+      premium.focus();
+    };
+  }
   const gain = element("gain");
   gain.hidden = !state.premium || !total;
   const format =
@@ -564,8 +612,10 @@ function updateCoverage(result: ReturnType<typeof stats>) {
   gain.textContent =
     additional === 0
       ? "Aucune semaine de plus" + format + " avec ce supplément."
-      : "Avec ce supplément, vous gagnez " +
-        (additional === 1 ? "une semaine" : additional + " semaines") +
+      : "Avec ce supplément, le produit français entre dans votre budget " +
+        (additional === 1
+          ? "une semaine de plus"
+          : additional + " semaines de plus") +
         format +
         ".";
 }
@@ -579,7 +629,7 @@ function updateMarket() {
     label +
     " · " +
     (latest
-      ? "Dernier prix disponible pour la semaine du " +
+      ? "Le dernier relevé remonte à la semaine du " +
         french(latest) +
         ", il y a au moins trois semaines."
       : "Aucun prix disponible.");
@@ -731,6 +781,10 @@ function render(prior?: State) {
   element("unit").textContent = result.unit;
   const all = observations(data, state);
   drawCalendar(all, premiumOnly);
+  for (const key of document.querySelectorAll<HTMLElement>(
+    ".legend [data-key]",
+  ))
+    key.hidden = !showKey(key.dataset.key!, state);
   highlight();
   updateLimit();
   annual(all);

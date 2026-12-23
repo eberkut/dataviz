@@ -24,10 +24,14 @@ export function pairedWeeks(data: Data, state: State) {
     net,
     common,
     withinBudget(premium: number) {
-      return {
-        loose: common.filter((w) => w.loose <= premium).length,
-        net: common.filter((w) => w.net <= premium).length,
-      };
+      return (["loose", "net"] as const).map((key) => {
+        const marks = common.map((week) => week[key] <= premium);
+        return {
+          label: key === "loose" ? "Vrac" : "Filet",
+          marks,
+          count: marks.filter(Boolean).length,
+        };
+      });
     },
     min: -max,
     max,

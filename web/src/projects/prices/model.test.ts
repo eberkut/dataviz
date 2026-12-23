@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import fixture from "../../../../tests/fixtures/prices.json";
 import {
   type State,
+  showKey,
+  nextThreshold,
   headline,
   seasonalProducts,
   summary,
@@ -95,7 +97,9 @@ describe("weekly comparison", () => {
     expect(stats(sample, view).basis).toContain(
       "Les quatre prix sont connus pour une seule semaine",
     );
-    expect(summary(sample, view)).toContain("14/01/2021, seul le filet");
+    expect(summary(sample, view)).toContain(
+      "14/01/2021. Cette semaine-là, seul le filet",
+    );
     expect(summary(sample, { ...view, premium: 20 })).toContain(
       "les deux formats respectaient",
     );
@@ -125,7 +129,7 @@ describe("weekly comparison", () => {
       series.values[0] = [125, 100];
       series.values[1] = [126, 100];
       const answer =
-        "Le prix français ne dépassait pas le prix importé de plus de 0,25 €/kg pendant 1 semaine sur 2 " +
+        "Le prix français ne dépassait pas celui du produit importé de plus de 0,25 €/kg pendant 1 semaine sur 2 " +
         label +
         ".";
       expect(summary(sample, { ...view, pack: missing })).toBe(
@@ -142,15 +146,17 @@ describe("weekly comparison", () => {
     series.values[0] = [130, null];
     series.values[1] = [125, null];
     expect(stats(sample, view).basis).toContain(
-      `Prix français relevé 2 semaines sur ${january.length}. Aucun prix importé`,
+      `Le prix du produit français est connu pour 2 semaines sur ${january.length}. Aucun prix pour le produit importé`,
     );
     series.values[0] = [null, 100];
     expect(stats(sample, view).basis).toContain("semaines différentes");
     series.values[1] = [null, null];
     expect(stats(sample, view).basis).toContain(
-      "Prix importé relevé 1 semaine sur",
+      "Le prix du produit importé est connu pour 1 semaine sur",
     );
-    expect(stats(sample, view).basis).toContain("Aucun prix français");
+    expect(stats(sample, view).basis).toContain(
+      "Aucun prix pour le produit français",
+    );
   });
   it("distinguishes an unreachable premium from a single week above budget", () => {
     const sample = structuredClone(data);
@@ -172,9 +178,9 @@ describe("weekly comparison", () => {
       period: "2 années · dernière comparaison · semaine du 06/06/2024",
       exception: expect.stringContaining("3,49 €/kg"),
     });
-    expect(stats(data, initial).exception).toContain("15/06/2023 : +0,02 €/kg");
+    expect(stats(data, initial).exception).toContain("15/06/2023 (+0,02 €/kg");
     expect(stats(data, { ...initial, premium: 5 }).exception).not.toContain(
-      "dépassement",
+      "dépassé",
     );
   });
   it("counts additional qualifying weeks against the imported price", () => {
@@ -182,7 +188,7 @@ describe("weekly comparison", () => {
     expect(stats(data, view).additional).toBe(1);
     expect(stats(data, { ...view, pack: "filet" }).additional).toBe(10);
     expect(summary(data, view)).toContain(
-      "prix importé de plus de 0,25 €/kg pendant 17 semaines sur 17 en vrac et 13 sur 17 en filet",
+      "le prix français ne dépassait pas celui du produit importé de plus de 0,25 €/kg pendant 17 semaines sur 17 en vrac et 13 sur 17 en filet",
     );
   });
   it("distinguishes a consistently higher French price from a missing comparison", () => {
@@ -191,11 +197,11 @@ describe("weekly comparison", () => {
     const view = { ...initial, product: item.key, matched: false, month: 1 };
     item.values[0] = [130, 100];
     expect(summary(sample, view)).toBe(
-      "Sur la seule semaine comparable, le prix français dépassait le prix importé.",
+      "Sur la seule semaine comparable, le prix français dépassait celui du produit importé.",
     );
     item.values[1] = [140, 100];
     expect(summary(sample, { ...view, premium: 25 })).toBe(
-      "Sur les 2 semaines comparables, le prix français dépassait le prix importé de plus de 0,25 €/kg.",
+      "Sur les 2 semaines comparables, le prix français dépassait celui du produit importé de plus de 0,25 €/kg.",
     );
   });
   it("retains fractional means and rounds halves away from zero", () => {
@@ -351,10 +357,10 @@ describe("weekly comparison", () => {
   });
   it("reports both denominators and formats prices and dates for French readers", () => {
     expect(summary(data, initial)).toBe(
-      "Sur les mêmes semaines, le prix français était inférieur ou égal au prix importé 16 semaines sur 17 en vrac et 3 sur 17 en filet de 1 kg.",
+      "Sur les mêmes semaines, le prix français était inférieur ou égal à celui du produit importé 16 semaines sur 17 en vrac et 3 sur 17 en filet de 1 kg.",
     );
     expect(summary(data, { ...initial, matched: false })).toBe(
-      "Le prix français était inférieur ou égal au prix importé 17 semaines sur 18 en vrac et 8 sur 25 en filet de 1 kg.",
+      "Le prix français était inférieur ou égal à celui du produit importé 17 semaines sur 18 en vrac et 8 sur 25 en filet de 1 kg.",
     );
     expect(euro(-6)).toBe("-0,06 €/kg");
     expect(euro(0)).toBe("0,00 €/kg");
@@ -401,7 +407,7 @@ describe("links", () => {
     expect(view).toEqual({ ...initial, product: "ail-blanc", matched: false });
     expect(headline(data, view)).toBe("Ail blanc sec en vrac · juin");
     expect(summary(data, view)).toBe(
-      "Le prix français était inférieur ou égal au prix importé 10 semaines sur 26.",
+      "Le prix français était inférieur ou égal à celui du produit importé 10 semaines sur 26.",
     );
     const query = new URLSearchParams(queryOf(view, data.edition));
     expect(query.has("format")).toBe(false);
@@ -480,6 +486,25 @@ it("shows which origin costs more and distinguishes parity from missing quotes",
   expect(signedGap(null)).toBe("—");
 });
 
+it("finds the next reachable premium and counts every newly affordable week", () => {
+  const rows = stats(data, initial).rows;
+  expect(nextThreshold(rows)).toEqual({ premium: 5, extra: 1 });
+  const over = rows.find((row) => row.status === "higher")!;
+  expect(
+    nextThreshold([over, { ...over, gap: 5 }, { ...over, gap: 6 }]),
+  ).toEqual({ premium: 5, extra: 2 });
+  expect(nextThreshold([{ ...over, gap: 201 }])).toBeUndefined();
+  expect(nextThreshold([])).toBeUndefined();
+});
+
+it("only explains calendar categories possible for the current comparison", () => {
+  expect(showKey("within", initial)).toBe(false);
+  expect(showKey("within", { ...initial, premium: 5 })).toBe(true);
+  expect(showKey("excluded", initial)).toBe(true);
+  expect(showKey("excluded", { ...initial, matched: false })).toBe(false);
+  expect(showKey("missing", initial)).toBe(true);
+});
+
 describe("paired Thursdays", () => {
   it("distinguishes gaps by origin from differences between French prices", () => {
     const result = pairedWeeks(data, initial);
@@ -491,8 +516,11 @@ describe("paired Thursdays", () => {
       max: 100,
     });
     expect(result.common).toHaveLength(17);
-    expect(result.withinBudget(0)).toEqual({ loose: 16, net: 3 });
-    expect(result.withinBudget(25)).toEqual({ loose: 17, net: 13 });
+    const rows = result.withinBudget(0);
+    expect(rows.map((row) => row.count)).toEqual([16, 3]);
+    const june = result.common.findIndex((w) => w.date === "2026-06-04");
+    expect(rows.map((row) => row.marks[june])).toEqual([true, false]);
+    expect(result.withinBudget(25).map((row) => row.count)).toEqual([17, 13]);
     expect(result.common).toContainEqual({
       date: "2026-06-04",
       loose: -17,
