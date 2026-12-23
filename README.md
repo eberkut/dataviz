@@ -29,6 +29,7 @@ layouts. GitHub Actions checks the site and deploys it to GitHub Pages.
 ## Documentation
 
 - [Set up a local preview](CONTRIBUTING.md#local-preview) with the example data.
+- [Design an interactive publication](docs/design.md).
 - [Run the tests and quality checks](CONTRIBUTING.md#checks).
 - [Trace the data from source to chart](docs/architecture.md).
 - [Add a publication](docs/architecture.md#adding-a-publication).

@@ -45,7 +45,8 @@ For the hooks, put
 Workflow tests use Bash, jq, cut and sha256sum. For workflow and Dependabot checks, install
 [Arbitre 3.1.0](https://github.com/jdx/arbitre/releases/tag/v3.1.0).
 
-For a new publication, follow [Adding a publication](docs/architecture.md#adding-a-publication).
+For a new publication, [sketch the comparison](docs/design.md) before
+[adding the route and dataset](docs/architecture.md#adding-a-publication).
 Keep source rules and calculations in the project directory. Put a reusable behavior in a shared
 module when you can test it independently of the dataset.
 
@@ -117,10 +118,9 @@ npm --prefix web run test:e2e
 
 Select a week and compare the calendar, weekly table, downloads and shared link. Check that the
 monthly bars follow the matching rule and that the product table uses
-[each product's own weeks](docs/methodology/prices.md#compare-months-and-products). Check keyboard
-focus, touch, reduced motion and text enlargement at phone and desktop sizes. Review visual
-differences in the pinned Chromium environment before accepting new baselines. Keep visitor copy in
-French for À prix mûr and technical documentation in English.
+[each product's own weeks](docs/methodology/prices.md#compare-months-and-products).
+For visible changes, [review the rendered page](#visual-and-editorial-review) before accepting
+new screenshot baselines in the pinned Chromium environment.
 
 To compare the fixture with the reviewed screenshots on Ubuntu 24.04, run the focused check after
 building the example.
@@ -142,9 +142,42 @@ npm --prefix web run test:e2e
 npm --prefix web run lighthouse
 ```
 
-For manual inspection, start `npm --prefix web run preview` and open
-[the comparison](http://localhost:4321/dataviz/a-prix-mur/). Check direct navigation, reload,
-browser history and the missing-page response.
+For manual inspection, start `npm --prefix web run preview` and open the affected page from
+[the local collection](http://localhost:4321/dataviz/). Check direct navigation and the
+missing-page response when changing routes.
+
+### Visual and editorial review
+
+Use the steps that apply to the change. Start at the sketch for a new publication. For a
+label change, check the affected views at phone and desktop sizes and any exports that use
+the label. See [the design guide](docs/design.md) for examples.
+
+1. **Try the idea.** State a question in the reader’s words. Work through one ordinary case
+   and one that could change the conclusion. Compare sketches using the same data. Keep the
+   one that makes the important difference easiest to see and explain why.
+2. **Try the prototype.** Open it at phone and desktop widths before reading the instructions.
+   Describe what draws your eye, what you expect to be able to change and where you expect
+   the answer to appear. Try a case beyond the default. If someone else can try it, give them
+   the question without naming the controls. For example, “If you waited two more minutes
+   after the first answer, would you have a passing answer in the chess example?” Observe
+   what they try and how they interpret the result.
+   [GOV.UK](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing)
+   gives examples of how to prepare tasks.
+3. **Inspect the built page.** Compare the opening and changed states side by side. Check
+   labels, spacing, number legibility and the relationship between the result and its evidence.
+   Try touch, keyboard focus, enlarged text and reduced motion. Check the accessible reading
+   order and the result after a change. Distinguish an accessibility tree inspection from a
+   screen-reader test. Try missing data or a boundary value. Check what
+   remains usable if scripts fail. Reload a shared link, use Back and Forward, then inspect
+   the exported image away from the page.
+4. **After an authorized deployment**,
+   [verify the deployed edition](docs/runbooks/publication.md#live-verification). Repeat the
+   comparison on the public URL and check the shared view and download there.
+
+In the change description, note the most consequential observation and how you checked it.
+For example, “At 320 px the percentage ticks wrapped onto three lines. After the change, each
+tick fits on one line at normal and enlarged text sizes.” A screenshot comparison can detect
+a change to the layout. Inspect the reference image itself before deciding to keep it.
 
 ### Automation and dependencies
 
@@ -203,6 +236,9 @@ npm --prefix web audit --audit-level=high
 ```
 
 ## Documentation ownership
+
+Write technical documentation in English and visitor copy in each publication’s language.
+Keep reusable design advice in [Designing a publication](docs/design.md).
 
 Give each published story one short paragraph in the [collection overview](README.md). Link to the
 live page, its method and the data credits. Keep worked examples with the calculation and its limits
