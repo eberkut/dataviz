@@ -69,10 +69,8 @@ export function raceView(attempts: Attempts, state: RaceState) {
     if (firstPass === 0) outcome = "The first answer passed.";
     else if (firstPass > 0) {
       const time = attempts[firstPass][0];
-      outcome =
-        time <= deadline
-          ? `${letter} passed at ${clock(time)}.`
-          : `No pass in time. ${letter} passed at ${clock(time)}.`;
+      const arrival = `${letter} returned a passing answer at ${clock(time)}.`;
+      outcome = time <= deadline ? arrival : "No pass in time. " + arrival;
     }
     result = choice + " " + outcome;
     context = `${byDeadline.length} of 5 finished by ${cutoff}. ${byDeadline.filter(([, passed]) => passed).length} passed in time.`;

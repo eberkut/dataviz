@@ -366,6 +366,9 @@ def test_locations_must_cover_known_readings(smoke):
 
     # Slots 4 through 7 and all slots after 8 are unknown.
     set_runs((0, 3), (8, 10))
+    set_runs((0, 4), (4, 8))
+    with pytest.raises(ValueError, match="shared by two locations"):
+        set_runs((0, 3), (3, 8))
     with pytest.raises(ValueError, match="outside location"):
         set_runs((10, 18))
     with pytest.raises(ValueError, match="outside location"):

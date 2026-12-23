@@ -101,17 +101,19 @@ exactly on the deadline counts. The calculation uses the source durations before
 | Any pass by the end | 4,983 | 8,197 groups |
 
 The single-attempt rate is the exact average across trials. The other rows count each group at
-most once. In the chess example, the first attempt failed after about 230 seconds and the next
-passed after about 386 seconds. Two extra minutes would have missed it. Five would have sufficed.
+most once. Choose a deadline before seeing any grades. At that deadline a perfect checker instantly
+identifies any passing answers already back. These rates are upper bounds for selecting a pass.
+All five attempts use computing time and run simultaneously without resource contention.
 
-The any-pass rates are upper bounds for selecting a passing result. They assume an immediate,
-reliable evaluator and simultaneous runs without resource contention. Launching five attempts
-also incurs work on all five.
+In the chess example, the first answer arrives at 3:50 and fails. The next arrives at 6:26 and
+passes. Two extra minutes would miss it. With five extra minutes, the check takes place at 8:50.
 
 For a blind pick, give each answer available by the deadline the same chance of selection.
 Average the passing fraction across groups, giving every group equal weight. The
 [supplement](../../data/waiting/sensitivity.json) stores the sum of those fractions in sixtieths
-for each extra minute from zero through 30. Sixty divides evenly among one to five answers.
+in `blindSixtieths`. For each delay from 0 to 30 minutes, divide that entry by 60 and then by
+`race.groups`. For the perfect checker, divide `race.byDelay` at the same index by `race.groups`.
+Index zero gives the first-return rate for both.
 At five minutes the blind rate is 229,222 / (60 × 8,197), or 46.61%. The first return passes
 46.68% of the time. With a checker, the best available answer passes 57.13% of the time.
 
@@ -145,6 +147,8 @@ restart-only counts by the weighted eligible pair count. Multiply by 100 and tak
 
 The intervals describe variation under task resampling for one cell at a time. They do not measure
 the causal effect of interrupting a real session or establish a best policy across the grid.
+When an endpoint is close to zero, another set of bootstrap draws can shift the boundary
+between a lead and an inconclusive result by a cell.
 
 ### Which tasks count most?
 
@@ -162,10 +166,14 @@ elapsed minute in `tasks`. The interval on the map applies only to the original 
 |---|---|---:|---:|---:|---:|
 | 10 min | 10 min | 16,390 | 89 | +9.67 points | +8.77 points |
 | 30 min | 10 min | 4,040 | 79 | +6.50 points | −5.89 points |
+| 30 min | 17 min | 4,040 | 79 | +4.88 points | −9.82 points |
 
 At 30 minutes the ten tasks with the most ongoing attempts account for 48.34% of those runs.
 With ten minutes left, those tasks contribute 5.08 points of the 6.50-point gap. Giving each
 represented task equal weight reverses the sign. Both calculations use the same pairs.
+The estimates have opposite signs in 486 of the 1,350 settings with positive elapsed time.
+That fraction describes how much of the map changes. Settings reuse the same runs, so we
+cannot interpret it as the probability that a restart would help.
 
 ## What if a restart takes a minute?
 

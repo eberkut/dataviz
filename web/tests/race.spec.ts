@@ -17,10 +17,10 @@ test("race keeps grades hidden until a choice, supports a different deadline and
   await expect(outcome).toContainText("No pass");
   await expect(lanes.getByText("Passed")).toHaveCount(2);
   await page.locator("#race-wait").click();
-  await expect(outcome).toContainText("B passed at 6:26");
+  await expect(outcome).toContainText("B returned a passing answer at 6:26");
   await expect(page.locator("#race-context")).toContainText("2 of 5");
   await page.reload();
-  await expect(outcome).toContainText("B passed at 6:26");
+  await expect(outcome).toContainText("B returned a passing answer at 6:26");
   await page.goBack();
   await expect(outcome).toContainText("No pass");
   const delay = page.locator("#race-delay");
@@ -37,11 +37,41 @@ test("race keeps grades hidden until a choice, supports a different deadline and
   await expect(page.locator("#race-case")).toHaveValue("1");
 });
 
+test("all three curves follow the selected deadline and restore on Back", async ({
+  page,
+}) => {
+  await page.goto(route);
+  const marker = page.locator("#race-cursor");
+  const rates = page.locator(".race-key b");
+  const lines = page.locator(".race-plot polyline");
+  await expect(lines).toHaveCount(3);
+  for (const line of await lines.all())
+    expect(
+      await line.evaluate((el: SVGPolylineElement) => el.points.length),
+    ).toBe(31);
+  await expect(rates).toHaveText(["57.13%", "46.68%", "46.61%"]);
+  await page.locator("#race-delay").press("End");
+  await expect(marker).toHaveAttribute("transform", "translate(600)");
+  await expect(rates).toHaveText(["60.71%", "46.68%", "44.48%"]);
+  await page.locator("#race-reset").click();
+  await expect(marker).toHaveAttribute("transform", "translate(100)");
+  await page.goBack();
+  await expect(marker).toHaveAttribute("transform", "translate(600)");
+});
+
 test("race table remains readable at narrow widths", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto(route + "?delay=30&case=6&decision=reveal");
   await expect(page.locator("#race-delay")).toHaveValue("30");
   await page.getByText("How the race works").click();
+  for (const tick of await page.locator(".race-plot > span").all()) {
+    const lines = await tick.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getClientRects().length;
+    });
+    expect(lines).toBe(1);
+  }
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
@@ -55,7 +85,9 @@ test("the decision stays in view and separates a blind pick from a checked answe
   page,
 }) => {
   await page.goto(route);
-  await expect(page.locator(".race")).toContainText("a checker instantly");
+  await expect(page.locator(".race")).toContainText(
+    "At your deadline a perfect checker",
+  );
   const table = page.locator(".race-cohort");
   await expect(table.getByRole("row", { name: /Blind pick/ })).toContainText(
     "46.61%",
@@ -69,7 +101,7 @@ test("the decision stays in view and separates a blind pick from a checked answe
   ]) {
     await page.setViewportSize({ width, height });
     for (const [id, decision, result] of [
-      ["1", "wait", "B passed at 6:26"],
+      ["1", "wait", "B returned a passing answer at 6:26"],
       ["3", "reveal", "All five answers failed"],
       ["8", "first-choice", "You took the first at 9:01"],
     ]) {
@@ -155,6 +187,7 @@ test("race downloads preserve each decision for the same extra time", async ({
         if (id === "first-choice")
           expect(svg).toContain("What if you waited 30 min");
         expect(svg).toContain("Blind pick at +30 min");
+        expect(svg).toContain("perfect check at the deadline");
       }
     }
   }

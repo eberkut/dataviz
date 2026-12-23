@@ -121,6 +121,13 @@ test("the build index and downloads match all active editions", async ({
   datasets.waiting.supplementSha256 = createHash("sha256")
     .update(supplement())
     .digest("hex");
+  const alternative = await request.get(
+    `waiting-${datasets.waiting.supplementSha256}.json`,
+  );
+  expect(alternative.ok()).toBe(true);
+  expect((await alternative.body()).equals(Buffer.from(supplement()))).toBe(
+    true,
+  );
   const index = await request.get(
     live ? `build.json?check=${Date.now()}` : "build.json",
   );
@@ -255,6 +262,19 @@ async function openExperiment(page: Page, path: string) {
   expect(JSON.parse((await page.locator("#snapshot").textContent())!)).toEqual(
     data,
   );
+  const core = page.getByRole("link", { name: "Core results (JSON)" });
+  await expect(core).toHaveAttribute("href", `/dataviz/waiting-${sha256}.json`);
+  if (!path.startsWith("rewind/")) {
+    const digest = createHash("sha256").update(supplement()).digest("hex");
+    const link = page.getByRole("link", {
+      name: "Alternative estimates (JSON)",
+    });
+    await expect(link).toHaveAttribute(
+      "href",
+      `/dataviz/waiting-${digest}.json`,
+    );
+    await expect(link).toHaveAttribute("download");
+  }
   return data;
 }
 

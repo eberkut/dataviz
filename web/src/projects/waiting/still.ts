@@ -41,6 +41,15 @@ export function signed(value: number) {
   return (Number(rounded) > 0 ? "+" : "") + rounded.replace("-", "−");
 }
 
+export function taskEstimate(gap: number, equal: number) {
+  const reversed = gap * equal < 0;
+  const lead = equal > 0 ? "Waiting" : "Restarting";
+  const text = reversed
+    ? `Equal task weights reverse the estimate. ${lead} leads (${signed(equal)} points).`
+    : `With equal weight per task, the gap is ${signed(equal)} points.`;
+  return { reversed, text };
+}
+
 // Grey cells include zero in the interval.
 export function shade(gap: number, direction: string) {
   if (direction === "unclear") return "#e0e1e2";

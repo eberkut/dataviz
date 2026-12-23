@@ -83,6 +83,14 @@ def dist(production, tmp_path, monkeypatch):
     return tmp_path / "web/dist"
 
 
+def test_changed_supplement(dist):
+    build = json.loads((dist / "build.json").read_text())
+    digest = build["datasets"]["waiting"]["supplementSha256"]
+    (dist / f"waiting-{digest}.json").write_bytes(b"{}")
+    with pytest.raises(ValueError, match="Supplement differs"):
+        site.check()
+
+
 def test_publication_boundary(dist):
     result = CliRunner().invoke(app, ["check-site", "--require-commit"])
     assert result.exit_code == 0, result.exception

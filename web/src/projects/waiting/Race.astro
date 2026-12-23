@@ -11,6 +11,14 @@ const { data } = Astro.props;
 const initial = readRace(new URLSearchParams(), data.cases.length);
 const example = data.cases[0];
 const view = raceView(example.attempts, initial);
+const rates = data.byDelay.map((_, minute) =>
+  cohort(data, minute, blindSixtieths),
+);
+const series = [
+  { label: "Perfect checker", row: 3, color: "#006857", dash: "" },
+  { label: "First back", row: 1, color: "#1b2546", dash: "7 5" },
+  { label: "Blind pick", row: 2, color: "#aa421d", dash: "" },
+];
 const format = (n: number) => n.toLocaleString("en-US");
 ---
 
@@ -89,8 +97,9 @@ const format = (n: number) => n.toLocaleString("en-US");
     </div>
   </div>
   <p>
-    At the deadline, a checker instantly tells you which answers pass the
-    benchmark. Take the first answer now or wait for more?
+    Choose before you see any grades. Take the first answer now, or wait the
+    full extra time? At your deadline a perfect checker instantly identifies any
+    passing answers already back.
   </p>
   <div class="race-controls">
     <label for="race-delay">
@@ -140,6 +149,60 @@ const format = (n: number) => n.toLocaleString("en-US");
       {data.pairs} agent and model combinations. The examples above were picked
       to show how a race can turn around.
     </p>
+    <figure class="race-curve">
+      <figcaption>
+        Pass rates at <strong id="race-extra">+5 min</strong>
+      </figcaption>
+      <div class="race-key">
+        {series.map(({ label, row, color, dash }) => (
+          <span style={`--line:${color};--style:${dash ? "dashed" : "solid"}`}>
+            {label}{" "}
+            <b data-row={row}>{rates[initial.delay][row].rate.toFixed(2)}%</b>
+          </span>
+        ))}
+      </div>
+      <div class="race-plot" aria-hidden="true">
+        {[45, 50, 55, 60].map((rate) => (
+          <span style={`top:${(62 - rate) * 5}%`}>{rate}%</span>
+        ))}
+        <svg viewBox="0 0 600 200" preserveAspectRatio="none" fill="none">
+          <path stroke="#bfc2c7" d="M0 20H600M0 70H600M0 120H600M0 170H600" />
+          <path
+            id="race-cursor"
+            d="M0 0V200"
+            transform={`translate(${initial.delay * 20})`}
+            stroke="#a06508"
+            stroke-width="2"
+          />
+          {series.map(({ row, color, dash }) => (
+            <polyline
+              stroke={color}
+              stroke-dasharray={dash || undefined}
+              stroke-width="3"
+              points={rates
+                .map(
+                  (values, i) =>
+                    `${20 * i},${((62 - values[row].rate) * 10).toFixed(2)}`,
+                )
+                .join(" ")}
+            />
+          ))}
+        </svg>
+        <div>
+          {[0, 5, 10, 15, 20, 25, 30].map((minute) => (
+            <span>{minute}</span>
+          ))}
+        </div>
+      </div>
+      <div class="race-units">Extra minutes after the first answer</div>
+    </figure>
+    <p>
+      After five extra minutes, picking a returned answer at random gives almost
+      the same pass rate as taking the first. A perfect checker can find a pass
+      in 857 more groups by then. From five to 30 minutes, the checked rate
+      rises from 57.13% to 60.71%, while the blind pick falls from 46.61% to
+      44.48%.
+    </p>
     <div
       class="race-scroll"
       role="region"
@@ -148,7 +211,7 @@ const format = (n: number) => n.toLocaleString("en-US");
     >
       <table>
         <caption>
-          Terminal-Bench 2.0 · extra time starts at the first return
+          Terminal-Bench 2.0 · best available means checked at the deadline
         </caption>
         <thead>
           <tr>
@@ -158,7 +221,7 @@ const format = (n: number) => n.toLocaleString("en-US");
           </tr>
         </thead>
         <tbody>
-          {cohort(data, initial.delay, blindSixtieths).map((row) => (
+          {rates[initial.delay].map((row) => (
             <tr>
               <th scope="row">{row.name}</th>
               <td>
@@ -174,8 +237,9 @@ const format = (n: number) => n.toLocaleString("en-US");
     </div>
     <p>
       For a blind pick, choose at random from the answers that arrived in time.
-      We average the chance of picking a pass across all groups. With a reliable
-      checker, you can spot a pass as soon as one arrives.
+      We average the chance of picking a pass across all groups. The perfect
+      checker gives an upper bound. These recordings can’t tell us how often a
+      developer would pick a passing answer.
     </p>
   </section>
   <details>
@@ -265,18 +329,20 @@ const format = (n: number) => n.toLocaleString("en-US");
       row.cells[2].textContent = lane.time + (lane.late ? "*" : "");
       row.cells[3].textContent = lane.label;
     });
-    cohort(race, delay, blindSixtieths).forEach(
-      ({ name, count, total, rate }, i) => {
-        const cells = summary.tBodies[0].rows[i].cells;
-        cells[0].textContent = name;
-        if (count !== null)
-          cells[1].textContent =
-            count.toLocaleString("en-US") +
-            " / " +
-            total.toLocaleString("en-US");
-        cells[2].textContent = rate.toFixed(2) + "%";
-      },
-    );
+    const rates = cohort(race, delay, blindSixtieths);
+    el("extra").textContent = "+" + delay + " min";
+    el("cursor").setAttribute("transform", `translate(${20 * delay})`);
+    for (const label of document.querySelectorAll<HTMLElement>(".race-key b"))
+      label.textContent =
+        rates[Number(label.dataset.row)].rate.toFixed(2) + "%";
+    rates.forEach(({ name, count, total, rate }, i) => {
+      const cells = summary.tBodies[0].rows[i].cells;
+      cells[0].textContent = name;
+      if (count !== null)
+        cells[1].textContent =
+          count.toLocaleString("en-US") + " / " + total.toLocaleString("en-US");
+      cells[2].textContent = rate.toFixed(2) + "%";
+    });
   }
   function change(next: RaceState, push = true) {
     state = next;
@@ -344,12 +410,12 @@ const format = (n: number) => n.toLocaleString("en-US");
   <text x="64" y="36">${item.task} · ${item.agent} · ${item.model}</text>
   <text x="64" y="91">First back ${clock(view.first)} · Deadline ${clock(view.deadline)} · Scale 0–${clock(view.scale)} (min:sec)</text>
   ${rows}<path stroke="#a06508" stroke-width="5" d="M${x} 116v279"/>
-  <text x="64" y="438" font-weight="bold" font-size="22">${view.result}</text>
+  <text x="64" y="438" font-weight="bold" font-size="19">${view.result}</text>
   <text x="64" y="479" font-size="22">Gold = deadline · * after deadline · Clocks start at launch</text>
   <text x="64" y="540" font-weight="bold">${comparison}</text>
   ${rates}
-  <text x="64" y="792" font-size="21">Blind pick = random timely answer. Best = instant, reliable checker.</text>
-  <text x="64" y="824" font-size="21">Five simultaneous attempts per group. All five consume computing time.</text></g>`,
+  <text x="64" y="792" font-size="21">Blind pick = random timely answer. Best = perfect check at the deadline.</text>
+  <text x="64" y="824" font-size="21">Five simultaneous attempts. No resource contention. Checking takes no time.</text></g>`,
       860,
     );
   }

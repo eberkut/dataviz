@@ -57,8 +57,19 @@ const next = (index + 1) % project.experiments.length;
   </div>
   <div class="guide-strip end-links">
     <a download href={href(datasetStem(project, sha256) + ".json")}>
-      Download edition (JSON)
+      Core results (JSON)
     </a>
+    {index > 0 && (
+      <a
+        download
+        href={href(
+          datasetStem(project, build.datasets.waiting.supplementSha256) +
+            ".json",
+        )}
+      >
+        Alternative estimates (JSON)
+      </a>
+    )}
     <a href={href(project.slug + project.experiments[next])}>
       Next · {["Rewind", "First Isn’t Always Best", "Still Running?"][next]} →
     </a>

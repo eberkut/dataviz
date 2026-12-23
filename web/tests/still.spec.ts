@@ -141,6 +141,32 @@ test("the open method keeps worked answers hidden before a choice and on Back", 
   await expect(tie).toBeHidden();
 });
 
+test("one status explains both estimates and keeps the reader’s choice separate", async ({
+  page,
+}) => {
+  await page.goto(route);
+  const compare = page.locator("#still-compare");
+  const status = page.locator(".still").getByRole("status");
+  await expect(compare).toBeHidden();
+  await page.locator("#still-wait").click();
+  await expect(status).toHaveAttribute("aria-atomic", "true");
+  await expect(status).toContainText("+8.77");
+  await expect(status).not.toContainText("reverse");
+  await compare.press("Enter");
+  await expect(status).toContainText("Restarting leads (−5.89 points)");
+  await expect(status).toContainText("You chose to wait.");
+  await expect(page).toHaveURL(/elapsed=30&left=10&decision=wait/);
+  await page.goBack();
+  await expect(status).toContainText("+8.77");
+  await page.goForward();
+  await page.locator("#still-left").fill("17");
+  await expect(status).toContainText("+4.88");
+  await expect(status).toContainText("Restarting leads (−9.82 points)");
+  await page.locator("#still-reset").click();
+  await expect(status).not.toContainText("Restarting");
+  await expect(compare).toBeHidden();
+});
+
 test("elapsed time changes task support, and weighting can reverse the gap", async ({
   page,
 }) => {
@@ -171,7 +197,8 @@ test("elapsed time changes task support, and weighting can reverse the gap", asy
     "79 tasks",
     "Each ongoing run counts once",
     "+6.50",
-    "−5.89",
+    "Equal task weights reverse the estimate. Restarting leads (−5.89 points).",
+    "You chose to restart.",
   ])
     expect(svg).toContain(value);
 });

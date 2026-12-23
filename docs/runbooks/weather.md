@@ -38,7 +38,9 @@ without changing the series.
 Each source records total, in-scope and usable rows before deduplication, plus the distinct
 station IDs in the edition. An input without in-scope rows carries an exclusion reason.
 The collector checks the union and its digest against the emitted stations, verifies location
-bounds and recomputes coverage from the grids. The station’s `repeated` list gives annual counts of
+bounds and recomputes coverage from the grids. Every known reading must belong to exactly one
+location. Two location records may share a boundary slot only if its reading is unknown.
+The station’s `repeated` list gives annual counts of
 exact copies, conflicting slots, distinct records at those slots and discarded usable rows.
 Exact copies of a usable reading contribute one known slot. Conflicting records contribute
 none. For each source period, known slots plus discarded usable rows must equal the source’s

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { compare, readStill, shade, signed } from "./still";
+import { compare, readStill, shade, signed, taskEstimate } from "./still";
 it("defaults to ten plus ten and normalizes time controls", () => {
   expect(readStill(new URLSearchParams("decision=maybe&left=x"))).toEqual({
     elapsed: 10,
@@ -28,6 +28,25 @@ it("compares successes across the same ordered pairs", () => {
   expect(shade(0, "unclear")).toBe(shade(ties.gap, ties.direction));
   expect(shade(8, "wait")).not.toBe(shade(-8, "restart"));
   expect(shade(16, "wait")).toBe(shade(12, "wait"));
+});
+
+it("calls out opposite point estimates independently of interval classification", () => {
+  expect(taskEstimate(6.5, -5.89)).toEqual({
+    reversed: true,
+    text: "Equal task weights reverse the estimate. Restarting leads (−5.89 points).",
+  });
+  expect(taskEstimate(-0.002, 0.003).text).toContain(
+    "Waiting leads (+0.0030 points)",
+  );
+  for (const [gap, equal] of [
+    [1, 2],
+    [-1, -2],
+    [0, 1],
+    [1, 0],
+    [0, 0],
+  ]) {
+    expect(taskEstimate(gap, equal).reversed).toBe(false);
+  }
 });
 
 it("keeps small nonzero values distinguishable from a tie", () => {

@@ -52,6 +52,8 @@ def _verify(group: dict, directory: Path) -> dict[str, np.ndarray]:
         # Unknown slots may bracket or separate runs. Every known slot needs a site.
         start = 0
         for location in station["locations"]:
+            if location[4] == start - 1 and grid[location[4]]:
+                raise ValueError("Known reading shared by two locations")
             if grid[start : location[4]].any():
                 raise ValueError("Known readings outside location runs")
             start = location[5] + 1
