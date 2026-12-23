@@ -21,7 +21,7 @@
   flex-wrap: wrap;
   gap: 0.55rem;
 }
-.still-inputs label,
+.still-inputs > div,
 .still-actions button {
   flex: auto;
   font-weight: 650;
@@ -29,18 +29,36 @@
 .still-inputs input {
   display: block;
   width: 100%;
-  margin-top: 0.4rem;
-  font: 600 1.65rem var(--mono);
+  text-align: center;
+  appearance: textfield;
+  font: 600 1.4rem var(--mono);
   max-width: 100%;
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--ink);
-  padding: 0.38rem 0.6rem;
+  padding: 0.38rem 0;
   border-radius: 6px;
   cursor: text;
 }
+.still-inputs > div {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.still-adjust {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 3px;
+  margin-top: 0.4rem;
+}
+.still-adjust button {
+  padding: 0;
+  font-size: 1.25rem;
+}
+.still-inputs input::-webkit-inner-spin-button {
+  appearance: none;
+}
 .still-inputs label {
-  width: 7.5rem;
+  display: block;
   font-size: 0.94rem;
 }
 .still-actions {
@@ -55,6 +73,7 @@
   display: block;
   font-size: clamp(1.2rem, 2.4vw, 1.6rem);
   line-height: 1.2;
+  text-wrap: balance;
   margin: 0.4rem 0;
 }
 .still-answer p,
@@ -82,14 +101,6 @@
   background: var(--mint);
   outline: 1px solid var(--ink);
   outline-offset: -1px;
-}
-#still-bars > div:nth-child(2) i,
-.still-key span:first-child::before {
-  background: repeating-linear-gradient(
-    130deg,
-    var(--apricot) 0 4px,
-    #87452c 4px 5px
-  );
 }
 .still-map {
   display: grid;
@@ -164,15 +175,33 @@ button#still-grid {
   align-items: center;
   gap: 0.4rem;
 }
-.still-key span::before {
-  display: block;
+.still-key span::before,
+#still-result[data-direction]::before {
+  display: inline-block;
   content: "";
   width: 0.85rem;
   height: 0.85rem;
   border: 1px solid var(--ink);
   background: #e0e1e2;
 }
-.still-key span:last-child::before {
+#still-result[data-direction]::before {
+  margin-right: 0.4rem;
+}
+#still-bars > div:nth-child(2) i,
+.still-key span:first-child::before,
+#still-result[data-direction="restart"]::before {
+  background: repeating-linear-gradient(
+    130deg,
+    var(--apricot) 0 4px,
+    #87452c 4px 5px
+  );
+}
+.still-key span:nth-child(2)::before,
+#still-result[data-direction="tie"]::before {
+  background: #cbdef9;
+}
+.still-key span:last-child::before,
+#still-result[data-direction="wait"]::before {
   background: var(--mint);
 }
 .still-note {
@@ -194,7 +223,7 @@ button#still-grid {
 }
 @container (max-width:50rem) {
   .still-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     padding-block: 1rem;
     margin-block: 1rem;
@@ -218,5 +247,70 @@ button#still-grid {
   margin-top: 0.45rem;
 }
 .still-actions button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
   box-shadow: 0 3px 0 var(--gold);
+}
+
+#still-edit {
+  text-align: center;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  padding-block: 0.6rem;
+}
+#still-sensitivity:not(:empty) {
+  margin-top: 0.65rem;
+  border-top: 1px solid #aeb1b9;
+  padding-top: 0.5rem;
+}
+@container (width < 24rem) {
+  #still-bars > div {
+    grid-template-columns: 1fr auto;
+    gap: 0.1rem;
+  }
+  .still-bar {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .still-map {
+    grid-template-columns: auto minmax(0, 1fr);
+    margin-right: 1.25rem;
+  }
+  .still-y {
+    writing-mode: horizontal-tb;
+    grid-row: 1;
+    grid-column: 1/-1;
+    text-align: left;
+  }
+  .still-x,
+  .still-ticks,
+  #still-grid,
+  #still-edit {
+    grid-column: 2;
+  }
+  .still-axis {
+    grid-column: 1;
+    padding-right: 0.55rem;
+  }
+  .still-ticks {
+    height: auto;
+  }
+  /* Reserve the actual width and height of a two-digit tick, even when
+     browser minimum font settings enlarge the text independently of rem. */
+  .still-axis::before,
+  .still-ticks::before {
+    content: "00";
+    visibility: hidden;
+  }
+  .still-ticks span {
+    top: 0;
+  }
+  .still-ticks span:nth-child(5),
+  .still-axis span:not(:nth-child(3n + 1)) {
+    display: none;
+  }
+  #still-counts :is(th, td) {
+    padding: 0.3rem 0.1rem;
+  }
 }

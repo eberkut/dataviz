@@ -23,7 +23,7 @@ npm --prefix web run dev
 Open [the local collection](http://localhost:4321/dataviz/). A banner identifies each example. Try
 the [June price comparison](docs/methodology/prices.md#reproduce-the-june-example) to check the
 controls against known results. In [Rewind](http://localhost:4321/dataviz/are-we-there-yet/rewind/),
-choose **Stop and reveal** at step 25. Django #11276 passes at that step and fails at step 31. Stop
+choose **Show the finish** at step 25. Django #11276 passes at that step and fails at step 31. Stop
 the development server before building.
 
 The small [coding-agent edition](docs/methodology/waiting.md) is bundled in full. Only its
@@ -95,6 +95,11 @@ Inspect coverage of missing observations, ties and malformed exports. Keep the
 For performance work, run the separate offline benchmark with
 `uv run pytest tests/benchmarks --benchmark-enable --benchmark-only`.
 
+A fully cached research replay reads local files. Downloads use the system proxy settings.
+For a SOCKS proxy, use the
+[optional transport](docs/runbooks/publication.md#refresh-prices-without-publishing)
+when downloading source files.
+
 ### Interface and data
 
 Vitest requires 100% statement, branch, function and line coverage for the modules listed above. The
@@ -125,7 +130,9 @@ SCREENSHOTS=1 npm --prefix web run test:e2e -- --project=chromium -g 'fixture la
 ```
 
 For the full selected edition, repeat the build and browser checks. The production guard rejects
-example data and unexpected output. Lighthouse collects local reports only.
+example data and unexpected output. Lighthouse measures each local page three times.
+CI checks the median performance score and median cumulative layout shift for each page.
+Every run must meet the accessibility threshold and have no console errors.
 
 ```bash
 uv run python -m dataviz prepare --profile production --manifest data/snapshots.json

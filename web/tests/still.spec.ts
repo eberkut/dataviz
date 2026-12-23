@@ -17,6 +17,7 @@ test("wait and restart shares use the same pairs and the interval governs the ve
   await expect(page.locator("#still-surface path")).toHaveCount(0);
   await page.locator("#still-restart").click();
   await expect(diff).toContainText("+9.67");
+  await expect(page.locator("#still-setup")).toContainText("+11.23");
   await expect(page.locator("#still-bars")).toContainText("19.04%");
   await expect(page.locator("#still-bars")).toContainText("9.37%");
   await page.getByText("See the pair counts").click();
@@ -84,4 +85,146 @@ test("typed times use the same bounds as links, and moving invalidates exports",
   await page.locator("#still-grid").press("ArrowDown");
   await expect(page.locator("#view-download")).toBeHidden();
   await expect(page.locator("#still-elapsed")).toHaveValue("11");
+});
+
+test("keyboard and assistive activation edit the budget without changing the answer", async ({
+  page,
+}) => {
+  await page.goto(route + "?elapsed=20&left=45");
+  const board = page.locator("#still-grid");
+  const result = page.locator("#still-result");
+  await expect(board).toHaveAccessibleName("Edit time budget · 20 + 45 min");
+  const audit = await new AxeBuilder({ page })
+    .include(".still")
+    .withRules(["label-content-name-mismatch"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+  for (const action of ["initial", "restart", "reset"]) {
+    if (action !== "initial") await page.locator("#still-" + action).click();
+    if (action === "restart") {
+      await board.press("ArrowRight");
+      await expect(page.locator("#still-difference")).toContainText("−3.58");
+    }
+    const before = page.url();
+    const answer = await result.textContent();
+    for (const key of ["Enter", "Space", "assistive"]) {
+      if (key === "assistive")
+        await board.evaluate((button: HTMLButtonElement) => button.click());
+      else await board.press(key);
+      await expect(page.locator("#still-elapsed")).toBeFocused();
+      await expect(page).toHaveURL(before);
+      await expect(result).toHaveText(answer!);
+      await expect(board).toHaveAccessibleName(
+        action === "reset"
+          ? "Edit time budget · 10 + 10 min"
+          : "Edit time budget · 20 + 45 min",
+      );
+    }
+  }
+});
+
+test("the open method keeps worked answers hidden before a choice and on Back", async ({
+  page,
+}) => {
+  await page.goto(route + "?elapsed=30&left=10");
+  await page.getByText("How the comparison works").click();
+  const example = page.getByText(/At 30 minutes elapsed/);
+  const tie = page.getByText(/At zero minutes/);
+  await expect(example).toBeHidden();
+  await expect(tie).toBeHidden();
+  await page.locator("#still-wait").click();
+  await expect(example).toBeVisible();
+  await expect(tie).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText(/The 95% interval applies/)).toBeVisible();
+  await expect(example).toBeHidden();
+  await expect(tie).toBeHidden();
+});
+
+test("elapsed time changes task support, and weighting can reverse the gap", async ({
+  page,
+}) => {
+  await page.goto(route);
+  await expect(page.locator("#still-sample")).toContainText("89 tasks");
+  await page.locator("#still-elapsed").fill("30");
+  await page.locator("#still-restart").click();
+  await expect(page.locator("#still-sample")).toContainText(
+    "4,040 runs · 79 tasks · 16,160 pairs",
+  );
+  await expect(page.locator("#still-difference")).toContainText("+6.50");
+  await expect(page.locator("#still-sensitivity")).toContainText("−5.89");
+  await expect(page.locator("#still-restart")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#still-wait")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  const download = page.waitForEvent("download");
+  await page.locator("#view-svg").click();
+  await download;
+  const svg = decodeURIComponent(
+    (await page.locator("#view-download").getAttribute("href"))!,
+  );
+  for (const value of [
+    "79 tasks",
+    "Each ongoing run counts once",
+    "+6.50",
+    "−5.89",
+  ])
+    expect(svg).toContain(value);
+});
+
+test("the four map edges stay bounded and zero elapsed is a structural tie", async ({
+  page,
+}) => {
+  await page.goto(route);
+  const grid = page.locator("#still-grid");
+  await page.locator("#still-wait").click();
+  for (const elapsed of [0, 30]) {
+    for (const left of [1, 45]) {
+      await page.locator("#still-elapsed").fill(String(elapsed));
+      await page.locator("#still-left").fill(String(left));
+      await grid.press(elapsed === 0 ? "ArrowUp" : "ArrowDown");
+      await grid.press(left === 1 ? "ArrowLeft" : "ArrowRight");
+      await expect(page.locator("#still-elapsed")).toHaveValue(String(elapsed));
+      await expect(page.locator("#still-left")).toHaveValue(String(left));
+      if (elapsed === 0) {
+        await expect(page.locator("#still-result")).toContainText("Exact tie");
+        await expect(page.locator("#still-interval")).toBeEmpty();
+      } else
+        await expect(page.locator("#still-interval")).toContainText(
+          "95% interval for this cell",
+        );
+    }
+  }
+  const result = page.locator("#still-result");
+  await expect(result).toContainText("Restarting leads");
+  const pattern = (element: Element) =>
+    getComputedStyle(element, "::before").backgroundImage;
+  const restart = await page
+    .getByText("Restart ahead", { exact: true })
+    .evaluate(pattern);
+  expect(restart).not.toBe("none");
+  expect(await result.evaluate(pattern)).toBe(restart);
+  await page.getByRole("button", { name: "Decrease minutes left" }).click();
+  await expect(page.locator("#still-left")).toHaveValue("44");
+  await page.getByRole("button", { name: "Decrease minutes elapsed" }).click();
+  await expect(page.locator("#still-elapsed")).toHaveValue("29");
+});
+
+test("enlarged text keeps the verdict and time controls within the page", async ({
+  page,
+}) => {
+  await page.goto(route + "?decision=wait");
+  await page.addStyleTag({ content: ":root {font-size:200%}" });
+  await page.getByText("See the pair counts").click();
+  await page.getByText("How the comparison works").click();
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 760 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
 });

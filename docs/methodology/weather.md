@@ -22,6 +22,20 @@ Keep the gap in the denominator. The catalogue also includes a field dictionary 
 which supply no observations. The inventory records catalogue checksums separately from the
 SHA-256 of each downloaded file. Check the latter when comparing runs.
 
+## Where do the observations stop?
+
+The [national run](https://github.com/eberkut/dataviz/actions/runs/51329590796) covered all
+105 groups. A listed file does not guarantee usable observations. Group `93` had no usable
+readings from 2008 through 2020, three years more than the missing decade. Group `92` had
+all four files but eight empty years. Only 2010, 2012 and 2019 contributed usable readings in
+its 2010–2019 file (1,020, 22,140 and 2,999 respectively).
+
+Compare each file's total rows, rows inside the study period and usable rows before duplicate
+handling. The group report counts usable station intervals after this step. An empty month
+has no usable readings. A partial month has some, but no station covers every interval.
+The recent-gap flag means no single station covers 80% of the final year's intervals.
+These diagnostics include nights and use the source clock.
+
 ## A complete day
 
 The [station format](../../schemas/weather.json) uses 240 six-minute slots per day, including leap
@@ -51,6 +65,13 @@ days and at least 80% of all expected days complete. This is a screening rule fo
 Reapply it to the selected calendar period and the common dates of any two stations before
 presenting a comparison. Check location histories separately before combining measurements
 across a station move.
+
+Of 2,280 metropolitan station IDs, 895 met the full-period screen. Among the 869 meeting
+it for 10–16 January, ten failed the full-period screen. Screening the entire period first
+would lose them. Of 377,146 possible January pairs, 22,845 had fewer than 112 shared complete
+days. These counts precede location checks. A selection of 29 February alone contains five
+dates in twenty years and cannot meet the ten-year minimum. Widen the date range when support
+is insufficient. A missing estimate says nothing about whether a walk was possible.
 
 ### Reference window
 
@@ -91,6 +112,55 @@ The single disagreement under the interval-end interpretation occurred at Brest 
 2 November 2023 at 08:00 UTC. The hourly amount was 0.5 mm (quality 1). The six-minute
 series reported 0.2 mm at 07:12 and 08:00 and zero otherwise (quality 9), totalling 0.4 mm.
 Both series indicate rain. The reason for the difference is unknown.
+
+### When do the records disagree about rain?
+
+The [second check](../runbooks/weather.md#cross-check-the-clocks-and-rainfall) includes zero
+hours. It requires the ten distinct six-minute ends for each hour, with flags 0, 1 or 9. It
+does not require the preceding hour's final reading. The 2020–2024 files for groups `29` and
+`973` give the following counts across all stations.
+
+| Hourly flags | Usable hourly records | Paired hours | Different amounts | Wet only at six minutes | Wet only at one hour |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0, 1 | 1,966,777 | 1,734,933 | 71 | 14 | 11 |
+| 0, 1, 9 | 1,973,069 | 1,741,213 | 299 | 24 | 23 |
+
+Of the 47 wet/dry disagreements in the wider sample, 28 came from station `97312009`.
+The two series can share instruments and processing. This consistency check cannot tell us
+which record is correct.
+
+In Finistère, 34,373 station-days had all nine daytime hours available in both series with
+hourly flags 0 or 1. For 10:00–13:00 local time, the six-minute series gave 25,870 dry walks
+and the hourly series 25,872. Both differences were wet only at six minutes. At Quimper on
+22 August 2023, 0.2 mm at 10:24 (flag 9) changed the result. At Brest on 21 August, a similar
+0.2 mm at 17:30 affected a later hour and left the morning walk unchanged. Allowing a total
+of up to 0.1 mm over the three hours left both walk counts unchanged in this sample. The main
+analysis uses exact zero. It means no measurable rain at the gauge and cannot establish
+conditions along a route.
+
+## Which site did the station represent?
+
+The reducer records successive runs of the same name, coordinates and elevation. A return to a
+previous position starts another run. Its first and last slots bound the available rows, even
+when intervening readings are missing. Review label changes, position changes and conflicting
+locations at the same slot separately.
+
+Compare each station ID with the dated positions in Météo-France's
+[station records](https://www.data.gouv.fr/datasets/informations-sur-les-stations-metadonnees)
+(`fiches.json` and `fiches_type5.json`). Use the start and end dates inclusively. Of the 895
+full-period candidates, 224 had complete days at multiple recorded positions. A change at an
+archive boundary can also reflect a metadata revision.
+
+| Station | Six-minute file change | New position starts in station records |
+| --- | --- | --- |
+| Lanmeur `29113001` | 1 January 2020, elevation 57 to 53 m | 2 June 2026 |
+| Maripasoula `97353001` | 1 January 2025, about 2.1 km apart | 10 December 2026 |
+
+Neither station qualified for comparison. Withhold dates without a unique documented position
+and investigate discrepancies before assigning observations to a site. At Neuvic `19148001`,
+10–16 January 2021 falls in a gap in the position history. Excluding those seven days leaves
+105 of 140, below the January threshold. A station passing the coverage screen still needs a
+site review.
 
 ## Overseas clocks
 

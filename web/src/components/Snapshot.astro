@@ -2,6 +2,7 @@
 interface Props {
   data: unknown;
   sha256: string;
+  supplement?: string;
 }
 const { data, sha256 } = Astro.props;
 ---
@@ -10,5 +11,6 @@ const { data, sha256 } = Astro.props;
   type="application/json"
   id="snapshot"
   data-sha256={sha256}
+  data-supplement={Astro.props.supplement}
   set:html={JSON.stringify(data).replaceAll("<", "\\u003c")}
 ></script>

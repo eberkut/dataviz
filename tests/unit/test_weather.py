@@ -46,7 +46,21 @@ def test_identical_and_conflicting_records():
             ('01111001',1,2,3), ('01111001',1,2,2), ('01111001',3,4,4))
             t(station,slot,status,fingerprint)""")
         values, qa = obs.series(db, "01111001")
-    assert qa == {"firstSlot": 0, "lastSlot": 3, "duplicates": 2, "conflicts": 1}
+    assert qa == {
+        "firstSlot": 0,
+        "lastSlot": 3,
+        "duplicates": 2,
+        "conflicts": 1,
+        "repeated": [
+            {
+                "year": 2006,
+                "duplicates": 2,
+                "conflicts": 1,
+                "conflictingRecords": 2,
+                "discarded": 4,
+            },
+        ],
+    }
     assert values[:4].tolist() == [1, 0, 0, 4]
 
 

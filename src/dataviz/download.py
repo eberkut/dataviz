@@ -16,6 +16,11 @@ MAX_DELAY = 60
 
 def download(client: httpx2.Client, url: str, file: Path, limit: int) -> str:
     """Replace the target only on a complete GET. Return its SHA-256 digest."""
+    return receive(client, url, file, limit)[0]
+
+
+def receive(client: httpx2.Client, url: str, file: Path, limit: int) -> tuple[str, httpx2.Headers]:
+    """Pair the digest with headers from the transfer that completed."""
     file.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=file.parent) as tmp:
         partial = Path(tmp) / "partial"
@@ -37,7 +42,7 @@ def download(client: httpx2.Client, url: str, file: Path, limit: int) -> str:
                                 stream.write(chunk)
                                 digest.update(chunk)
                         partial.replace(file)
-                        return digest.hexdigest()
+                        return digest.hexdigest(), response.headers
                     if retry := response.headers.get("Retry-After"):
                         seconds = (
                             float(retry)

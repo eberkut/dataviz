@@ -77,6 +77,15 @@ function expectedRevision() {
   return revision;
 }
 
+function supplement() {
+  return readFileSync(
+    live
+      ? "../data/waiting/sensitivity.json"
+      : ".prepared/waiting.supplement.json",
+    "utf8",
+  );
+}
+
 function payload(id: string) {
   const bytes = readFileSync(
     live ? `../data/${id}/${id}.json` : `.prepared/${id}.json`,
@@ -97,7 +106,10 @@ test("the build index and downloads match all active editions", async ({
   expect(Object.keys(editions).sort()).toEqual(
     projects.map(({ id }) => id).sort(),
   );
-  const datasets: Record<string, { edition: string; sha256: string }> = {};
+  const datasets: Record<
+    string,
+    { edition: string; sha256: string; supplementSha256?: string }
+  > = {};
   for (const { id } of projects) {
     const { bytes, sha256 } = payload(id);
     datasets[id] = { edition: editions[id].edition, sha256 };
@@ -106,6 +118,9 @@ test("the build index and downloads match all active editions", async ({
     expect(response.ok(), path).toBe(true);
     expect((await response.body()).equals(bytes), path).toBe(true);
   }
+  datasets.waiting.supplementSha256 = createHash("sha256")
+    .update(supplement())
+    .digest("hex");
   const index = await request.get(
     live ? `build.json?check=${Date.now()}` : "build.json",
   );
@@ -199,14 +214,7 @@ test("the published replay follows the selected edition through a change in grad
   page,
 }) => {
   if (live) test.setTimeout(120000);
-  const study = projects.find((p) => p.id === "waiting")!;
-  const { bytes, sha256 } = payload(study.id);
-  const data = JSON.parse(bytes.toString());
-  await openRevision(page, study.slug + "rewind/", expectedRevision());
-  await expect(page.locator("#snapshot")).toHaveAttribute(
-    "data-sha256",
-    sha256,
-  );
+  const data = await openExperiment(page, "rewind/?step=25");
   const at = (step: number) =>
     data.rewind.mini.filter(
       ([, ...flips]: number[]) => flips.filter((t) => t <= step).length % 2,
@@ -220,4 +228,63 @@ test("the published replay follows the selected edition through a change in grad
   );
   await page.locator("#rw-reveal").click();
   await expect(page.locator("#rw-history")).toContainText("31–71 fail");
+});
+
+async function openExperiment(page: Page, path: string) {
+  const { bytes, sha256 } = payload("waiting");
+  const data = JSON.parse(bytes.toString());
+  const { edition } = data;
+  const study = projects.find((p) => p.id === "waiting")!;
+  await openRevision(
+    page,
+    study.slug + path + "&edition=" + edition,
+    expectedRevision(),
+  );
+  await expect(page.locator("#snapshot")).toHaveAttribute(
+    "data-sha256",
+    sha256,
+  );
+  await expect(page.locator("#view-tools")).toHaveAttribute(
+    "data-edition",
+    edition,
+  );
+  await expect(page.locator("#view-tools")).toBeVisible();
+  expect(await page.locator("#snapshot").getAttribute("data-supplement")).toBe(
+    supplement(),
+  );
+  expect(JSON.parse((await page.locator("#snapshot").textContent())!)).toEqual(
+    data,
+  );
+  return data;
+}
+
+test("the published race changes when a passing answer arrives between deadlines", async ({
+  page,
+}) => {
+  if (live) test.setTimeout(120000);
+  await openExperiment(
+    page,
+    "first-back-or-first-green/?case=8&delay=5&decision=wait",
+  );
+  await expect(page.locator("#race-case")).toHaveValue("8");
+  await expect(page.locator("#race-context")).toContainText("0 passed in time");
+  await page.locator("#race-delay").press("ArrowRight");
+  await page.locator("#race-wait").click();
+  await expect(page.locator("#race-context")).toContainText("1 passed in time");
+});
+
+test("the published wait comparison changes with the remaining budget", async ({
+  page,
+}) => {
+  if (live) test.setTimeout(120000);
+  await openExperiment(
+    page,
+    "still-running/?elapsed=10&left=10&decision=restart",
+  );
+  await expect(page.locator("#still-difference")).toContainText("+9.67");
+  await page.locator("#still-left").fill("30");
+  await expect(page.locator("#still-difference")).toContainText("−0.32");
+  await expect(page.locator("#still-result")).toContainText(
+    "No clear advantage",
+  );
 });

@@ -8,6 +8,7 @@
     "waiting": {
       "edition": "2026-12",
       "manifest": "data/waiting/manifest.json",
+      "sensitivitySha256": "cfe362242685645f95a4de4b60df145701872f3057350c0eae0a7bc422cadf67",
       "sha256": "4e2b82c35f6496a9743bd60fbec911581bb0f91a6353c9b7723022f3d32d6f70"
     }
   },

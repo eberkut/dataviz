@@ -46,13 +46,15 @@ def parquet(tmp_path, monkeypatch):
 
 
 def test_reproduce_cli(parquet, monkeypatch):
-    raw, exclusions = w._derive(parquet)
+    raw, supplement, exclusions = w._derive(parquet)
     assert exclusions == {"groupSize": 1}
     result = json.loads(raw)
     assert result["rewind"] == {"mini": [[2, 1, 2]], "openHands": [[2, 1, 2]]}
     assert result["race"]["byDelay"] == [0, *([1] * 30)]
     assert b"trial-" not in raw
     storage.replace(w.REFERENCE, raw)
+    storage.replace(w.SUPPLEMENT, supplement)
+    assert json.loads(supplement)["blindSixtieths"][:5] == [0, 30, 20, 15, 15]
     for url, path in parquet.items():
         monkeypatch.setitem(w.INPUTS, url, (path.stat().st_size, storage.digest(path.read_bytes())))
 
@@ -72,6 +74,11 @@ def test_reproduce_cli(parquet, monkeypatch):
     manifest = json.loads((w.OUTPUT / "manifest.json").read_bytes())
     assert manifest["output"]["sha256"] == storage.digest(raw)
     assert len(manifest["sources"]) == 6
+    monkeypatch.setattr(w, "_client", lambda: pytest.fail("A cached run needs no transport"))
+    w.build()
+    w.SUPPLEMENT.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="sensitivity"):
+        w.build()
     w.REFERENCE.write_bytes(b"changed")
     with pytest.raises(ValueError, match="frozen edition"):
         w.build()
@@ -108,7 +115,7 @@ def test_transfer_failure_keeps_redirect_private(tmp_path, monkeypatch):
         event_hooks={"request": [w._check_host]},
     ) as client:
         with pytest.raises(ValueError, match="transfer failed") as exc:
-            w._source(client, url)
+            w._source(lambda: client, url)
         assert "private" not in str(exc.value)
         assert not list(w.CACHE.iterdir())
 
@@ -129,16 +136,16 @@ def test_acquisition_checks(tmp_path, monkeypatch):
 
     with httpx2.Client(transport=httpx2.MockTransport(serve)) as client:
         with pytest.raises(ValueError, match="pinned digest"):
-            w._source(client, url)
+            w._source(lambda: client, url)
         assert not list(w.CACHE.iterdir())
         cached = w.CACHE / ("data_" + url.split("/data/")[1].replace("/", "_"))
         cached.write_bytes(b"bad")
         with pytest.raises(ValueError, match="Invalid cached"):
-            w._source(client, url)
+            w._source(lambda: client, url)
         cached.unlink()
         cached.symlink_to(tmp_path / "outside")
         with pytest.raises(ValueError, match="Unsafe"):
-            w._source(client, url)
+            w._source(lambda: client, url)
 
 
 @pytest.mark.parametrize("host", ["http://huggingface.co", "https://fakehf.co"])
@@ -175,3 +182,15 @@ def test_worked_examples_match_the_published_cohorts():
     counts = edition["grid"][10][9][:4]
     assert json.dumps(counts, separators=(",", ":")) in method
     assert f"{sum(counts) // 4:,} runs" in method
+
+
+@pytest.mark.parametrize("column", ["task_name", "agent", "model"])
+def test_missing_group_identity(parquet, column):
+    del parquet
+    with duckdb.connect() as db:
+        db.execute(
+            f"""COPY (SELECT * REPLACE (' ' AS {column}) FROM '0.parquet')
+            TO 'blank.parquet'"""  # noqa: S608 - fixed column names in the test
+        )
+        with pytest.raises(ValueError, match="Missing task"):
+            a.select(db, [Path("blank.parquet")])

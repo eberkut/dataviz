@@ -63,7 +63,11 @@ const canonical = new URL(href(path), Astro.site);
       {english ? "Skip to content" : "Aller au contenu"}
     </a>
     {build.profile === "fixtures" && (
-      <div class="watermark">
+      <div
+        class="watermark"
+        role="region"
+        aria-label={english ? "Example data" : "Données de démonstration"}
+      >
         {english ? "Demo" : "Démonstration"}
         {current && " · " + current.fixtureNotice}
       </div>

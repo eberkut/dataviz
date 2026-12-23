@@ -44,7 +44,8 @@ describe("five-way race", () => {
     expect(first.returned).toBe(1);
     expect(first.result).toContain("No pass");
     expect(wait.returned).toBe(2);
-    expect(wait.result).toContain("A pass");
+    expect(wait.result).toBe("You waited until 8:50. B passed at 6:26.");
+    expect(wait.context).toBe("2 of 5 finished by 8:50. 1 passed in time.");
     expect(
       wait.rows.filter((r) => r.label === "Passed" && !r.late),
     ).toHaveLength(1);
@@ -87,13 +88,16 @@ describe("five-way race", () => {
       ever: 4983,
       cases: [],
     };
-    expect(cohort(data, 5).map((r) => [r.count, r.total])).toEqual([
+    const blind = [229560, 230246, 230614, 230452, 229848, 229222];
+    expect(cohort(data, 5, blind).map((r) => [r.count, r.total])).toEqual([
       [18054, 40985],
       [3826, 8197],
+      [null, 8197],
       [4683, 8197],
       [4983, 8197],
     ]);
-    expect(data.byDelay.map((_, i) => cohort(data, i)[2].count)).toEqual(
+    expect(cohort(data, 5, blind)[2].rate).toBeCloseTo(46.6068886991);
+    expect(data.byDelay.map((_, i) => cohort(data, i, blind)[3].count)).toEqual(
       [...data.byDelay].sort((a, b) => a - b),
     );
   });

@@ -18,6 +18,7 @@ type Profile = Literal["fixtures", "production"]
 class Dataset:
     edition: str
     raw: bytes
+    supplement: bytes | None = None
 
     @property
     def sha256(self) -> str:
@@ -34,7 +35,7 @@ def _prices(profile: Profile) -> Dataset:
 
 
 def _waiting(_profile: Profile) -> Dataset:
-    return Dataset(waiting.EDITION, waiting.load())
+    return Dataset(waiting.EDITION, *waiting.load())
 
 
 LOADERS: dict[str, Callable[[Profile], Dataset]] = {"prices": _prices, "waiting": _waiting}
@@ -51,4 +52,7 @@ def resolve(profile: Profile) -> tuple[dict, dict[str, Dataset]]:
             key: {"edition": data.edition, "sha256": data.sha256} for key, data in datasets.items()
         },
     }
+    for key, data in datasets.items():
+        if data.supplement is not None:
+            index["datasets"][key]["supplementSha256"] = storage.digest(data.supplement)
     return index, datasets

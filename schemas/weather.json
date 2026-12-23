@@ -3,9 +3,40 @@
   "title": "Six-minute weather group",
   "description": "Each <code>-<id>.bin file contains one gzip member. Decode as unsigned bytes at interval ends in source time. FU is a publisher clock and must be reconciled by territory before use. Zero is unknown, 1 dry and 2 wet are checked, 3 dry and 4 wet are provisional.",
   "type": "object",
-  "required": ["version", "grid", "basis", "code", "stations"],
+  "required": ["version", "grid", "basis", "code", "stations", "inventory", "sources", "census", "seconds", "peakRSSKiB", "sampledPeakScratchBytes"],
   "properties": {
-    "version": { "const": 1 },
+    "version": { "const": 2 },
+    "inventory": { "$ref": "#/$defs/digest" },
+    "census": {
+      "type": "object",
+      "required": ["count", "sha256"],
+      "properties": {
+        "count": { "type": "integer", "minimum": 1 },
+        "sha256": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "sha256", "bytes", "retrieved", "etag", "lastModified", "binding", "rows", "inScopeRows", "usableRows", "stationIds", "exclusion"],
+        "properties": {
+          "id": { "type": "string" },
+          "sha256": { "$ref": "#/$defs/digest" },
+          "bytes": { "type": "integer", "minimum": 1 },
+          "retrieved": { "type": "string", "format": "date-time" },
+          "etag": { "type": ["string", "null"] },
+          "lastModified": { "type": ["string", "null"] },
+          "binding": { "enum": ["etag", "unverified"] },
+          "rows": { "type": "integer", "minimum": 1 },
+          "inScopeRows": { "type": "integer", "minimum": 0 },
+          "usableRows": { "type": "integer", "minimum": 0 },
+          "stationIds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+          "exclusion": { "enum": [null, "no rows in edition"] }
+        }
+      }
+    },
     "grid": {
       "const": {
         "start": "2006-01-01T00:00",
@@ -22,13 +53,32 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "bytes", "sha256"],
+        "required": ["id", "bytes", "sha256", "locations", "locationChanges", "firstSlot", "lastSlot", "duplicates", "conflicts", "repeated"],
         "properties": {
-          "id": { "type": "string", "pattern": "^[0-9]{8}$" },
+          "id": { "$ref": "#/$defs/id" },
+          "repeated": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["year", "duplicates", "conflicts", "conflictingRecords", "discarded"],
+              "properties": {
+                "year": { "type": "integer", "minimum": 2006, "maximum": 2025 },
+                "duplicates": { "type": "integer", "minimum": 0 },
+                "conflicts": { "type": "integer", "minimum": 0 },
+                "conflictingRecords": { "type": "integer", "minimum": 0 },
+                "discarded": { "type": "integer", "minimum": 0 }
+              }
+            }
+          },
+          "locations": { "type": "array", "minItems": 1 },
           "bytes": { "type": "integer", "minimum": 1 },
-          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          "sha256": { "$ref": "#/$defs/digest" }
         }
       }
     }
+  },
+  "$defs": {
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "id": { "type": "string", "pattern": "^[0-9]{8}$" }
   }
 }

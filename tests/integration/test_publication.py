@@ -337,3 +337,19 @@ def test_invalid_module(dist, code, reason):
 def test_cyclic_imports():
     a, b = "_astro/a.js", "_astro/b.js"
     assert site._modules({a}, {a: ["./b.js"], b: ["/dataviz/_astro/a.js"]}) == {a, b}
+
+
+def test_reject_stale_sensitivity(dist):
+    path = Path("data/waiting/sensitivity.json")
+    supplement = json.loads(path.read_bytes())
+    supplement["blindSixtieths"][1] -= 1
+    path.write_bytes(storage.pretty(supplement))
+    index = storage.selection()
+    index["active"]["waiting"]["sensitivitySha256"] = storage.digest(path.read_bytes())
+    storage.INDEX.write_bytes(storage.pretty(index))
+    with pytest.raises(ValueError, match="Build does not match"):
+        site.check()
+    build, _ = catalog.resolve("production")
+    (dist / "build.json").write_bytes(storage.pretty(build))
+    with pytest.raises(ValueError, match="Embedded edition"):
+        site.check()

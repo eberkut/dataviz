@@ -19,7 +19,7 @@ from dataviz.pipelines.weather import observations as obs
 from dataviz.pipelines.weather import source
 
 REFERENCES = {"29075001": [85, 99, 120, 140], "75114001": [108, 118, 129, 136]}
-VERSION = 1
+VERSION = 2
 GRID = {
     "start": "2006-01-01T00:00",
     "slots": obs.SLOTS,
@@ -33,13 +33,7 @@ METRO_WIDTH = 2
 
 def _station(db: duckdb.DuckDBPyConnection, code: str, station: str, output: Path) -> dict:
     values, qa = obs.series(db, station)
-    locations = db.execute(
-        """
-        SELECT label, lat, lon, elevation, min(slot), max(slot)
-        FROM readings WHERE station=? GROUP BY ALL ORDER BY min(slot), label, lat, lon, elevation
-        """,
-        [station],
-    ).fetchall()
+    locations = obs.locations(db, station)
     raw = gzip.compress(values.tobytes(), compresslevel=6, mtime=0)
     storage.replace(output / f"{code}-{station}.bin", raw)
     return {
@@ -47,6 +41,7 @@ def _station(db: duckdb.DuckDBPyConnection, code: str, station: str, output: Pat
         "bytes": len(raw),
         "sha256": storage.digest(raw),
         "locations": locations,
+        "locationChanges": obs.location_changes(locations),
         **qa,
         **obs.coverage(values, metropolitan=len(code) == METRO_WIDTH),
     }
@@ -65,6 +60,10 @@ def _scratch_peak(folder: Path, stop: Event) -> int:
         peak = max(peak, size)
         if stop.wait(0.25):
             return peak
+
+
+def census(ids: set[str]) -> dict:
+    return {"count": len(ids), "sha256": storage.digest(storage.pretty(sorted(ids)))}
 
 
 def process(inventory: Path, code: str, output: Path) -> None:
@@ -91,6 +90,7 @@ def process(inventory: Path, code: str, output: Path) -> None:
         peak = pool.submit(_scratch_peak, Path(tmp), stop)
         try:
             sources = source.load(db, records, Path(tmp))
+            expected = census({key for item in sources for key in item["stationIds"]})
             stations = [
                 _station(db, code, station, output)
                 for (station,) in db.execute(
@@ -108,12 +108,18 @@ def process(inventory: Path, code: str, output: Path) -> None:
         "inventory": storage.digest(raw),
         "basis": "UTC" if len(code) == METRO_WIDTH else "FU",
         "stations": stations,
+        "census": expected,
         "sources": sources,
         "seconds": time.monotonic() - start,
         "peakRSSKiB": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
         "sampledPeakScratchBytes": peak.result(),
     }
-    storage.replace(output / f"{code}.json", storage.pretty(result))
+    manifest = storage.pretty(result)
+    if len(manifest) > storage.MAX_FILE_BYTES:
+        raise ValueError(
+            f"Group {code} exceeds the collector size limit. Inspect location histories."
+        )
+    storage.replace(output / f"{code}.json", manifest)
 
 
 def decode(file: Path, station: dict) -> np.ndarray:

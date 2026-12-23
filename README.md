@@ -23,8 +23,8 @@ the source data and prepares dated editions. The [edition index](data/snapshots.
 the approved data for each publication.
 
 Astro builds the [registered pages](web/src/lib/projects.json) as one static site. TypeScript
-handles interactions in the browser, and D3 calculates chart layouts. GitHub Actions checks the
-site and deploys it to GitHub Pages.
+handles interactions in the browser. The charts use HTML, CSS and SVG, with D3 for selected
+layouts. GitHub Actions checks the site and deploys it to GitHub Pages.
 
 ## Documentation
 

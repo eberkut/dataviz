@@ -113,3 +113,80 @@ def pacific_offsets(hourly: Path, station: str, archive: Path) -> list[tuple]:
             """,
             [str(archive), str(hourly), station],
         ).fetchall()
+
+
+def classification(hourly: Path, minutes: Path, *, metropolitan: bool) -> dict:
+    """Compare exact-zero decisions on ten interval ends, including hours with no rain."""
+    with duckdb.connect(config={"threads": 1, "memory_limit": "1GB"}) as db:
+        db.execute(
+            """
+            CREATE TEMP TABLE totals AS
+            WITH samples AS (
+                SELECT NUM_POSTE AS station,
+                       strptime(AAAAMMJJHHMN, '%Y%m%d%H%M') AS stamp,
+                       RR::DECIMAL(8,2) AS mm
+                FROM read_csv(?, delim=';', all_varchar=true, parallel=false)
+                WHERE QRR IN ('0','1','9') AND RR::DECIMAL(8,2) >= 0
+            )
+            SELECT station, date_trunc('hour', stamp + INTERVAL 59 MINUTE) AS boundary,
+                   sum(mm) AS fine
+            FROM samples
+            WHERE minute(stamp) % 6 = 0
+            GROUP BY station, boundary
+            -- One bit per six-minute position. Reject duplicates even if another slot is absent.
+            HAVING count(*) = 10 AND bit_count(bit_or(1 << (minute(stamp) // 6))) = 10
+            """,
+            [str(minutes)],
+        )
+        db.execute(
+            """
+            CREATE TEMP TABLE paired AS
+            WITH hours AS (
+                SELECT NUM_POSTE AS station, strptime(AAAAMMJJHH, '%Y%m%d%H') AS boundary,
+                       RR1::DECIMAL(8,2) AS coarse, QRR1 AS flag
+                FROM read_csv(?, delim=';', all_varchar=true, parallel=false)
+                WHERE QRR1 IN ('0','1','9') AND RR1::DECIMAL(8,2) >= 0
+                QUALIFY count(*) OVER (PARTITION BY station, boundary) = 1
+            )
+            SELECT station, boundary, fine, coarse, flag
+            FROM hours FULL JOIN totals USING (station, boundary)
+            """,
+            [str(hourly)],
+        )
+        hours = db.execute(
+            """
+            SELECT flag, count(fine), count(coarse), count(*) FILTER (fine != coarse),
+                   count(*) FILTER (fine > 0 AND coarse = 0),
+                   count(*) FILTER (fine = 0 AND coarse > 0)
+            FROM paired GROUP BY flag ORDER BY flag
+            """
+        ).fetchall()
+        disagreements = db.execute(
+            """
+            SELECT station, boundary, fine, coarse, flag FROM paired
+            WHERE (fine = 0) != (coarse = 0) ORDER BY station, boundary
+            """
+        ).fetchall()
+        result = {"hours": hours, "disagreements": disagreements}
+        if metropolitan:
+            result["walks"] = db.execute(
+                """
+                WITH local_hours AS (
+                    SELECT station, timezone('Europe/Paris', timezone('UTC', boundary)) AS civil,
+                           fine, coarse, flag
+                    FROM paired WHERE fine IS NOT NULL AND coarse IS NOT NULL
+                ), walks AS (
+                    SELECT station, civil::DATE AS day, bool_or(flag = '9') AS provisional,
+                           sum(fine) FILTER (hour(civil) BETWEEN 11 AND 13) AS total_fine,
+                           sum(coarse) FILTER (hour(civil) BETWEEN 11 AND 13) AS total_coarse
+                    FROM local_hours WHERE hour(civil) BETWEEN 10 AND 18
+                    GROUP BY station, day HAVING count(*) = 9
+                )
+                SELECT provisional, count(*), countif(total_fine = 0), countif(total_coarse = 0),
+                       countif(total_fine > 0 AND total_coarse = 0),
+                       countif(total_fine = 0 AND total_coarse > 0),
+                       countif(total_fine <= 0.1), countif(total_coarse <= 0.1)
+                FROM walks GROUP BY provisional ORDER BY provisional
+                """
+            ).fetchall()
+        return result

@@ -17,7 +17,7 @@ try {
     const meta = JSON.parse(
       await readFile(join(folder, group + ".json"), "utf8"),
     );
-    assert.equal(meta.version, 1);
+    assert.equal(meta.version, 2);
     assert.equal(meta.basis, "UTC");
     assert.equal(meta.code, group);
     assert.deepEqual(meta.grid, {

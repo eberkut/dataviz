@@ -4,6 +4,10 @@ function get<T extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as T;
 }
 
+export function sensitivity(): typeof import("../../../.prepared/waiting.supplement.json") {
+  return JSON.parse(get("snapshot").dataset.supplement!);
+}
+
 function edition() {
   return get("view-tools").dataset.edition!;
 }
@@ -92,11 +96,15 @@ export function bindTools(viewUrl: () => string, chart: () => string) {
       } catch {
         if (id === generation)
           notice.textContent =
-            "Couldn’t save the chart. The numbers are available on this page.";
+            format === "png"
+              ? "Couldn’t save the PNG. Try Save SVG instead."
+              : "Couldn’t save the SVG. The numbers are available on this page.";
       }
     };
   }
   tools.hidden = false;
+  get("view-start").hidden = true;
+  get("view-number").hidden = false;
   get("view-static").hidden = true;
   return () => {
     clear();
