@@ -1,5 +1,6 @@
 import {
   credit,
+  weekReference,
   descriptions,
   euro,
   formats,
@@ -70,6 +71,7 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   const title = product.name + " · " + months[state.month - 1];
   const result = stats(data, state);
   const answer = summary(data, state);
+  const context = [result.basis, result.exception].filter(Boolean).join(" ");
   const comparison = state.matched
     ? "Semaines communes aux deux formats"
     : state.product === "courgette"
@@ -85,7 +87,7 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   const description = svgElement(
     "desc",
     {},
-    `${comparison}. ${answer} ${result.basis}`,
+    `${comparison}. ${answer} ${context} ${weekReference}`,
   );
   root.append(
     svgElement("title", {}, "À prix mûr · " + title),
@@ -159,7 +161,7 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   y += 12;
   paragraph(answer, 30, 700);
   y += 5;
-  paragraph(result.basis, 26);
+  paragraph(context, 26);
   y += 25;
   const chart = calendar(wheel, y);
   if (!state.thursday)
@@ -197,6 +199,7 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   const row = result.rows[index];
   if (row) {
     const heading =
+      "Semaine du " +
       french(row.date) +
       " · " +
       product.name +
@@ -238,6 +241,7 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
     "Prix moyens TTC au kilo en grandes et moyennes surfaces · France et autres origines",
     23,
   );
+  paragraph(weekReference, 23);
   paragraph(
     `${credit} · M${product.market} · Du ${french(start)} au ${french(end)}`,
     23,

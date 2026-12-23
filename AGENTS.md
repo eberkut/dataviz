@@ -1,6 +1,6 @@
 # Working on dataviz
 
-Start with the [working example](README.md#try-the-june-comparison) and
+Start with the [local preview](CONTRIBUTING.md#local-preview) and
 [architecture](docs/architecture.md). Check the current worktree and preserve unrelated changes.
 
 - Follow the [route registry](web/src/lib/projects.json), [active selection](data/snapshots.json)

@@ -25,6 +25,8 @@ export const months =
     " ",
   );
 export const formats = { vrac: "En vrac", filet: "En filet de 1 kg" };
+export const weekReference =
+  "Le jeudi sert de repère pour les prix moyens de la semaine.";
 export const credit = "FranceAgriMer / RNM · Détail GMS";
 export const euro = (n: number) =>
   (n / 100).toFixed(2).replace(".", ",") + " €/kg";
@@ -49,7 +51,13 @@ export function readState(query: URLSearchParams, data: Data): State {
   const product =
     products(data).find((s) => s.key === query.get("produit"))?.key ??
     initial.product;
-  const month = Number(query.get("mois"));
+  const requestedMonth = Number(query.get("mois"));
+  const month =
+    Number.isInteger(requestedMonth) &&
+    requestedMonth >= 1 &&
+    requestedMonth <= 12
+      ? requestedMonth
+      : initial.month;
   const sort = query.get("tri");
   const date = query.get("jeudi");
   const amount = query.get("prime") ?? "";
@@ -69,10 +77,7 @@ export function readState(query: URLSearchParams, data: Data): State {
     ...(date && data.weeks.includes(date) && Number(date.slice(5, 7)) === month
       ? { thursday: date }
       : {}),
-    month:
-      Number.isInteger(month) && month >= 1 && month <= 12
-        ? month
-        : initial.month,
+    month,
     pack:
       product === "courgette" && query.get("format") === "filet"
         ? "filet"
@@ -156,19 +161,25 @@ export const descriptions = {
   future: "Hors période",
 };
 
-function comparableWeeks(data: Data, s: State, pack: Pack) {
-  const series = selected(data, { ...s, pack });
-  return data.weeks.filter(
-    (date, i) =>
-      Number(date.slice(5, 7)) === s.month && !series.values[i]!.includes(null),
-  ).length;
-}
-
-function support(count: number) {
-  if (!count) return "aucune semaine comparable";
-  return count === 1
-    ? "une seule semaine comparable"
-    : count + " semaines comparables";
+function support(valid: Row[], possible: number, matched = false) {
+  if (!valid.length) return "aucune semaine comparable";
+  const first = valid[0]!;
+  const years = [...new Set(valid.map((row) => row.date.slice(0, 4)))];
+  const count =
+    valid.length === 1 ? "une seule semaine" : valid.length + " semaines";
+  const period =
+    years.length === 1
+      ? ", en " + months[first.month - 1] + " " + years[0]
+      : years.length === 2
+        ? ", en " + years.join(" et ")
+        : " (" + years.length + " années, jusqu’en " + years.at(-1) + ")";
+  return (
+    count +
+    (matched ? "" : valid.length === 1 ? " comparable" : " comparables") +
+    " sur " +
+    possible +
+    period
+  );
 }
 
 function missingPrices(rows: Row[]) {
@@ -180,46 +191,49 @@ function missingPrices(rows: Row[]) {
   const count = domestic || imported;
   const origin = domestic ? "français" : "importé";
   const missing = domestic ? "importé" : "français";
-  return `Prix ${origin} relevé ${count} jeudi${count > 1 ? "s" : ""} sur ${rows.length}. Aucun prix ${missing} relevé.`;
+  return `Prix ${origin} relevé ${count} semaine${count > 1 ? "s" : ""} sur ${rows.length}. Aucun prix ${missing} relevé.`;
 }
 
-function coverage(
-  data: Data,
-  s: State,
-  rows: Row[],
-  total: number,
-  own: number,
-) {
+function coverage(data: Data, s: State, rows: Row[], valid: Row[], own: Row[]) {
   let alternative: Pack | undefined;
   let basis: string;
-  if (s.product === "courgette" && (!s.matched || !total)) {
+  if (s.product === "courgette" && (!s.matched || !valid.length)) {
     const other = s.pack === "filet" ? "vrac" : "filet";
-    const otherWeeks = comparableWeeks(data, s, other);
-    const loose = s.pack === "vrac" ? own : otherWeeks;
-    const net = s.pack === "filet" ? own : otherWeeks;
-    if (s.matched && (own || otherWeeks)) alternative = own ? s.pack : other;
-    if (!own) {
+    const otherWeeks = observations(
+      data,
+      { ...s, pack: other },
+      s.month,
+    ).filter((row) => row.gap !== null);
+    if (s.matched && (own.length || otherWeeks.length))
+      alternative = own.length ? s.pack : other;
+    if (!own.length) {
       const current = s.pack === "filet" ? "En filet" : "En vrac";
       basis = current + " · " + missingPrices(rows);
-      if (otherWeeks)
+      if (otherWeeks.length)
         basis +=
           (other === "filet" ? " En filet, " : " En vrac, ") +
-          support(otherWeeks) +
+          support(otherWeeks, rows.length) +
           ".";
     } else {
+      const loose = s.pack === "vrac" ? own : otherWeeks;
+      const net = s.pack === "filet" ? own : otherWeeks;
       basis =
-        loose >= 5 && net >= 5 && !s.matched
-          ? "Chaque format est comparé sur les semaines où les deux prix sont connus."
-          : "En vrac, " + support(loose) + ". En filet, " + support(net) + ".";
+        "En vrac, " +
+        support(loose, rows.length) +
+        ". En filet, " +
+        support(net, rows.length) +
+        ".";
     }
-  } else if (total === 0) {
+  } else if (!valid.length) {
     basis = missingPrices(rows);
-  } else if (total < 5) {
-    basis = "Échantillon limité à " + support(total) + ".";
+  } else if (s.matched) {
+    basis =
+      "Les quatre prix sont connus pour " +
+      support(valid, rows.length, true) +
+      ".";
   } else {
-    basis = s.matched
-      ? "Seules les semaines où les quatre prix sont connus sont retenues."
-      : "Seules les semaines où les deux prix sont connus sont retenues.";
+    const sample = support(valid, rows.length);
+    basis = sample.charAt(0).toUpperCase() + sample.slice(1) + ".";
   }
   return { basis, alternative };
 }
@@ -240,7 +254,7 @@ export function totals(rows: Row[]) {
   const years = new Set(valid.map((row) => row.date.slice(0, 4))).size;
   const latest = valid.at(-1)?.date;
   const period = latest
-    ? `${years} année${years > 1 ? "s" : ""} · dernière comparaison le ${french(latest)}`
+    ? `${years} année${years > 1 ? "s" : ""} · dernière comparaison · semaine du ${french(latest)}`
     : "";
   return { valid, count, additional, total, average, result, period };
 }
@@ -249,38 +263,30 @@ export function stats(data: Data, s: State) {
   const rows = observations(data, s, s.month);
   const { valid, ...numbers } = totals(rows);
   const { total } = numbers;
-  const lastPair = valid.at(-1)?.date;
-  const lastSurvey = rows.at(-1)?.date;
-  const lastYear =
-    lastPair && lastPair.slice(0, 4) !== lastSurvey?.slice(0, 4)
-      ? lastPair.slice(0, 4)
-      : null;
-  const own = rows.filter((w) => w.gap !== null).length;
+  const own = s.matched ? rows.filter((w) => w.gap !== null) : valid;
   const hasQuote = rows.some((w) => w.fr !== null || w.foreign !== null);
-  const support = coverage(data, s, rows, total, own);
+  const support = coverage(data, s, rows, valid, own);
+  let exception = "";
   if (total && !numbers.count) {
     const minimum = Math.min(...valid.map((row) => row.gap!));
-    support.basis +=
-      " Le prix français dépassait le prix importé d’au moins " +
+    exception =
+      "Le prix français dépassait le prix importé d’au moins " +
       euro(minimum) +
       ".";
   } else if (total - numbers.count === 1) {
     const over = valid.find((row) => row.status === "higher")!;
-    support.basis +=
-      " Seul dépassement le " +
+    exception =
+      "Seul dépassement la semaine du " +
       french(over.date) +
       " : " +
       signedGap(over.gap) +
       " par rapport au prix importé.";
   }
-  if (lastYear)
-    support.basis +=
-      " Dernière comparaison en " + months[s.month - 1] + " " + lastYear + ".";
   const unit = total
     ? total === 1
       ? "semaine"
       : "semaines"
-    : own
+    : own.length
       ? "0 en commun"
       : hasQuote
         ? "prix incomplets"
@@ -289,9 +295,9 @@ export function stats(data: Data, s: State) {
     rows,
     ...numbers,
     unit,
-    own,
-    lastYear,
+    own: own.length,
     ...support,
+    exception,
   };
 }
 
@@ -359,10 +365,27 @@ export function summary(data: Data, s: State) {
       : net.result + " en filet de 1 kg.";
     return notice + criterion + " " + answer;
   }
+  if (s.matched && loose.total === 1) {
+    const week = loose.rows.find(
+      (w) => w.status !== "missing" && w.status !== "excluded",
+    )!;
+    const outcome = loose.count
+      ? net.count
+        ? "les deux formats respectaient votre budget"
+        : "seul le vrac respectait votre budget"
+      : net.count
+        ? "seul le filet respectait votre budget"
+        : "les deux formats dépassaient votre budget";
+    return (
+      "Une seule semaine commune. La semaine du " +
+      french(week.date) +
+      ", " +
+      outcome +
+      "."
+    );
+  }
   const comparison = s.matched
-    ? (loose.total === 1
-        ? "Sur le seul jeudi commun, le prix français"
-        : "Sur les mêmes jeudis, le prix français") + predicate
+    ? "Sur les mêmes semaines, le prix français" + predicate
     : criterion;
   return (
     comparison +

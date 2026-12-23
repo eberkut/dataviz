@@ -275,6 +275,7 @@ path.chosen {
 }
 .guide,
 #basis,
+#exception,
 #gain,
 #week-context,
 #week-help,
@@ -447,10 +448,12 @@ caption {
   font-weight: 680;
 }
 tr.chosen,
+#invalid-week,
 #unavailable,
 #stale {
   background: var(--pear);
 }
+#invalid-week,
 #unavailable,
 #stale {
   padding: 0.65rem;
@@ -595,11 +598,11 @@ body:has(#fallback:not([hidden])) .enhanced {
   .filters > :not(.lead, .pack-controls, .shortcuts) {
     order: 3;
   }
-  .filters:has(#packs[hidden]) > #basis,
+  .filters:has(#packs[hidden], #pack-basis:not([hidden])) > #basis,
   .filters:has(#independent:not([hidden])) > :is(#basis, #independent) {
     order: 1;
   }
-  .filters:has(#packs[hidden]) > #basis {
+  .filters:has(#packs[hidden], #pack-basis:not([hidden])) > #basis {
     margin-bottom: 0.75rem;
   }
   .adjust {
@@ -882,6 +885,7 @@ body:has(#fallback:not([hidden])) .enhanced {
 #outside:not(:empty) {
   color: var(--red);
 }
+#paired-period,
 #weekly-detail,
 #season,
 #produit {
@@ -892,17 +896,17 @@ body:has(#fallback:not([hidden])) .enhanced {
   text-decoration: underline;
   font-variant-numeric: tabular-nums;
 }
-#focus table {
+:is(#focus, .pair-detail) table {
   font-size: 0.92rem;
 }
-#focus td,
-#focus th:not(:first-child) {
+:is(#focus, .pair-detail) td,
+:is(#focus, .pair-detail) th:not(:first-child) {
   text-align: right;
 }
-#focus .current-pack {
+:is(#focus, .pair-detail) .current-pack {
   background: #e8e8d4;
 }
-#focus p {
+:is(#focus, .pair-detail) p {
   font-size: 0.9rem;
 }
 .paired-grid {
@@ -918,7 +922,11 @@ body:has(#fallback:not([hidden])) .enhanced {
 .paired-grid h3 {
   margin: 0;
 }
+#paired-period::first-letter {
+  text-transform: uppercase;
+}
 #paired-limit {
+  white-space: pre-line;
   font-weight: 650;
 }
 #pairs {
@@ -934,12 +942,39 @@ body:has(#fallback:not([hidden])) .enhanced {
   padding: 0;
   text-align: right;
   font-size: inherit;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  scroll-margin-block: 3.5rem;
+}
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+button.pair-line span:first-child {
+  white-space: pre-line;
+  line-height: 1.15;
+  text-align: center;
+}
+.pair-detail {
+  padding: 0.5rem 0 1rem;
+  scroll-margin-block: 6rem 1rem;
+}
+.pair-detail p {
+  margin-top: 0.5rem;
+}
+#compare-month {
+  text-decoration: underline;
 }
 .pair-line.first {
   border-top: 1px solid var(--ink);
 }
 .pair-line:hover,
 .pair-line.chosen {
+  color: var(--ink);
   background: #e8e8d4;
 }
 .pair-line.chosen {
@@ -999,6 +1034,10 @@ body:has(#fallback:not([hidden])) .enhanced {
   color: var(--red);
 }
 .axis {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 2;
   font-weight: 750;
 }
 .axis b {
@@ -1034,7 +1073,7 @@ body:has(#fallback:not([hidden])) .enhanced {
   .pair-line span:nth-child(2) {
     margin-inline: 0.9rem;
   }
-  #focus table {
+  :is(#focus, .pair-detail) table {
     font-size: 0.8rem;
   }
 }
@@ -1049,7 +1088,29 @@ body:has(#fallback:not([hidden])) .enhanced {
     height: 2rem;
     margin-inline: 1.5rem;
   }
-  #focus table {
-    table-layout: fixed;
+  .axis {
+    position: static;
+  }
+  .pair-detail {
+    scroll-margin-top: 5rem;
+  }
+  :is(#focus, .pair-detail) thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  :is(#focus, .pair-detail) tr {
+    display: grid;
+    padding: 0.3rem;
+  }
+  :is(#focus, .pair-detail) :is(td, th) {
+    padding: 0;
+    border: 0;
+  }
+  :is(#focus, .pair-detail) td {
+    display: flex;
+    justify-content: space-between;
+  }
+  :is(#focus, .pair-detail) td::before {
+    content: attr(data-label);
   }
 }

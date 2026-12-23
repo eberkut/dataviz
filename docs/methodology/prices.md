@@ -42,7 +42,7 @@ not, so the two series remain separate.
    label gives no packaging information. Exclude specific foreign countries and unmatched products.
 3. Keep each price in integer euro cents per kilogram including VAT. A 500 g pack quoted per
    kilogram needs no further conversion. An absent quote remains null. Group weeks by the month and
-   year of their Thursday.
+   year of their Thursday. The date identifies a survey week. RNM reports weekly averages.
 4. Subtract the outside-France price from the French price. A nonpositive difference qualifies even
    at zero premium. A positive difference qualifies up to and including the selected premium. With
    either price missing, omit the week from both counts.
@@ -55,17 +55,21 @@ The month menu counts comparable weeks for the selected product, format and matc
 Changing the premium affects how many of those weeks fall within budget. The monthly bars show that
 fraction. A zero numerator means none qualified. A dash means no weeks qualified for comparison,
 even before applying the budget. The two origins may have quotes in different weeks. In matched
-mode, both formats must have complete price pairs on the same Thursday.
+mode, both formats must have complete price pairs in the same week.
 
-When only one origin has quotes, the count covers all Thursdays for that month in the survey window,
+When only one origin has quotes, the count covers all weeks for that month in the survey window,
 including those without prices. If the current selection has no comparable weeks, the page suggests
 the month with the most comparable weeks, choosing the first in calendar order on a tie. If a format
 has pairs outside the common weeks, its shortcut takes priority.
 
+The page and exports show how many survey weeks have comparable prices and which years they
+represent. With independent weeks, each format has its own coverage. A single observation from an
+earlier year can yield 1/1 even when recent prices are missing.
+
 The market table includes only series with comparable weeks in the selected month. Each product
 uses its own weeks. The table and monthly bars give the number of distinct years with comparable
 weeks and the date of the last comparison. One week suffices to represent a year. A year still in
-progress contributes only Thursdays in the survey window.
+progress contributes only weeks in the survey window.
 
 For example, the June table can show 25 weeks for nets even when the calendar shows only 17 weeks
 shared with loose courgettes. Selecting a row opens the calendar on that product's own weeks.
@@ -81,32 +85,50 @@ appear last, in alphabetical order.
 
 ## Reproduce the June example
 
-With the [Python dependencies installed](../../CONTRIBUTING.md), run
-`uv run pytest -q tests/unit/test_prices.py::test_frozen_june`. This offline test reads the
-[June fixture](../../tests/fixtures/prices.json), derived from RNM on 22 December 2026. It retains
-June observations from 2021 through 2026. Other months are deliberately blank in this example.
+Start the [local preview](../../CONTRIBUTING.md#local-preview) and choose **Explorer À prix mûr**.
+The [example dataset](../../tests/fixtures/prices.json) contains June prices from 2021 through
+2026, extracted from RNM on 22 December 2026. Other months are deliberately blank.
 
-On 15 June 2023 the loose prices were €2.29/kg for France and €2.27/kg for other origins. The 1 kg
-net prices were €2.36/kg and €2.03/kg respectively. At a €0.25/kg premium, the loose difference of 2
-cents qualifies and the net difference of 33 cents exceeds the limit.
+1. Leave **Comparer les mêmes semaines** checked and switch from **En vrac** to **En filet de
+   1 kg**. The first row below gives the results at zero premium.
+2. Raise **Supplément accepté** to **0,25 €/kg**. More weeks qualify, but both formats still use
+   the same 17 weeks.
+3. Clear **Comparer les mêmes semaines** to include every week with both prices for the selected
+   format.
 
 | June comparison | Loose | 1 kg net |
 | --- | ---: | ---: |
 | Shared weeks at €0/kg | 16/17 | 3/17 |
 | Shared weeks at €0.25/kg | 17/17 | 13/17 |
+| Independent weeks at €0.25/kg | 18/18 | 20/25 |
 | Independent weeks at €0/kg | 17/18 | 8/25 |
 
-### Compare formats on the same dates
+Run `uv run pytest -q tests/unit/test_prices.py::test_frozen_june` to check the June calculation
+offline.
 
-On 4 June 2026, the French price was €2.34/kg for loose courgettes and €2.08/kg for nets.
-Imports cost €2.51/kg and €1.89/kg respectively. The French net cost €0.26/kg less than the French
-loose courgettes, yet the gap against imports was higher for nets (+€0.19/kg versus −€0.17/kg).
+### Compare formats in the same week
 
-These comparisons answer different questions. On the 17 shared Thursdays in the June example:
+Check **Comparer les mêmes semaines** again and leave the premium at €0.25/kg.
 
-- The French price was lower for nets than for loose courgettes on four Thursdays.
-- The French price minus the import price was lower for loose courgettes on all 17 Thursdays.
-- The gaps had opposite signs on 13 Thursdays. A zero gap counts as parity and belongs to neither
+1. Under **Au fil des semaines**, select the week of 15 June 2023. Loose courgettes cost €2.29/kg
+   for France and €2.27/kg for other origins. The two-cent gap falls within the limit. In 1 kg
+   nets, the prices were €2.36/kg and €2.03/kg. The €0.33/kg gap exceeds the limit.
+2. Open **Vrac et filet** and select the week of 4 June 2026. The table beneath the row shows
+   French prices of €2.34/kg for loose courgettes and €2.08/kg for nets. Imports cost €2.51/kg and
+   €1.89/kg respectively. The French net cost €0.26/kg less than loose French courgettes, yet only
+   the loose price beat imports.
+3. Open **Tableau des prix hebdomadaires** to compare that week with the rest of June for the
+   selected format.
+4. Choose **Partager** to link to the selected week. The **PNG** and **SVG** downloads include
+   the four prices and both gaps.
+
+The 17 shared weeks in June illustrate how the choice of comparison changes the result.
+
+- The French price was lower for nets than for loose courgettes in four weeks.
+- The French price minus the import price was lower for loose courgettes in all 17 weeks.
+- The loose price was closer to its imported equivalent in six weeks. Distance to parity is the
+  absolute value of the gap. A larger saving puts the price further from parity.
+- The gaps had opposite signs in 13 weeks. A zero gap counts as parity and belongs to neither
   side.
 
 The premium changes the budget test only. It leaves the signed gaps and these comparisons intact.

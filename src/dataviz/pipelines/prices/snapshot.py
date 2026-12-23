@@ -295,6 +295,14 @@ def compare(new: Snapshot, old: Snapshot) -> dict:
         "calendarExtended": end > prior_end,
         "latestObservation": latest,
         "pendingMarkets": sorted(m for m, d in latest.items() if d < end),
+        "coverageWindows": {
+            name: {
+                "edition": snapshot.edition,
+                "start": str(snapshot.weeks[-prices.WINDOW :][0]),
+                "end": str(snapshot.weeks[-1]),
+            }
+            for name, snapshot in (("previous52", old), ("latest52", new))
+        },
         "decliningOrigins": declines,
         "revisedRows": revised_rows,
         "june": {"before": _june(old), "after": _june(new)},

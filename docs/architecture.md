@@ -1,8 +1,15 @@
-# From survey to chart
+# Site architecture
+
+The [route registry](../web/src/lib/projects.json) determines which publications appear on the
+site. The [edition index](../data/snapshots.json) determines which data each one uses. Python
+prepares the selected editions before Astro builds the pages. A refresh produces a candidate
+for review and leaves the published site unchanged.
+
+## From survey to chart
 
 The [price pipeline](../src/dataviz/pipelines/prices/source.py) requests weekly FranceAgriMer RNM
 exports only during refresh. It decodes SYLK records and pairs quotes according to the
-[price method](methodology/prices.md). For example, on 15 June 2023 the loose quotes become the
+[price method](methodology/prices.md). For the week of 15 June 2023 the loose quotes become the
 integer pair `[229, 227]`. The chart compares the two-cent difference directly with a premium in
 cents per kilogram.
 
@@ -59,12 +66,13 @@ Astro renders the [registered routes](../web/src/lib/projects.json) and a comple
 [model](../web/src/projects/prices/model.ts) computes the answer at build time and in the browser.
 The [browser controls](../web/src/projects/prices/interactive.ts) read the embedded edition. The
 calendar, weekly detail and tables share the same selection. Links preserve the comparison,
-selected Thursday and product sort order, along with the edition and data digest.
+selected week and product sort order, along with the edition and data digest. If the date falls
+outside the selected month or edition, the page explains the fallback and offers a corrected link.
 
 The weekly panel initially shows the first comparable Thursday, or the first available date if no
 prices can be compared. Only an explicit selection pins a date on the calendar and adds it to the
 link and downloads. The [paired view](../web/src/projects/prices/paired.ts) aligns the two formats
-by Thursday. Its scale includes both sets of gaps and stays centred on zero as the premium moves.
+by survey week. Its scale includes both sets of gaps and stays centred on zero as the premium moves.
 
 Moving the slider reuses the calendar paths and weekly controls. Only weeks that cross the threshold
 need a new status. The [history helper](../web/src/lib/navigation.ts) combines successive slider

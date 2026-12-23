@@ -21,6 +21,8 @@ def test_frozen_june():
     assert counts(net, 25, loose) == (13, 17)
     assert counts(loose, 0) == (17, 18)
     assert counts(net, 0) == (8, 25)
+    assert counts(loose, 25) == (18, 18)
+    assert counts(net, 25) == (20, 25)
 
 
 def test_week53_blank_tie_and_one_sided_quote(sylk):

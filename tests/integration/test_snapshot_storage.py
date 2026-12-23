@@ -2,6 +2,7 @@ import json
 import shutil
 from pathlib import Path
 
+import httpx2
 import pytest
 from typer.testing import CliRunner
 
@@ -88,12 +89,14 @@ def test_noop_and_outage(checkout, monkeypatch):
 def test_malformed_export_preserves_candidate_and_offline_build(checkout, monkeypatch, export_form):
     before = db.load()
 
-    def respond(_client, url, form=None):
-        if form is None:
-            return export_form(url.split("?M")[1][:4])
-        return b"<html>Temporarily unavailable</html>"
+    def respond(request):
+        if request.method == "GET":
+            market = request.url.query.decode()[1:5]
+            return httpx2.Response(200, content=export_form(market))
+        return httpx2.Response(200, content=b"<html>Temporarily unavailable</html>")
 
-    monkeypatch.setattr(db.prices, "_request", respond)
+    client = httpx2.Client(transport=httpx2.MockTransport(respond))
+    monkeypatch.setattr(db.prices.httpx2, "Client", lambda **_kwargs: client)
     with pytest.raises(ValueError, match="SYLK response"):
         db.refresh(checkout)
     assert db.load(checkout) == before

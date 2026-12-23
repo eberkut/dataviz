@@ -94,17 +94,21 @@ test("the premium control stays under a stationary finger", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openPrices(page);
-  const more = page.locator("#more");
-  await more.scrollIntoViewIfNeeded();
-  const box = await more.boundingBox();
-  if (!box) throw Error("Missing premium control");
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2 + 5;
-  for (let i = 0; i < 5; i++) {
-    if (browserName === "webkit") await page.touchscreen.tap(x, y);
-    else await page.mouse.click(x, y);
+  for (const matched of [true, false]) {
+    await page.locator("#commun").setChecked(matched);
+    await page.locator("#prime").fill("0");
+    const more = page.locator("#more");
+    await more.scrollIntoViewIfNeeded();
+    const box = await more.boundingBox();
+    if (!box) throw Error("Missing premium control");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2 + 5;
+    for (let i = 0; i < 5; i++) {
+      if (browserName === "webkit") await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+    }
+    await expect(page.locator("#prime")).toHaveValue("25");
   }
-  await expect(page.locator("#prime")).toHaveValue("25");
 });
 
 test("static fallback retries the requested comparison after a script outage", async ({
