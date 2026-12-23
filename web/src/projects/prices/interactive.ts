@@ -48,7 +48,10 @@ const next = element<HTMLButtonElement>("next-week");
 const independent = element<HTMLButtonElement>("independent");
 const timeline = element("timeline");
 const sources = element<HTMLDetailsElement>("sources");
-const correction = element("unavailable").querySelector("a")!;
+const invalidWeek = element("invalid-week");
+const corrections = document.querySelectorAll<HTMLAnchorElement>(
+  "#unavailable a, #invalid-week a",
+);
 const fixture = !!document.querySelector(".watermark");
 let state = initial;
 let exportRequest = 0;
@@ -64,7 +67,9 @@ function fromUrl(event?: PopStateEvent) {
   const restoreTimeline = timeline.contains(document.activeElement);
   const restorePanel = document.activeElement?.closest("#pairs, #weeks");
   state = readState(query, data);
-  correction.href = queryOf(state, data.edition, digest);
+  invalidWeek.hidden = !query.has("jeudi") || !!state.thursday;
+  for (const link of corrections)
+    link.href = queryOf(state, data.edition, digest);
   render();
   if (location.hash === "#sources") sources.open = true;
   const focusId = event?.state?.focusId;
@@ -84,19 +89,25 @@ function fromUrl(event?: PopStateEvent) {
     });
   }
 }
-function navigate(next: State, continuous = false, origin?: string) {
+function navigate(
+  next: State,
+  continuous = false,
+  origin?: string,
+  destination?: string,
+) {
   const prior = state;
   state = next;
   element("unavailable").hidden = true;
+  invalidWeek.hidden = true;
   const url = queryOf(state, data.edition, digest);
   if (continuous) navigation.replace(url);
-  else navigation.push(url, origin, origin ? "story" : undefined);
+  else navigation.push(url, origin, destination);
   render(prior);
 }
 const price = (n: number | null) => (n === null ? "—" : euro(n));
 function inspect(row: Row) {
   return [
-    french(row.date),
+    "Semaine du " + french(row.date),
     "France " + price(row.fr),
     "hors France " + price(row.foreign),
     "écart " + gap(row.gap),
@@ -110,7 +121,8 @@ function pairedDetail(index: number) {
   const a = loose[index]!,
     b = net[index]!;
   const table = document.createElement("table");
-  table.createCaption().textContent = french(a.date) + " · Prix TTC en €/kg";
+  table.createCaption().textContent =
+    "Semaine du " + french(a.date) + " · Prix TTC en €/kg";
   const head = table.createTHead().insertRow();
   for (const label of ["Format", "France", "Hors France", "Écart"]) {
     const cell = document.createElement("th");
@@ -128,13 +140,15 @@ function pairedDetail(index: number) {
         gap(w.gap),
       ].map((value) => value.replace(" €/kg", "")),
     );
+    for (const cell of row.querySelectorAll("td"))
+      cell.dataset.label = head.cells[cell.cellIndex]!.textContent;
     row.classList.toggle("current-pack", i === (state.pack === "vrac" ? 0 : 1));
     body.append(row);
   }
   const note = document.createElement("p");
   if (a.gap === null || b.gap === null)
     note.textContent =
-      "Prix manquant (—). Ce jeudi ne compte pas dans les semaines communes.";
+      "Prix manquant (—). Cette semaine est exclue de la comparaison.";
   else {
     const diff = b.fr! - a.fr!;
     note.textContent =
@@ -146,6 +160,28 @@ function pairedDetail(index: number) {
           " que le vrac.";
   }
   element("focus").replaceChildren(table, note);
+  const plot = element("pairs");
+  plot.querySelector(".pair-detail")?.remove();
+  const selected = plot.querySelector("button.chosen");
+  if (selected) {
+    const detail = document.createElement("div");
+    detail.className = "pair-detail";
+    detail.append(table.cloneNode(true), note.cloneNode(true));
+    selected.after(detail);
+  }
+}
+
+const day = new Intl.DateTimeFormat("fr-FR", {
+  day: "2-digit",
+  month: "short",
+  timeZone: "UTC",
+});
+
+function spoken(text: string) {
+  const hint = document.createElement("small");
+  hint.className = "spoken";
+  hint.textContent = text;
+  return hint;
 }
 
 function drawPairs() {
@@ -158,18 +194,28 @@ function drawPairs() {
   const { common, min, max, smaller, opposite, cheaper } = pair;
   const n = common.length;
   element("paired-period").textContent =
-    "Écarts en " + months[state.month - 1] + " · centimes par kilo";
-  const dates = "Sur les " + n + " jeudis comparables";
+    months[state.month - 1] + " · centimes par kilo";
   element("paired-facts").textContent =
     n === 1
-      ? "Un seul jeudi permet de comparer les quatre prix ce mois-ci."
-      : `${dates}, le point du vrac se situe à gauche de celui du filet ${smaller} fois. Le prix français était inférieur au prix importé dans un format et supérieur dans l’autre ${opposite} fois. Entre les deux formats français, le filet coûtait moins cher au kilo ${cheaper} fois.`;
+      ? "Une seule semaine permet de comparer les quatre prix ce mois-ci."
+      : `Sur ${n} semaines, le point du vrac se situe à gauche du filet ${smaller} fois. Les points sont de part et d’autre de zéro ${opposite} fois. Pour les courgettes françaises, le filet coûte moins cher ${cheaper} fois.`;
+  const compare = element<HTMLButtonElement>("compare-month");
+  const other = state.month === 6 ? 10 : 6;
+  compare.hidden = !pairedWeeks(data, { ...state, month: other }).common.length;
+  compare.textContent =
+    other === 10 ? "Voir les écarts en octobre →" : "Voir les écarts en juin →";
+  compare.onclick = () =>
+    explore(
+      { ...state, month: other, thursday: undefined },
+      compare.id,
+      "paired-period",
+    );
   const pos = (n: number) => (100 * (n - min)) / (max - min) + "%";
   plot.style.setProperty("--zero", pos(0));
   const signed = (n: number) => (n > 0 ? "+" + n : String(n));
   const header = document.createElement("div");
   header.className = "pair-line axis";
-  for (const text of ["Jeudi", "", "● Vrac", "◆ Filet"]) {
+  for (const text of ["Date", "", "● Vrac", "◆ Filet"]) {
     const label = document.createElement("span");
     label.textContent = text;
     header.append(label);
@@ -188,22 +234,34 @@ function drawPairs() {
     button.dataset.date = w.date;
     const first = year !== common[i - 1]?.date.slice(0, 4);
     button.classList.toggle("first", first);
-    button.setAttribute(
-      "aria-description",
-      french(w.date) + " · vrac " + gap(w.loose) + " · filet " + gap(w.net),
+    button.onclick = () => {
+      navigate({ ...state, thursday: w.date });
+      plot.querySelector(".pair-detail")?.scrollIntoView({ block: "nearest" });
+    };
+    const date = document.createElement("span");
+    date.append(
+      spoken("Semaine du "),
+      day.format(new Date(w.date)) + "\n" + year,
     );
-    button.onclick = () => navigate({ ...state, thursday: w.date });
-    for (const text of [
-      (first ? year : "") + " " + w.date.slice(8),
-      "",
-      signed(w.loose),
-      signed(w.net),
-    ]) {
-      const label = document.createElement("span");
-      label.textContent = text;
-      button.append(label);
+    const track = document.createElement("span");
+    button.append(date, track);
+    for (const [label, value] of [
+      ["Vrac", w.loose],
+      ["Filet", w.net],
+    ] as const) {
+      const reading = document.createElement("span");
+      const amount = document.createElement("data");
+      amount.value = String(value);
+      amount.textContent = signed(value);
+      reading.append(
+        spoken(label + " "),
+        amount,
+        spoken(
+          Math.abs(value) === 1 ? " centime par kilo" : " centimes par kilo",
+        ),
+      );
+      button.append(reading);
     }
-    const track = button.children[1]!;
     const link = document.createElement("i");
     link.style.left = pos(Math.min(w.loose, w.net));
     link.style.width = (100 * Math.abs(w.loose - w.net)) / (max - min) + "%";
@@ -227,14 +285,18 @@ function updateLimit() {
     "--limit",
     (100 * (Math.min(limit, max) - min)) / (max - min) + "%",
   );
-  element("paired-limit").textContent =
+  const marker =
     limit > max
       ? "Votre seuil dépasse tous les écarts affichés."
       : limit
         ? "Le trait pointillé marque votre seuil de +" +
           limit +
           " centimes par kilo."
-        : "Sans supplément, le seuil est à zéro.";
+        : "Sans supplément.";
+  const { loose, net } = pair.withinBudget(limit);
+  const total = pair.common.length;
+  element("paired-limit").textContent =
+    `${marker}\nDans le budget · vrac\u00a0${loose}/${total} · filet\u00a0${net}/${total}`;
 }
 
 function highlight() {
@@ -271,7 +333,8 @@ function highlight() {
   }
   if (pair) return pairedDetail(index);
   const heading = document.createElement("b");
-  heading.textContent = french(row.date) + " · " + descriptions[row.status];
+  heading.textContent =
+    "Semaine du " + french(row.date) + " · " + descriptions[row.status];
   const values = [
     ["France", price(row.fr)],
     ["Hors France", price(row.foreign)],
@@ -340,10 +403,11 @@ function tr(labels: string[]) {
   });
   return row;
 }
-function explore(view: State, origin: string) {
-  navigate(view, false, origin);
-  element("story").focus({ preventScroll: true });
-  element("story").scrollIntoView({ block: "start" });
+function explore(view: State, origin: string, destination = "story") {
+  navigate(view, false, origin, destination);
+  const target = element(destination);
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "start" });
 }
 
 function annual(all: Row[]) {
@@ -356,7 +420,7 @@ function annual(all: Row[]) {
       : "Semaines comparables") +
     " · " +
     euro(state.premium) +
-    " de supplément · Relevés jusqu’au " +
+    " de supplément · Jusqu’à la semaine du " +
     french(data.weeks.at(-1)!);
   let bestMonth = 0;
   let bestTotal = 0;
@@ -468,17 +532,25 @@ function season() {
 function updateCoverage(result: ReturnType<typeof stats>) {
   element("pack-basis").hidden = state.matched;
   element("basis").textContent = result.basis;
+  element("exception").textContent = result.exception.replace(
+    " €/kg",
+    "\u00a0€/kg",
+  );
   const { alternative, additional, total } = result;
   independent.hidden = !alternative;
   if (alternative) {
-    const comparison = { ...state, pack: alternative, matched: false };
-    const count = stats(data, comparison).total;
+    const alternativeView = (): State => ({
+      ...state,
+      pack: alternative,
+      matched: false,
+      thursday: undefined,
+    });
+    const count = stats(data, alternativeView()).total;
     independent.textContent =
       "Voir " +
       (count === 1 ? "la semaine" : "les " + count + " semaines") +
       (alternative === "filet" ? " en filet" : " en vrac");
-    independent.onclick = () =>
-      explore({ ...comparison, thursday: undefined }, independent.id);
+    independent.onclick = () => explore(alternativeView(), independent.id);
   }
   const gain = element("gain");
   gain.hidden = !state.premium || !total;
@@ -506,7 +578,7 @@ function updateMarket() {
     label +
     " · " +
     (latest
-      ? "Dernier prix relevé le " +
+      ? "Dernier prix disponible pour la semaine du " +
         french(latest) +
         ", il y a au moins trois semaines."
       : "Aucun prix disponible.");
@@ -693,10 +765,14 @@ element("reset").onclick = () => {
   element<HTMLDetailsElement>("paired").open = false;
   navigate(initial);
 };
-correction.onclick = (event) => {
-  event.preventDefault();
-  navigate(state, true);
-};
+for (const correction of corrections)
+  correction.onclick = (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    navigate(state, true);
+    element("story").focus();
+  };
 wheel.onclick = (event) => {
   if (!(event.target instanceof SVGElement)) return;
   const { month, date } = event.target.dataset;

@@ -23,6 +23,12 @@ export function pairedWeeks(data: Data, state: State) {
     loose,
     net,
     common,
+    withinBudget(premium: number) {
+      return {
+        loose: common.filter((w) => w.loose <= premium).length,
+        net: common.filter((w) => w.net <= premium).length,
+      };
+    },
     min: -max,
     max,
     smaller: common.filter((w) => w.loose < w.net).length,

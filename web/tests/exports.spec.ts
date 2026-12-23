@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import type { Data } from "../src/projects/prices/schema";
 import { openPrices, test } from "./site";
 
 async function readCard(page: Page) {
@@ -23,6 +24,78 @@ async function readCard(page: Page) {
     readFileSync(await file.path(), "utf8"),
   );
 }
+
+async function openApprovedPrices(page: Page): Promise<Data> {
+  const build = JSON.parse(readFileSync(".prepared/build.json", "utf8"));
+  test.skip(build.profile !== "production", "Approved edition");
+  await openPrices(page);
+  return JSON.parse(readFileSync("../data/prices/prices.json", "utf8"));
+}
+
+test("the plot, weekly detail and SVG agree with the approved June prices", async ({
+  page,
+}) => {
+  const data = await openApprovedPrices(page);
+  const formats = ["courgette-vrac", "courgette-filet"].map(
+    (key) => data.series.find((series) => series.key === key)!.values,
+  );
+  const index = data.weeks.findLastIndex(
+    (week, i) =>
+      week.slice(5, 7) === "06" &&
+      formats.every((values) => !values[i]!.includes(null)),
+  );
+  expect(index).toBeGreaterThanOrEqual(0);
+  const date = data.weeks[index]!;
+  await page.locator("#paired summary").click();
+  const row = page.locator(`#pairs button[data-date="${date}"]`);
+  await row.click();
+  await expect(row).toHaveAttribute("aria-pressed", "true");
+  expect(new URL(page.url()).searchParams.get("jeudi")).toBe(date);
+  const card = await readCard(page);
+  expect(card.selected).toBe(date);
+  expect(card.labels).toContain(date.split("-").reverse().join("/"));
+  expect(card.labels).toContain(
+    "Le jeudi sert de repère pour les prix moyens de la semaine.",
+  );
+
+  const amount = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+  for (const [i, values] of formats.entries()) {
+    const [france, imported] = values[index]!;
+    const gap = france! - imported!;
+    const sign = gap > 0 ? "+" : "";
+    const numbers = [amount(france!), amount(imported!), sign + amount(gap)];
+    await expect(row.locator("data").nth(i)).toHaveText(sign + gap);
+    await expect(
+      page.locator("#focus tbody tr").nth(i).locator("td"),
+    ).toHaveText(numbers);
+    const label = i === 0 ? "En vrac" : "En filet de 1 kg";
+    expect(card.labels).toContain(
+      label + " " + numbers.join(" €/kg ") + " €/kg",
+    );
+  }
+});
+
+test("independent July exports date the evidence for both formats", async ({
+  page,
+}) => {
+  const data = await openApprovedPrices(page);
+  await page.locator("#mois").selectOption("7");
+  await page.locator(".switch label").last().click();
+  await page.locator("#commun").uncheck();
+  const card = await readCard(page);
+  for (const pack of ["vrac", "filet"]) {
+    const series = data.series.find((s) => s.key === "courgette-" + pack)!;
+    const last = data.weeks.findLast(
+      (week, i) =>
+        week.slice(5, 7) === "07" && !series.values[i]!.includes(null),
+    );
+    expect(last).toBeDefined();
+    const period = new RegExp(`En ${pack}[^.]*${last!.slice(0, 4)}`);
+    await expect(page.locator("#basis")).toContainText(period);
+    expect(card.labels).toMatch(period);
+    expect(card.description).toMatch(period);
+  }
+});
 
 test("the exported comparison follows the selected date and week basis", async ({
   page,

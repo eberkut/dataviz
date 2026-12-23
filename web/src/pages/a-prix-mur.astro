@@ -10,6 +10,7 @@ import {
   packs,
   formats,
   credit,
+  weekReference,
   headline,
   initial,
   descriptions,
@@ -58,6 +59,10 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
     L’édition demandée n’est plus disponible. Les résultats affichés proviennent
     de l’édition {data.edition}.{" "}
     <a href={href(prices.slug)}>Garder cette sélection</a>
+  </p>
+  <p id="invalid-week" hidden>
+    La semaine demandée est indisponible pour ce mois. Le détail présente la
+    semaine par défaut. <a href={href(prices.slug)}>Corriger le lien</a>
   </p>
   <p id="stale" hidden>
     <span id="delay"></span>{" "}
@@ -186,6 +191,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
       </div>
       <p id="gain" hidden></p>
       <p id="basis">{result.basis}</p>
+      <p id="exception">{result.exception.replace(" €/kg", "\u00a0€/kg")}</p>
       <button id="independent" hidden></button>
       <button id="supported-month" hidden></button>
       <p class="actions">
@@ -304,7 +310,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
           <button id="prev-week" aria-label="Relevé précédent">
             ←
           </button>
-          <select id="week" aria-label="Semaine du jeudi">
+          <select id="week" aria-label="Semaine de référence">
             {result.rows.map((w) => (
               <option value={w.date}>{french(w.date)}</option>
             ))}
@@ -316,25 +322,28 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
         <div id="focus"></div>
       </div>
       <div>
-        <p id="week-help">Choisissez un jeudi pour voir les prix au kilo.</p>
+        <p id="week-help">
+          Choisissez une semaine pour voir les prix au kilo. {weekReference}
+        </p>
         <div id="timeline" role="group" aria-labelledby="week-help"></div>
       </div>
     </div>
     <details id="paired" class="enhanced" hidden>
-      <summary>Vrac et filet · les écarts du même jeudi</summary>
+      <summary>Vrac et filet · écarts hebdomadaires</summary>
       <div class="paired-grid">
         <div>
-          <h3 id="paired-period"></h3>
+          <h3 id="paired-period" tabindex="-1"></h3>
           <p>
-            Pour chaque format, on retire le prix importé du prix français. À
-            gauche du zéro, acheter français coûte moins cher.
+            Prix français moins prix importé. À gauche de zéro, le produit
+            français coûte moins cher.
           </p>
           <p id="paired-facts"></p>
           <p id="paired-limit"></p>
-          <p>Ces relevés ne permettent pas d’isoler l’effet de l’emballage.</p>
+          <button id="compare-month" hidden></button>
         </div>
         <div id="pairs" role="group" aria-labelledby="paired-period"></div>
       </div>
+      <p>Ces relevés ne permettent pas d’isoler l’effet de l’emballage.</p>
     </details>
     <details id="weekly">
       <summary>Tableau des prix hebdomadaires</summary>
@@ -342,7 +351,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
         <caption>Courgette en vrac · Juin · Prix TTC en €/kg</caption>
         <thead>
           <tr>
-            <th>Jeudi</th>
+            <th>Semaine</th>
             <th>France</th>
             <th>Hors France</th>
             <th>Écart</th>

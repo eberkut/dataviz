@@ -92,8 +92,16 @@ describe("weekly comparison", () => {
       unit: "semaine",
       result: "0 semaine sur 1",
     });
-    expect(stats(sample, view).basis).toContain("une seule semaine");
-    expect(summary(sample, view)).toContain("Sur le seul jeudi commun");
+    expect(stats(sample, view).basis).toContain(
+      "Les quatre prix sont connus pour une seule semaine",
+    );
+    expect(summary(sample, view)).toContain("14/01/2021, seul le filet");
+    expect(summary(sample, { ...view, premium: 20 })).toContain(
+      "les deux formats respectaient",
+    );
+    net.values[1] = [160, 130];
+    expect(summary(sample, view)).toContain("les deux formats dépassaient");
+    expect(summary(sample, { ...view, premium: 20 })).toContain("seul le vrac");
     net.values.fill([null, null]);
     expect(summary(sample, independent)).toContain("0 semaine sur 1 en vrac");
     net.values.fill([120, 130]);
@@ -134,13 +142,13 @@ describe("weekly comparison", () => {
     series.values[0] = [130, null];
     series.values[1] = [125, null];
     expect(stats(sample, view).basis).toContain(
-      `Prix français relevé 2 jeudis sur ${january.length}. Aucun prix importé`,
+      `Prix français relevé 2 semaines sur ${january.length}. Aucun prix importé`,
     );
     series.values[0] = [null, 100];
     expect(stats(sample, view).basis).toContain("semaines différentes");
     series.values[1] = [null, null];
     expect(stats(sample, view).basis).toContain(
-      "Prix importé relevé 1 jeudi sur",
+      "Prix importé relevé 1 semaine sur",
     );
     expect(stats(sample, view).basis).toContain("Aucun prix français");
   });
@@ -161,11 +169,11 @@ describe("weekly comparison", () => {
     expect(stats(sample, view)).toMatchObject({
       count: 0,
       total: 2,
-      period: "2 années · dernière comparaison le 06/06/2024",
-      basis: expect.stringContaining("3,49 €/kg"),
+      period: "2 années · dernière comparaison · semaine du 06/06/2024",
+      exception: expect.stringContaining("3,49 €/kg"),
     });
-    expect(stats(data, initial).basis).toContain("15/06/2023 : +0,02 €/kg");
-    expect(stats(data, { ...initial, premium: 5 }).basis).not.toContain(
+    expect(stats(data, initial).exception).toContain("15/06/2023 : +0,02 €/kg");
+    expect(stats(data, { ...initial, premium: 5 }).exception).not.toContain(
       "dépassement",
     );
   });
@@ -235,10 +243,39 @@ describe("weekly comparison", () => {
       date === "2022-06-02" ? [120, 130] : [null, null],
     );
     expect(seasonalProducts(sample, initial)[0]).toMatchObject({
-      lastYear: "2022",
       basis: expect.stringContaining("juin 2022"),
     });
     expect(seasonalProducts(sample, { ...initial, month: 7 })).toEqual([]);
+  });
+  it("dates each format independently and counts nonconsecutive years", () => {
+    const sample = structuredClone(data);
+    const loose = sample.series.find((s) => s.key === "courgette-vrac")!;
+    const net = sample.series.find((s) => s.key === "courgette-filet")!;
+    loose.values = sample.weeks.map((date) =>
+      date === "2022-07-07" ? [120, 130] : [null, null],
+    );
+    net.values = sample.weeks.map((date) =>
+      ["2021-07-01", "2023-07-06", "2026-07-30"].includes(date)
+        ? [120, 130]
+        : [null, null],
+    );
+    const view = {
+      ...initial,
+      month: 7,
+      matched: false,
+      pack: "filet" as const,
+    };
+    expect(stats(sample, view).basis).toBe(
+      "En vrac, une seule semaine comparable sur 27, en juillet 2022. En filet, 3 semaines comparables sur 27 (3 années, jusqu’en 2026).",
+    );
+    net.values[sample.weeks.indexOf("2026-07-30")] = [null, null];
+    expect(stats(sample, view).basis).toContain(
+      "2 semaines comparables sur 27, en 2021 et 2023.",
+    );
+    net.values.fill([null, null]);
+    expect(stats(sample, { ...view, pack: "vrac" }).basis).toContain(
+      "En filet, aucune semaine comparable.",
+    );
   });
   it("ranks well-supported shares first even when their sample sizes differ", () => {
     const sample = structuredClone(data);
@@ -314,7 +351,7 @@ describe("weekly comparison", () => {
   });
   it("reports both denominators and formats prices and dates for French readers", () => {
     expect(summary(data, initial)).toBe(
-      "Sur les mêmes jeudis, le prix français était inférieur ou égal au prix importé 16 semaines sur 17 en vrac et 3 sur 17 en filet de 1 kg.",
+      "Sur les mêmes semaines, le prix français était inférieur ou égal au prix importé 16 semaines sur 17 en vrac et 3 sur 17 en filet de 1 kg.",
     );
     expect(summary(data, { ...initial, matched: false })).toBe(
       "Le prix français était inférieur ou égal au prix importé 17 semaines sur 18 en vrac et 8 sur 25 en filet de 1 kg.",
@@ -389,6 +426,8 @@ describe("links", () => {
     const state = readState(query, data);
     expect(state.thursday).toBe("2021-06-10");
     expect(queryOf(state, data.edition)).toContain("jeudi=2021-06-10");
+    query.delete("mois");
+    expect(readState(query, data).thursday).toBe("2021-06-10");
     query.set("mois", "5");
     expect(readState(query, data).thursday).toBeUndefined();
   });
@@ -452,6 +491,8 @@ describe("paired Thursdays", () => {
       max: 100,
     });
     expect(result.common).toHaveLength(17);
+    expect(result.withinBudget(0)).toEqual({ loose: 16, net: 3 });
+    expect(result.withinBudget(25)).toEqual({ loose: 17, net: 13 });
     expect(result.common).toContainEqual({
       date: "2026-06-04",
       loose: -17,

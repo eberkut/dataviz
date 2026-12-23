@@ -45,7 +45,7 @@ test("market links explain the independent weeks and restore the common basis on
   await expect(net).toHaveAccessibleDescription("Semaines propres au format");
   const note = net.locator("..").locator("small").last();
   const period = await note.innerText();
-  expect(period).toMatch(/année.*dernière comparaison le/);
+  expect(period).toMatch(/année.*dernière comparaison · semaine du/);
   const basis = page.locator("#pack-basis");
   await expect(basis).toBeHidden();
   await net.click();
@@ -58,4 +58,73 @@ test("market links explain the independent weeks and restore the common basis on
   await expect(basis).toBeHidden();
   await page.goForward();
   await expect(basis).toBeVisible();
+});
+
+function comparisonWeeks(month: string) {
+  const values = (pack: string) =>
+    data.series.find((series) => series.key === "courgette-" + pack)!.values;
+  const loose = values("vrac");
+  const net = values("filet");
+  return data.weeks.flatMap((week, i) => {
+    if (week.slice(5, 7) !== month) return [];
+    return [{ loose: loose[i]!, net: net[i]! }];
+  });
+}
+
+test("the alternative format keeps the current market order through history", async ({
+  page,
+}) => {
+  await openPrices(page);
+  await page.locator("#mois").selectOption("8");
+  const shortcut = page.locator("#independent");
+  const august = comparisonWeeks("08");
+  test.skip(
+    august.some((w) => !w.loose.includes(null)) ||
+      !august.some((w) => !w.net.includes(null)),
+    "August needs net prices only",
+  );
+  await expect(shortcut).toBeVisible();
+  const sort = page.locator("#sort");
+  for (const choice of ["name", "share"]) {
+    await sort.selectOption(choice);
+    await shortcut.click();
+    await expect(sort).toHaveValue(choice);
+    await expect(page).toHaveURL(new RegExp("tri=" + choice));
+    await expect(page.locator("#commun")).not.toBeChecked();
+    await page.goBack();
+    await expect(shortcut).toBeFocused();
+    await expect(sort).toHaveValue(choice);
+    await page.goForward();
+    await expect(sort).toHaveValue(choice);
+    await page.goBack();
+  }
+});
+
+test("the seasonal shortcut compares October at the same premium", async ({
+  page,
+}) => {
+  await openPrices(page);
+  await page.locator("#paired summary").click();
+  const compare = page.locator("#compare-month");
+  const common = comparisonWeeks("10").filter(
+    (w) => !w.loose.includes(null) && !w.net.includes(null),
+  );
+  test.skip(!common.length, "No shared October weeks");
+  await expect(compare).toBeVisible();
+  await page.locator("#prime").fill("25");
+  await page.locator("#week").selectOption("2026-06-04");
+  await compare.click();
+  await expect(page.locator("#paired-period")).toBeFocused();
+  await expect(page.locator("#mois")).toHaveValue("10");
+  await expect(page.locator("#prime")).toHaveValue("25");
+  for (const pack of ["loose", "net"] as const) {
+    const count = common.filter((w) => w[pack][0]! <= w[pack][1]! + 25).length;
+    await expect(page.locator("#paired-limit")).toContainText(
+      (pack === "loose" ? "vrac " : "filet ") + count + "/" + common.length,
+    );
+  }
+  await expect(page.locator("#inspection")).toBeEmpty();
+  await page.goBack();
+  await expect(compare).toBeFocused();
+  await expect(page.locator("#week")).toHaveValue("2026-06-04");
 });

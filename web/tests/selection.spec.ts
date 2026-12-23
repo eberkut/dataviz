@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { openPrices, test, waitForPrices } from "./site";
+import { openPrices, prices, test, waitForPrices } from "./site";
 
 test("a pinned Thursday follows the format, history and shared link", async ({
   page,
@@ -71,7 +71,7 @@ test("the paired plot and weekly table select the same Thursday", async ({
   const plot = page.locator("#pairs");
   await expect(plot.locator("button")).toHaveCount(17);
   await expect(page.locator("#paired-facts")).toContainText(
-    /17 jeudis.*17 fois.*13 fois.*4 fois/,
+    /17 semaines.*17 fois.*13 fois.*4 fois/,
   );
   const selected = plot.locator('[data-date="2026-06-04"]');
   await selected.click();
@@ -147,4 +147,58 @@ test("sliding through an empty result does not repeat the announcement", async (
       return observer.takeRecords().length;
     }),
   ).toBe(0);
+});
+
+test("the selected row reveals all four prices in place on a narrow phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 690 });
+  await openPrices(page);
+  await page.locator("#paired summary").click();
+  const plot = page.locator("#pairs");
+  const row = plot.locator('button[data-date="2026-06-04"]');
+  await expect(row).toHaveAccessibleName(
+    /Semaine du 04 juin 2026.*Vrac [+-]?\d+ centimes? par kilo.*Filet [+-]?\d+ centimes? par kilo/,
+  );
+  await row.focus();
+  await row.press("Enter");
+  await expect(row).toBeFocused();
+  const detail = plot.locator(".pair-detail");
+  await expect(detail).toBeInViewport({ ratio: 0.99 });
+  await expect(detail.locator("tbody td")).toHaveText(
+    await page.locator("#focus tbody td").allTextContents(),
+  );
+  await expect(plot.locator(".axis")).toBeInViewport();
+  await plot.locator('button[data-date="2026-06-11"]').click();
+  await expect(detail.locator("caption")).toContainText("11/06/2026");
+  await expect(detail).toBeInViewport({ ratio: 0.99 });
+  await expect(plot.locator("[aria-pressed=true]")).toHaveCount(1);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await row.click();
+  await expect(row).toBeInViewport();
+  await expect(detail.locator("caption")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+
+test("rejected dates explain the automatic week and offer a clean URL", async ({
+  page,
+}) => {
+  for (const date of ["2099-12-24", "2023-06-15"]) {
+    await page.goto(prices.slug + "?mois=12&jeudi=" + date + "&tri=name");
+    await waitForPrices(page);
+    const warning = page.locator("#invalid-week");
+    await expect(warning).toBeVisible();
+    await expect(page.locator("#unavailable")).toBeHidden();
+    await expect(page.locator("#inspection")).toBeEmpty();
+    await expect(page.locator("#wheel .chosen")).toHaveCount(0);
+    await warning.locator("a").click();
+    await expect(warning).toBeHidden();
+    await expect(page).not.toHaveURL(/jeudi=/);
+    await expect(page).toHaveURL(/mois=12.*tri=name/);
+    await expect(page.locator("#story")).toBeFocused();
+  }
 });

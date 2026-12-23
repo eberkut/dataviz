@@ -125,7 +125,7 @@ test("fixture layout at the seventh ring and year boundary", async ({
         maxDiffPixelRatio: 0.01,
       });
     await page.locator("#mois").selectOption("8");
-    await expect(page.locator("#basis")).toContainText("26 jeudis sur 26");
+    await expect(page.locator("#basis")).toContainText("26 semaines sur 26");
     await expect(page.locator("#count")).toHaveText("—");
     await page.locator("#mois").selectOption("6");
     await expect(page.locator("#count")).toHaveText("16/17");
