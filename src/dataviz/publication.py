@@ -28,6 +28,9 @@ class Project(TypedDict):
     id: str
     slug: str
     image: str
+    preview: str
+    previewAlt: str
+    experiments: list[str]
     lang: str
     active: bool
 
@@ -44,8 +47,15 @@ def projects() -> dict[str, Project]:
     ):
         raise ValueError("Inconsistent project registry")
     for item in active.values():
-        if not re.fullmatch("[a-z0-9-]+/", item["slug"]) or not re.fullmatch(
-            r"[a-z0-9-]+\.svg", item["image"]
+        children = item["experiments"]
+        if (
+            not re.fullmatch("[a-z0-9-]+/", item["slug"])
+            or not re.fullmatch(r"[a-z0-9-]+\.svg", item["image"])
+            or not re.fullmatch(r"previews/[a-z0-9-]+\.png", item["preview"])
+            or not item["previewAlt"].strip()
+            or item["lang"] not in {"fr", "en"}
+            or len(set(children)) != len(children)
+            or any(not re.fullmatch("(?:[a-z0-9-]+/)+", part) for part in children)
         ):
             raise ValueError("Unsafe registry path")
     return active
@@ -97,20 +107,33 @@ def _check_dataset(page: BeautifulSoup, key: str, data: catalog.Dataset) -> str:
 
 
 def _metadata(
-    page: BeautifulSoup, route: str, story: Project | None, featured: Project, revision: str
+    page: BeautifulSoup, route: str, story: Project | None, revision: str, *, embed: bool
 ) -> None:
-    image = (story or featured)["image"]
+    image = (
+        story["preview"]
+        if story
+        else ("previews/about.png" if route == "about/" else "previews/collection.png")
+    )
     if (
         not page.find("html", lang=story["lang"] if story else "fr")
         or [tag.get("content") for tag in page.select('meta[name="build-revision"]')] != [revision]
         or page.select_one(".watermark")
-        or len(page.select("script:not([src])")) != int(story is not None)
+        or len(page.select("script:not([src])")) != int(embed)
         or page.select("base,iframe,object,embed,[srcset]")
         or any(name.startswith("on") for tag in page.find_all() for name in tag.attrs)
     ):
         raise ValueError("Unsupported or nonproduction HTML")
-    if not page.find("link", rel="canonical", href=ROOT + route) or not page.find(
-        "meta", property="og:image", content=ROOT + image
+    if (
+        [link.get("href") for link in page.select('link[rel="canonical"]')] != [ROOT + route]
+        or [tag.get("content") for tag in page.select('meta[property="og:image"]')]
+        != [ROOT + image]
+        or not page.find(
+            "meta",
+            property="og:image:alt",
+            content=story["previewAlt"] if story else re.compile(r"\S"),
+        )
+        or not page.find("meta", property="og:image:width", content="1200")
+        or not page.find("meta", property="og:image:height", content="630")
     ):
         raise ValueError("Incorrect page metadata")
 
@@ -210,32 +233,45 @@ def _transfer(route: str, assets: set[str]) -> dict[str, int]:
 
 def check(*, require_commit: bool = False) -> dict:
     registry = projects()
-    stories = {item["slug"]: item for item in registry.values()}
-    featured = next(iter(registry.values()))
+    stories = {
+        project["slug"] + part: project
+        for project in registry.values()
+        for part in ["", *project["experiments"]]
+    }
+    embedded = {
+        project["slug"] + part: key
+        for key, project in registry.items()
+        for part in project["experiments"] or [""]
+    }
     routes = {"", "about/", "404.html", *stories}
-    static = {"icon.svg", "fonts.txt", *(item["image"] for item in registry.values())}
+    static = {
+        "icon.svg",
+        "fonts.txt",
+        "previews/about.png",
+        "previews/collection.png",
+        *(item["image"] for item in registry.values()),
+        *(item["preview"] for item in registry.values()),
+    }
     build, datasets = _edition(require_commit=require_commit)
     if inventory(PUBLIC) != static or any(
         storage.read(DIST / f) != storage.read(PUBLIC / f) for f in static
     ):
         raise ValueError("Unexpected or changed public assets")
-    if set(re.findall(r"<loc>(.*?)</loc>", storage.read(DIST / "sitemap.xml").decode())) != {
-        ROOT + p for p in routes - {"404.html"}
-    }:
+    if sorted(
+        re.findall(r"<loc>(.*?)</loc>", storage.read(DIST / "sitemap.xml").decode())
+    ) != sorted(ROOT + p for p in routes - {"404.html"}):
         raise ValueError("Unexpected sitemap routes")
     pages = {
         p: BeautifulSoup(storage.read(DIST / filename(p)).decode(), "html.parser") for p in routes
     }
-    downloads = {
-        _check_dataset(pages[registry[key]["slug"]], key, data) for key, data in datasets.items()
-    }
+    downloads = {_check_dataset(pages[path], key, datasets[key]) for path, key in embedded.items()}
     expected = static | downloads | {"build.json", "sitemap.xml"} | {filename(p) for p in routes}
     files = inventory(DIST)
     imports = _imports(files)
     sizes = {}
     targets = routes | static | downloads
     for route, page in pages.items():
-        _metadata(page, route, stories.get(route), featured, build["revision"])
+        _metadata(page, route, stories.get(route), build["revision"], embed=route in embedded)
         assets = _assets(route, pages, targets)
         assets.update(_modules(assets, imports))
         expected.update(assets)

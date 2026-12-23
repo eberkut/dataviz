@@ -61,6 +61,11 @@ The [browser controls](../web/src/projects/prices/interactive.ts) read the embed
 calendar, weekly detail and tables share the same selection. Links preserve the comparison,
 selected Thursday and product sort order, along with the edition and data digest.
 
+The weekly panel initially shows the first comparable Thursday, or the first available date if no
+prices can be compared. Only an explicit selection pins a date on the calendar and adds it to the
+link and downloads. The [paired view](../web/src/projects/prices/paired.ts) aligns the two formats
+by Thursday. Its scale includes both sets of gaps and stays centred on zero as the premium moves.
+
 Moving the slider reuses the calendar paths and weekly controls. Only weeks that cross the threshold
 need a new status. The [history helper](../web/src/lib/navigation.ts) combines successive slider
 updates into one URL change. It saves the last value before a new navigation and cancels pending
@@ -84,7 +89,7 @@ For each route, `check-site` follows stylesheet URLs and
 [static module imports](../web/imports.mjs) from the generated HTML. It counts a shared file
 once per route, even when two scripts import it. It rejects missing files, unreferenced output
 and dynamic imports. The [two-publication test](../tests/integration/test_publication.py)
-builds a second route in a temporary directory, checks both routes' JavaScript totals and removes
+builds an English index and experiment in a temporary directory, checks script sizes and removes
 the shared navigation module to verify that the check fails.
 
 The limit is 300,000 bytes for the homepage and 500,000 for each other page. JavaScript must stay
@@ -107,7 +112,7 @@ rules, calculation, visual design and refresh schedule.
    edition. Use [shared storage](../src/dataviz/storage.py) for path checks, digests and
    replacement. If a publisher supplies updates, give acquisition its own job that produces a review
    candidate.
-3. Add the slug, language, title, question, image and fixture notice to the
+3. Add the slug, language, title, question, image, preview and fixture notice to the
    [route registry](../web/src/lib/projects.json). Put the model, controls, styles and teaser in
    `web/src/projects/<id>/`. The [homepage](../web/src/pages/index.astro) loads `Teaser.astro`
    for each active ID in registry order. The registry also drives the sitemap, footer, downloads,
@@ -120,6 +125,20 @@ rules, calculation, visual design and refresh schedule.
    example to the [live checks](../web/tests/smoke.spec.ts). Build both profiles with publisher
    access disabled. Verify that changing one selection leaves the other datasets unchanged.
 
-The current contract covers one embedded JSON document and one matching download per publication.
+### Pages within a publication
+
+Use a single lowercase slug ending in `/` and set `experiments` to an empty list for a standalone
+page. For a publication with several experiments, list each path relative to the project slug,
+including the trailing slash. The index links to the experiments and owns the `#sources` section.
+Each experiment embeds the approved snapshot and links to the same fingerprinted download. The
+index contains no copy of that snapshot. The registry maps each page to its project and rejects
+duplicate routes, empty segments and path traversal.
+
+The shared layout uses `lang` (`en` or `fr`) for navigation, credits and example notices. Set
+the language on the teaser too. Provide a 1200 × 630 PNG under `web/public/previews/` and
+describe it in `previewAlt` in the same language. Scope project styles to
+`html[data-project="<id>"]`. Override the palette, `--body-font` and `--display-font` there.
+
+Each publication currently has one JSON download.
 For a dataset that needs separate files, extend the index, download route and inventory checks
 together. Account for the initial transfer separately from later requests.

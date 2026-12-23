@@ -1,7 +1,6 @@
 ---
 import Page from "../layouts/Page.astro";
-import { projectById, href, repository } from "../lib/registry";
-const prices = projectById("prices");
+import { projects, href, repository } from "../lib/registry";
 ---
 
 <Page
@@ -18,15 +17,13 @@ const prices = projectById("prices");
     <h2>Des observations datées</h2>
     <p>
       Les graphiques utilisent des éditions figées. Chaque étude précise sa
-      période, ses exclusions et la provenance des chiffres. Dans{" "}
-      <a href={href(prices.slug) + "#sources"}>{prices.title}</a>, une moyenne
-      nationale ne garantit jamais le prix de votre magasin.
+      période, ses exclusions et la provenance des chiffres. Les liens
+      ci-dessous donnent accès aux sources et à la méthode de chaque étude.
     </p>
     <h2>Crédits</h2>
     <p>
-      Prix de détail publiés par FranceAgriMer (Réseau des nouvelles des
-      marchés). Calculs et illustrations réalisés pour cette collection. Polices
-      Fraunces et DM Sans sous{" "}
+      Calculs et illustrations réalisés pour cette collection. Polices Fraunces
+      et DM Sans sous{" "}
       <a href={href("fonts.txt")}>licence SIL Open Font License</a>. Code
       original sous licence Apache-2.0. Textes et illustrations originaux sous
       licence CC BY 4.0.
@@ -36,5 +33,21 @@ const prices = projectById("prices");
       d’audience. Le <a href={repository}>code source</a> documente les
       transformations.
     </p>
+    {projects.some((project) => project.lang === "en") && (
+      <section id="en" lang="en" class="prose">
+        <h2>About the collection</h2>
+        <p>
+          Each study uses a dated edition of public data. Follow the links below
+          for the sources, methods and exclusions. Calculations run on your
+          device. This site uses no audience tracking.
+        </p>
+        <p>
+          The <a href={repository}>source code</a> is available under
+          Apache-2.0. Original writing and illustrations are licensed under CC
+          BY 4.0. Fraunces and DM Sans use the{" "}
+          <a href={href("fonts.txt")}>SIL Open Font License</a>.
+        </p>
+      </section>
+    )}
   </article>
 </Page>

@@ -7,7 +7,7 @@
   color: var(--ink);
   background: var(--paper);
   font:
-    17px/1.5 "DM Sans Variable",
+    17px/1.5 var(--body-font, "DM Sans Variable"),
     sans-serif;
   accent-color: var(--ink);
 }
@@ -82,11 +82,15 @@ nav {
 .brand,
 h1,
 h2 {
-  font-family: "Fraunces Variable", Georgia, serif;
+  font-family: var(--display-font, "Fraunces Variable"), Georgia, serif;
   letter-spacing: -0.043em;
   font-weight: 550;
   line-height: 1.02;
   text-wrap: balance;
+}
+.brand:not([href]) {
+  cursor: default;
+  color: inherit;
 }
 .brand {
   font-size: 1.8rem;

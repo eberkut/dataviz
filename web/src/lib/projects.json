@@ -2,6 +2,9 @@
   {
     "id": "prices",
     "slug": "a-prix-mur/",
+    "experiments": [],
+    "preview": "previews/a-prix-mur.png",
+    "previewAlt": "Quand acheter français sans payer plus cher ? Deux courgettes et une fleur jaune.",
     "title": "À prix mûr",
     "lang": "fr",
     "language": "Français",

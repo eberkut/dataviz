@@ -1,0 +1,34 @@
+#annual button {
+  row-gap: 0.1rem;
+}
+#annual small {
+  grid-column: 1 / -1;
+  font-size: 0.79rem;
+  font-weight: 450;
+}
+#annual small:empty {
+  display: none;
+}
+#pack-basis {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+#supported-month {
+  color: var(--red);
+  text-decoration: underline;
+  min-height: 44px;
+}
+@media (max-width: 950px) {
+  .filters:has(#supported-month:not([hidden])) > :is(#basis, #supported-month) {
+    order: 1;
+  }
+}
+/* Keep long month names and their counts visible in the closed menu. */
+.inputs {
+  grid-template-columns: minmax(0, 1fr) 9.5rem;
+}
+@container (width < 24rem) {
+  .inputs {
+    grid-template-columns: 1fr;
+  }
+}

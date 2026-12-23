@@ -1,9 +1,12 @@
+import { pairedWeeks } from "./paired";
 import { createNavigation } from "../../lib/navigation";
 import {
   courgettePack,
+  comparisonCounts,
   latestObservation,
   descriptions,
   euro,
+  signedGap as gap,
   french,
   initial,
   months,
@@ -59,6 +62,7 @@ function fromUrl(event?: PopStateEvent) {
   element("unavailable").hidden =
     (!edition || edition === data.edition) && (!sha || sha === digest);
   const restoreTimeline = timeline.contains(document.activeElement);
+  const restorePanel = document.activeElement?.closest("#pairs, #weeks");
   state = readState(query, data);
   correction.href = queryOf(state, data.edition, digest);
   render();
@@ -66,7 +70,11 @@ function fromUrl(event?: PopStateEvent) {
   const focusId = event?.state?.focusId;
   const target = focusId
     ? document.getElementById(focusId)
-    : restoreTimeline && timeline.querySelector<HTMLButtonElement>(".chosen");
+    : restoreTimeline
+      ? timeline.querySelector<HTMLButtonElement>(".chosen")
+      : (restorePanel?.querySelector<HTMLButtonElement>(
+          "button.chosen,tr.chosen button",
+        ) ?? restorePanel?.querySelector("button"));
   if (target) {
     target.focus({ preventScroll: true });
     // Browser scroll restoration can run after popstate and hide the control.
@@ -86,8 +94,6 @@ function navigate(next: State, continuous = false, origin?: string) {
   render(prior);
 }
 const price = (n: number | null) => (n === null ? "—" : euro(n));
-const gap = (n: number | null) =>
-  n !== null && n > 0 ? "+" + price(n) : price(n);
 function inspect(row: Row) {
   return [
     french(row.date),
@@ -98,30 +104,172 @@ function inspect(row: Row) {
   ].join(" · ");
 }
 
-function highlight(showInspection = false) {
+let pair: ReturnType<typeof pairedWeeks> | undefined;
+function pairedDetail(index: number) {
+  const { loose, net } = pair!;
+  const a = loose[index]!,
+    b = net[index]!;
+  const table = document.createElement("table");
+  table.createCaption().textContent = french(a.date) + " · Prix TTC en €/kg";
+  const head = table.createTHead().insertRow();
+  for (const label of ["Format", "France", "Hors France", "Écart"]) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = label;
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const [i, w] of [a, b].entries()) {
+    const row = tr(
+      [
+        i ? "Filet 1 kg" : "Vrac",
+        price(w.fr),
+        price(w.foreign),
+        gap(w.gap),
+      ].map((value) => value.replace(" €/kg", "")),
+    );
+    row.classList.toggle("current-pack", i === (state.pack === "vrac" ? 0 : 1));
+    body.append(row);
+  }
+  const note = document.createElement("p");
+  if (a.gap === null || b.gap === null)
+    note.textContent =
+      "Prix manquant (—). Ce jeudi ne compte pas dans les semaines communes.";
+  else {
+    const diff = b.fr! - a.fr!;
+    note.textContent =
+      diff === 0
+        ? "Même prix au kilo pour les deux formats français."
+        : "Pour les courgettes françaises, le filet coûtait " +
+          euro(Math.abs(diff)) +
+          (diff < 0 ? " de moins" : " de plus") +
+          " que le vrac.";
+  }
+  element("focus").replaceChildren(table, note);
+}
+
+function drawPairs() {
+  pair = state.matched ? pairedWeeks(data, state) : undefined;
+  const panel = element<HTMLDetailsElement>("paired");
+  panel.hidden = !pair?.common.length;
+  const plot = element("pairs");
+  plot.replaceChildren();
+  if (!pair || !pair.common.length) return;
+  const { common, min, max, smaller, opposite, cheaper } = pair;
+  const n = common.length;
+  element("paired-period").textContent =
+    "Écarts en " + months[state.month - 1] + " · centimes par kilo";
+  const dates = "Sur les " + n + " jeudis comparables";
+  element("paired-facts").textContent =
+    n === 1
+      ? "Un seul jeudi permet de comparer les quatre prix ce mois-ci."
+      : `${dates}, le point du vrac se situe à gauche de celui du filet ${smaller} fois. Le prix français était inférieur au prix importé dans un format et supérieur dans l’autre ${opposite} fois. Entre les deux formats français, le filet coûtait moins cher au kilo ${cheaper} fois.`;
+  const pos = (n: number) => (100 * (n - min)) / (max - min) + "%";
+  plot.style.setProperty("--zero", pos(0));
+  const signed = (n: number) => (n > 0 ? "+" + n : String(n));
+  const header = document.createElement("div");
+  header.className = "pair-line axis";
+  for (const text of ["Jeudi", "", "● Vrac", "◆ Filet"]) {
+    const label = document.createElement("span");
+    label.textContent = text;
+    header.append(label);
+  }
+  for (const value of [min, 0, max]) {
+    const tick = document.createElement("b");
+    tick.style.left = pos(value);
+    tick.textContent = signed(value);
+    header.children[1]!.append(tick);
+  }
+  plot.append(header);
+  for (const [i, w] of common.entries()) {
+    const year = w.date.slice(0, 4);
+    const button = document.createElement("button");
+    button.className = "pair-line";
+    button.dataset.date = w.date;
+    const first = year !== common[i - 1]?.date.slice(0, 4);
+    button.classList.toggle("first", first);
+    button.setAttribute(
+      "aria-description",
+      french(w.date) + " · vrac " + gap(w.loose) + " · filet " + gap(w.net),
+    );
+    button.onclick = () => navigate({ ...state, thursday: w.date });
+    for (const text of [
+      (first ? year : "") + " " + w.date.slice(8),
+      "",
+      signed(w.loose),
+      signed(w.net),
+    ]) {
+      const label = document.createElement("span");
+      label.textContent = text;
+      button.append(label);
+    }
+    const track = button.children[1]!;
+    const link = document.createElement("i");
+    link.style.left = pos(Math.min(w.loose, w.net));
+    link.style.width = (100 * Math.abs(w.loose - w.net)) / (max - min) + "%";
+    track.append(link);
+    for (const value of [w.loose, w.net]) {
+      const dot = document.createElement("b");
+      dot.style.left = pos(value);
+      track.append(dot);
+    }
+    plot.append(button);
+  }
+}
+
+function updateLimit() {
+  if (!pair?.common.length) return;
+  const { min, max } = pair;
+  const limit = state.premium;
+  const style = element("pairs").style;
+  style.setProperty("--marker", limit && limit <= max ? "block" : "none");
+  style.setProperty(
+    "--limit",
+    (100 * (Math.min(limit, max) - min)) / (max - min) + "%",
+  );
+  element("paired-limit").textContent =
+    limit > max
+      ? "Votre seuil dépasse tous les écarts affichés."
+      : limit
+        ? "Le trait pointillé marque votre seuil de +" +
+          limit +
+          " centimes par kilo."
+        : "Sans supplément, le seuil est à zéro.";
+}
+
+function highlight() {
   const index = week.selectedIndex;
   const row = rows[index];
   previous.setAttribute("aria-disabled", String(index <= 0));
   next.setAttribute("aria-disabled", String(index >= rows.length - 1));
   for (const node of document.querySelectorAll(".chosen"))
     node.classList.remove("chosen");
-  element("inspection").textContent = "";
+  const inspection = element("inspection");
+  const detail =
+    state.thursday && row
+      ? selected(data, state).name + " · " + inspect(row)
+      : "";
+  if (inspection.textContent !== detail) inspection.textContent = detail;
   if (!row) {
     element("focus").textContent = "Aucun relevé pour ce mois.";
     return;
   }
-  if (showInspection)
-    element("inspection").textContent =
-      selected(data, state).name + " · " + inspect(row);
+
   for (const node of document.querySelectorAll(
     '[data-date="' + row.date + '"]',
   ))
-    node.classList.add("chosen");
+    if (state.thursday || timeline.contains(node)) node.classList.add("chosen");
+  for (const button of element("pairs").querySelectorAll("button"))
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.date === state.thursday),
+    );
   for (const button of timeline.querySelectorAll("button")) {
     const active = button.dataset.date === row.date;
     button.tabIndex = active ? 0 : -1;
     button.setAttribute("aria-pressed", String(active));
   }
+  if (pair) return pairedDetail(index);
   const heading = document.createElement("b");
   heading.textContent = french(row.date) + " · " + descriptions[row.status];
   const values = [
@@ -208,13 +356,26 @@ function annual(all: Row[]) {
       : "Semaines comparables") +
     " · " +
     euro(state.premium) +
-    " de supplément";
+    " de supplément · Relevés jusqu’au " +
+    french(data.weeks.at(-1)!);
+  let bestMonth = 0;
+  let bestTotal = 0;
+  let selectedTotal = 0;
   for (const button of element("annual").querySelectorAll("button")) {
-    const month = Number(button.dataset.month);
-    const { total, count, result } = totals(
-      all.filter((row) => row.month === month),
+    const number = Number(button.dataset.month);
+    const { total, count, result, period } = totals(
+      all.filter((row) => row.month === number),
     );
-    button.setAttribute("aria-pressed", String(month === state.month));
+    if (number === state.month) selectedTotal = total;
+    if (total > bestTotal) {
+      bestMonth = number;
+      bestTotal = total;
+    }
+    const option = month.options[number - 1]!;
+    const label = months[number - 1] + " · " + total;
+    if (option.text !== label) option.text = label;
+    button.setAttribute("aria-pressed", String(number === state.month));
+    button.querySelector("small")!.textContent = period;
     const fraction = total ? count + "/" + total : "—";
     button.querySelector("b")!.textContent = fraction;
     button.setAttribute("aria-description", result);
@@ -222,6 +383,16 @@ function annual(all: Row[]) {
     button.classList.toggle("empty", !total);
     button.querySelector("i")!.style.width =
       (total ? (100 * count) / total : 0) + "%";
+  }
+  const suggestion = element<HTMLButtonElement>("supported-month");
+  suggestion.hidden = !!selectedTotal || !bestTotal || !independent.hidden;
+  if (!suggestion.hidden) {
+    suggestion.textContent = `Voir ${months[bestMonth - 1]} · ${bestTotal} semaine${bestTotal === 1 ? "" : "s"}`;
+    suggestion.onclick = () =>
+      explore(
+        { ...state, month: bestMonth, thursday: undefined },
+        suggestion.id,
+      );
   }
 }
 element("annual")
@@ -250,7 +421,7 @@ function season() {
   element("monthly-results").hidden = !list.length;
   const current = selected(data, state).key;
   table.tBodies[0]!.replaceChildren(
-    ...list.map(({ series, average, total, count, lastYear }) => {
+    ...list.map(({ series, average, total, count, period }) => {
       const row = tr(["", gap(roundedMean(average)), count + "/" + total]);
       const link = document.createElement("a");
       const pack = courgettePack(series.key);
@@ -276,19 +447,26 @@ function season() {
         explore(view, link.id);
       };
       if (total < 5) row.classList.add("limited");
-      if (series.key === current) link.setAttribute("aria-current", "true");
+      if (series.key === current && !state.matched)
+        link.setAttribute("aria-current", "true");
       link.textContent = series.name;
       row.cells[0]!.append(link);
-      if (lastYear) {
-        const note = document.createElement("small");
-        note.textContent = "Dernière comparaison en " + lastYear;
-        row.cells[0]!.append(note);
+      const note = document.createElement("small");
+      note.textContent = period;
+      if (pack) {
+        const basis = document.createElement("small");
+        basis.id = link.id + "-basis";
+        basis.textContent = "Semaines propres au format";
+        link.setAttribute("aria-describedby", basis.id);
+        row.cells[0]!.append(basis);
       }
+      row.cells[0]!.append(note);
       return row;
     }),
   );
 }
 function updateCoverage(result: ReturnType<typeof stats>) {
+  element("pack-basis").hidden = state.matched;
   element("basis").textContent = result.basis;
   const { alternative, additional, total } = result;
   independent.hidden = !alternative;
@@ -335,8 +513,10 @@ function updateMarket() {
 }
 
 function comparisonText(id: string, text: string) {
-  const parts = text.split(/(\d+(?: semaines?)? sur \d+)/);
-  element(id).replaceChildren(
+  const target = element(id);
+  if (target.textContent === text) return;
+  const parts = text.split(comparisonCounts);
+  target.replaceChildren(
     ...parts.map((part, index) => {
       if (index % 2 === 0) return part;
       const strong = document.createElement("strong");
@@ -376,6 +556,7 @@ function drawCalendar(all: Row[], premiumOnly: boolean) {
 }
 
 function weeklyDetails(title: string) {
+  drawPairs();
   const requested = state.thursday;
   week.replaceChildren(...rows.map((w) => new Option(french(w.date), w.date)));
   week.value =
@@ -396,6 +577,10 @@ function weeklyDetails(title: string) {
         descriptions[w.status],
       ]);
       row.dataset.date = w.date;
+      const button = document.createElement("button");
+      button.textContent = french(w.date);
+      button.onclick = () => navigate({ ...state, thursday: w.date });
+      row.cells[0]!.replaceChildren(button);
       return row;
     }),
   );
@@ -417,6 +602,7 @@ function updateEligibility(before: Row[]) {
 }
 
 function render(prior?: State) {
+  element("outside").textContent = "";
   exportRequest++;
   element("manual").hidden = true;
   element("download").hidden = true;
@@ -446,6 +632,7 @@ function render(prior?: State) {
     const courgette = key === "courgette";
     product.value = key;
     month.value = String(m);
+    element("market-month").textContent = months[m - 1]!;
     radio(pack).checked = true;
     matched.checked = state.matched;
     element("packs").hidden = !courgette;
@@ -453,10 +640,6 @@ function render(prior?: State) {
       months[m - 1] +
       (courgette ? " · " + (pack === "vrac" ? "vrac" : "filet") : "");
     // Reserve room for both ends of the slider so taps stay on target.
-    element("story-size").textContent = headline(data, {
-      ...state,
-      premium: 0,
-    });
     comparisonText("summary-size", summary(data, { ...state, premium: 200 }));
     weeklyDetails(selected(data, state).name);
     updateMarket();
@@ -475,9 +658,8 @@ function render(prior?: State) {
   element("unit").textContent = result.unit;
   const all = observations(data, state);
   drawCalendar(all, premiumOnly);
-  highlight(
-    Boolean(state.thursday && premiumOnly && element("inspection").textContent),
-  );
+  highlight();
+  updateLimit();
   annual(all);
   season();
 }
@@ -508,6 +690,7 @@ element("more").onclick = () => {
 element("reset").onclick = () => {
   sources.open = false;
   element<HTMLDetailsElement>("weekly").open = false;
+  element<HTMLDetailsElement>("paired").open = false;
   navigate(initial);
 };
 correction.onclick = (event) => {
@@ -519,36 +702,38 @@ wheel.onclick = (event) => {
   const { month, date } = event.target.dataset;
   if (!month) return;
   if (date && !data.weeks.includes(date)) {
-    element("inspection").textContent =
+    element("outside").textContent =
       french(date) + " · Hors période de relevé. La sélection reste inchangée.";
   } else {
     navigate({ ...state, month: Number(month), thursday: date });
-    if (date)
-      element("inspection").textContent =
-        selected(data, state).name + " · " + inspect(rows[week.selectedIndex]!);
   }
-  if (date) element("inspection").scrollIntoView({ block: "nearest" });
+  if (date)
+    element("outside").parentElement!.scrollIntoView({ block: "nearest" });
 };
 window.onpopstate = fromUrl;
 document
-  .querySelectorAll<HTMLAnchorElement>('a[href$="#sources"]')
+  .querySelectorAll<HTMLAnchorElement>(
+    'a[href$="#sources"], .shortcuts a, .readout a',
+  )
   .forEach((link, index) => {
-    link.id = "source-link-" + index;
+    link.id = "jump-" + index;
     link.onclick = (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
         return;
       event.preventDefault();
-      sources.open = true;
-      const summary = sources.querySelector("summary")!;
-      summary.id = "source-heading";
-      if (location.hash !== "#sources")
+      let target = element(link.hash.slice(1));
+      if (target === sources) {
+        sources.open = true;
+        target = sources.querySelector("summary")!;
+      }
+      if (location.hash !== link.hash)
         navigation.push(
-          (navigation.pendingUrl ?? location.search) + "#sources",
+          (navigation.pendingUrl ?? location.search) + link.hash,
           link.id,
-          summary.id,
+          target.id,
         );
-      summary.focus();
-      sources.scrollIntoView({ block: "start" });
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
     };
   });
 element("share").onclick = async () => {

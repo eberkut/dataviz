@@ -1,3 +1,4 @@
+import { pairedWeeks } from "./paired";
 import { describe, expect, it } from "vitest";
 import fixture from "../../../../tests/fixtures/prices.json";
 import {
@@ -6,6 +7,7 @@ import {
   seasonalProducts,
   summary,
   euro,
+  signedGap,
   french,
   juneYears,
   roundedMean,
@@ -91,6 +93,7 @@ describe("weekly comparison", () => {
       result: "0 semaine sur 1",
     });
     expect(stats(sample, view).basis).toContain("une seule semaine");
+    expect(summary(sample, view)).toContain("Sur le seul jeudi commun");
     net.values.fill([null, null]);
     expect(summary(sample, independent)).toContain("0 semaine sur 1 en vrac");
     net.values.fill([120, 130]);
@@ -123,11 +126,53 @@ describe("weekly comparison", () => {
       expect(summary(sample, { ...view, pack: available })).toBe(answer);
     },
   );
+  it("describes the missing origin and disjoint survey dates", () => {
+    const sample = structuredClone(data);
+    const view = { ...initial, month: 1, product: "ail-blanc", matched: false };
+    const series = sample.series.find((s) => s.key === view.product)!;
+    const january = sample.weeks.filter((date) => date.slice(5, 7) === "01");
+    series.values[0] = [130, null];
+    series.values[1] = [125, null];
+    expect(stats(sample, view).basis).toContain(
+      `Prix français relevé 2 jeudis sur ${january.length}. Aucun prix importé`,
+    );
+    series.values[0] = [null, 100];
+    expect(stats(sample, view).basis).toContain("semaines différentes");
+    series.values[1] = [null, null];
+    expect(stats(sample, view).basis).toContain(
+      "Prix importé relevé 1 jeudi sur",
+    );
+    expect(stats(sample, view).basis).toContain("Aucun prix français");
+  });
+  it("distinguishes an unreachable premium from a single week above budget", () => {
+    const sample = structuredClone(data);
+    const view = {
+      ...initial,
+      product: "fraise",
+      matched: false,
+      premium: 200,
+    };
+    const item = sample.series.find((s) => s.key === view.product)!;
+    item.values = sample.weeks.map((date) => {
+      if (date === "2022-06-02") return [449, 100];
+      if (date === "2024-06-06") return [500, 100];
+      return [null, null];
+    });
+    expect(stats(sample, view)).toMatchObject({
+      count: 0,
+      total: 2,
+      period: "2 années · dernière comparaison le 06/06/2024",
+      basis: expect.stringContaining("3,49 €/kg"),
+    });
+    expect(stats(data, initial).basis).toContain("15/06/2023 : +0,02 €/kg");
+    expect(stats(data, { ...initial, premium: 5 }).basis).not.toContain(
+      "dépassement",
+    );
+  });
   it("counts additional qualifying weeks against the imported price", () => {
     const view = { ...initial, premium: 25 };
     expect(stats(data, view).additional).toBe(1);
     expect(stats(data, { ...view, pack: "filet" }).additional).toBe(10);
-    expect(headline(data, view)).not.toContain("change tout");
     expect(summary(data, view)).toContain(
       "prix importé de plus de 0,25 €/kg pendant 17 semaines sur 17 en vrac et 13 sur 17 en filet",
     );
@@ -216,19 +261,17 @@ describe("weekly comparison", () => {
     const list = seasonalProducts(sample, { ...initial, sort: "share" });
     expect(list.map(({ series }) => series.name)).toEqual(["B", "A", "C"]);
   });
-  it("dates June by the intersection and avoids a strong claim for equal or sparse samples", () => {
+  it("dates the June comparison by the intersection of both formats", () => {
     const sample = structuredClone(data);
     expect(juneYears(sample)).toBe("2021–2026");
-    const loose = sample.series.find((s) => s.key === "courgette-vrac")!;
     const net = sample.series.find((s) => s.key === "courgette-filet")!;
-    expect(headline(sample, initial)).toContain("change tout");
-    net.values = structuredClone(loose.values);
-    expect(headline(sample, initial)).not.toContain("change tout");
+    expect(headline(sample, initial)).toBe(
+      "Courgettes en juin, vrac ou filet ?",
+    );
     net.values = sample.weeks.map((date) =>
       date === "2022-06-02" ? [220, 210] : [null, null],
     );
     expect(juneYears(sample)).toBe("2022");
-    expect(headline(sample, initial)).not.toContain("change tout");
     net.values.fill([null, null]);
     expect(juneYears(sample)).toBe("");
   });
@@ -271,7 +314,7 @@ describe("weekly comparison", () => {
   });
   it("reports both denominators and formats prices and dates for French readers", () => {
     expect(summary(data, initial)).toBe(
-      "Le prix français était inférieur ou égal au prix importé 16 semaines sur 17 en vrac et 3 sur 17 en filet de 1 kg.",
+      "Sur les mêmes jeudis, le prix français était inférieur ou égal au prix importé 16 semaines sur 17 en vrac et 3 sur 17 en filet de 1 kg.",
     );
     expect(summary(data, { ...initial, matched: false })).toBe(
       "Le prix français était inférieur ou égal au prix importé 17 semaines sur 18 en vrac et 8 sur 25 en filet de 1 kg.",
@@ -388,5 +431,49 @@ describe("links", () => {
     ).toEqual(initial);
     expect(readState(new URLSearchParams("prime=99"), data).premium).toBe(200);
     expect(readState(new URLSearchParams("prime=0.29"), data).premium).toBe(30);
+  });
+});
+
+it("shows which origin costs more and distinguishes parity from missing quotes", () => {
+  expect(signedGap(-17)).toBe("-0,17 €/kg");
+  expect(signedGap(19)).toBe("+0,19 €/kg");
+  expect(signedGap(0)).toBe("0,00 €/kg");
+  expect(signedGap(null)).toBe("—");
+});
+
+describe("paired Thursdays", () => {
+  it("distinguishes gaps by origin from differences between French prices", () => {
+    const result = pairedWeeks(data, initial);
+    expect(result).toMatchObject({
+      smaller: 17,
+      opposite: 13,
+      cheaper: 4,
+      min: -100,
+      max: 100,
+    });
+    expect(result.common).toHaveLength(17);
+    expect(result.common).toContainEqual({
+      date: "2026-06-04",
+      loose: -17,
+      net: 19,
+      domestic: -26,
+    });
+    expect(
+      pairedWeeks(data, { ...initial, premium: 200, pack: "filet" }).common,
+    ).toEqual(result.common);
+  });
+  it("excludes incomplete pairs and counts neither ties nor zero as opposite signs", () => {
+    const sample = structuredClone(data);
+    for (const series of sample.series)
+      series.values = sample.weeks.map((date) =>
+        date === "2026-06-04" ? [100, 100] : [null, 100],
+      );
+    expect(pairedWeeks(sample, initial)).toMatchObject({
+      smaller: 0,
+      opposite: 0,
+      cheaper: 0,
+      min: -10,
+      max: 10,
+    });
   });
 });

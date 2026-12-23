@@ -51,26 +51,33 @@ not, so the two series remain separate.
 
 ## Compare months and products
 
-The twelve monthly bars show the share of qualifying weeks across all survey years. Each month
-uses the selected product, format, premium and matching rule. A dash means there were no comparable
-weeks. A zero numerator means there were comparable weeks but none met the price limit.
+The month menu counts comparable weeks for the selected product, format and matching rule.
+Changing the premium affects how many of those weeks fall within budget. The monthly bars show that
+fraction. A zero numerator means none qualified. A dash means no weeks qualified for comparison,
+even before applying the budget. The two origins may have quotes in different weeks. In matched
+mode, both formats must have complete price pairs on the same Thursday.
 
-The product table includes only series with comparable weeks in the selected month. When the
-latest survey year for that month has no pair, the table gives the last year with a comparison.
-Each product uses its own weeks. For example,
-the June table can show 25 weeks for nets even when the calendar shows only 17 weeks shared with
-loose courgettes. Selecting a row opens the calendar on that product's own weeks.
+When only one origin has quotes, the count covers all Thursdays for that month in the survey window,
+including those without prices. If the current selection has no comparable weeks, the page suggests
+the month with the most comparable weeks, choosing the first in calendar order on a tie. If a format
+has pairs outside the common weeks, its shortcut takes priority.
+
+The market table includes only series with comparable weeks in the selected month. Each product
+uses its own weeks. The table and monthly bars give the number of distinct years with comparable
+weeks and the date of the last comparison. One week suffices to represent a year. A year still in
+progress contributes only Thursdays in the survey window.
+
+For example, the June table can show 25 weeks for nets even when the calendar shows only 17 weeks
+shared with loose courgettes. Selecting a row opens the calendar on that product's own weeks.
+When no week falls within budget, the smallest observed premium shows how far apart the prices
+were at their closest. For a single week above budget, the displayed gap is the French price
+minus the import price, before subtracting any accepted premium.
 
 By default, the table lists the lowest average price difference first. It averages the weekly
 differences before rounding to the nearest cent per kilogram, with half-cent ties away from zero.
 Sorting uses the unrounded values. You can also sort by qualifying share, highest first, or by
 name. Ties follow French alphabetical order. Products with fewer than five comparable weeks always
 appear last, in alphabetical order.
-
-The June headline highlights a contrast only when at least five shared weeks are available and the
-two qualifying shares differ by at least 50 percentage points at zero premium. These editorial
-thresholds keep the wording neutral for small samples or smaller gaps. They do not measure
-statistical significance.
 
 ## Reproduce the June example
 
@@ -88,6 +95,21 @@ cents qualifies and the net difference of 33 cents exceeds the limit.
 | Shared weeks at €0/kg | 16/17 | 3/17 |
 | Shared weeks at €0.25/kg | 17/17 | 13/17 |
 | Independent weeks at €0/kg | 17/18 | 8/25 |
+
+### Compare formats on the same dates
+
+On 4 June 2026, the French price was €2.34/kg for loose courgettes and €2.08/kg for nets.
+Imports cost €2.51/kg and €1.89/kg respectively. The French net cost €0.26/kg less than the French
+loose courgettes, yet the gap against imports was higher for nets (+€0.19/kg versus −€0.17/kg).
+
+These comparisons answer different questions. On the 17 shared Thursdays in the June example:
+
+- The French price was lower for nets than for loose courgettes on four Thursdays.
+- The French price minus the import price was lower for loose courgettes on all 17 Thursdays.
+- The gaps had opposite signs on 13 Thursdays. A zero gap counts as parity and belongs to neither
+  side.
+
+The premium changes the budget test only. It leaves the signed gaps and these comparisons intact.
 
 Missing observations can change which weeks enter the comparison. The shared sample is small, and
 adjacent weeks may have similar prices. These fractions describe the observed weeks. They cannot
