@@ -101,7 +101,7 @@ def test_dated_locations_and_clock_holds(tmp_path, monkeypatch):
 
     groups = [group("29", "29075001"), group("75", "75114001"), group("973", "97301001")]
     groups[0]["stations"].append({"id": "29075002", "locations": [["Undated"]]})
-    verified = {"groups": groups, "snapshotBytes": 1234, "rollover": {"addedBytes": 45}}
+    verified = {"groups": groups}
     monkeypatch.setattr(q.report, "collect", lambda *_, **__: verified)
     q.qualify(Path("inventory"), tmp_path, tmp_path, output)
     summary = json.loads((output / "qualification.json").read_bytes())

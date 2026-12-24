@@ -74,10 +74,11 @@ chart. The publications use the same [navigation](../web/src/lib/navigation.ts) 
 
 ## Station observations
 
-The [weather snapshot](../src/dataviz/pipelines/weather/snapshot.py) groups six-minute
-readings by geographic group and calendar year. Each file has a content digest. An unchanged
-year can survive a refresh byte for byte. The [manifest](../schemas/weather.json) fixes the
-order of stations, the time grid and the expected digest of each reconstructed browser file.
+The [weather snapshot](../src/dataviz/pipelines/weather/snapshot.py) stores one gzip file
+per calendar year. The [manifest](../schemas/weather.json) records each file’s size and digest,
+the time grid and the expected digest of each browser file. The loader reads the years in
+parallel streams, one site at a time in site ID order. Geographic groups identify the source
+archives and retain their coverage and exclusion counts.
 
 During preparation, the [weather loader](../src/dataviz/pipelines/weather/assets.py) makes
 one compressed file per dated site and a directory with one bit per local day. A set bit

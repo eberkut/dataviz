@@ -105,10 +105,9 @@ totals. Review the collector diagnostics before comparing editions.
   excludes the output directory and can miss short peaks. Compare the station coordinates with
   [station metadata](https://www.data.gouv.fr/datasets/informations-sur-les-stations-metadonnees)
   on a map. Investigate relocations and unexpected gaps.
-- Compare `payloadBytes` with `snapshotBytes`. Station payloads cover all twenty years.
-  The rollover simulation compares 2006–2024 with 2007–2025 using full days. The
-  [selected snapshot](../../data/weather/README.md) stores only daytime intervals at
-  qualifying sites. Use the candidate summary for actual file sizes.
+- Use `payloadBytes` to check the size of the full-day station files exchanged between jobs.
+  The [selected snapshot](../../data/weather/README.md) stores only daytime intervals at
+  qualifying sites. The candidate summary reports its size including the manifest.
 - Record elapsed time and sum the individual job durations from the Actions run. The report's
   `processingMinutes` excludes runner setup, artifact transfers and browser validation.
 
@@ -168,7 +167,7 @@ dates, clock evidence and eligible samples before updating the extract and its
 
 Extract `weather-candidate-RUN-ATTEMPT` from the successful `collect` job into an empty
 `.local/candidate/weather/` directory within seven days. It must contain `manifest.json`
-and a subdirectory per group with eligible sites.
+and one `<year>.<sha256>.gz` file per calendar year alongside it.
 
 Alternatively, after [local qualification](#reproduce-national-qualification), run the
 [snapshot packer](../../src/dataviz/pipelines/weather/snapshot.py) with a candidate directory
@@ -181,7 +180,9 @@ uv run --locked python -m dataviz.pipelines.weather.snapshot pack \
 
 Compare the output of `sha256sum .local/candidate/weather/manifest.json` with `sha256`
 in the step summary or the packer output. Review changes in source hashes, added and removed sites,
-exclusions, coverage and annual chunks. A changed download need not affect the results.
+exclusions and coverage. Check `changedYears` and `changedBytes` for the years that need new
+files and their combined compressed size. A change to the site roster can affect every year.
+A changed download need not affect the results.
 Leave the selection alone if the only differences come from retrieval times or new data
 outside the edition.
 
@@ -201,7 +202,7 @@ uv run --locked python -m dataviz.pipelines.weather.snapshot promote \
 ```
 
 Promotion verifies the candidate again and stops if the active weather digest changed. It writes the
-missing chunks and manifest before switching the weather entry in
+missing annual files and manifest before switching the weather entry in
 [the selection](../../data/snapshots.json). Check the complete production build and
 [browser tests](../../CONTRIBUTING.md#checks). Follow the
 [publication runbook](publication.md#authorize-deployment) for deployment and

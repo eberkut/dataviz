@@ -176,7 +176,7 @@ jobs:
           name: weather-candidate-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             .local/candidate/weather/manifest.json
-            .local/candidate/weather/*/*.bin
+            .local/candidate/weather/*.gz
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7

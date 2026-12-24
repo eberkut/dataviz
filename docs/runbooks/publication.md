@@ -92,7 +92,7 @@ directory or downloaded archives.
 
 Follow the [weather runbook](weather.md) to review the annual candidate, verify its
 source hashes and station coverage, and select the approved edition. The active manifest
-identifies the annual files needed to reconstruct the station grids. Keep new chunks,
+identifies the annual files needed to reconstruct the station grids. Keep new annual files,
 the manifest and the updated selection together in the same change.
 
 ## Verify the coding-agent edition

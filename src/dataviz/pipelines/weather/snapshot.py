@@ -1,10 +1,12 @@
-"""Reassemble selected daytime grids from independently hashed annual chunks."""
+"""Reassemble selected daytime grids from independently hashed annual files."""
 
 import gzip
 import json
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from datetime import date
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated, Literal
@@ -24,7 +26,7 @@ from dataviz.pipelines.weather.contract import (
     Site,
     StationId,
     check_dates,
-    decode,
+    check_grid,
     read_grid,
 )
 
@@ -40,15 +42,16 @@ class Receipt(Contract):
     sha256: Digest
 
 
-class Chunk(Contract):
+class AnnualFile(Contract):
     """One local year of station-major, chronological rows in ascending site-ID order."""
 
     year: int
     sha256: Digest
     size: PositiveInt = Field(alias="bytes")
 
-    def path(self, code: str) -> Path:
-        return Path(code) / f"{self.year}.{self.sha256}.bin"
+    @property
+    def path(self) -> Path:
+        return Path(f"{self.year}.{self.sha256}.gz")
 
 
 class Area(Contract):
@@ -57,7 +60,6 @@ class Area(Contract):
     evidence: Digest = Field(alias="evidenceSha256")
     exclusions: dict[Reason, PositiveInt]
     sources: list[Receipt] = Field(min_length=1)
-    chunks: list[Chunk]
 
 
 class Excluded(Contract):
@@ -79,7 +81,7 @@ class Manifest(Contract):
 
     One unsigned byte per interval. Unknown is 0. Dry and wet are 1 and 2 for
     quality flags 0 and 1, or 3 and 4 for flag 9. Missing values retain their slot.
-    Each group/year file is gzip compressed and concatenates one row per site,
+    Each annual file is gzip compressed and concatenates one row per site,
     ordered by site ID. Within a site, days and intervals run chronologically.
     """
 
@@ -90,6 +92,7 @@ class Manifest(Contract):
     grid: dict[str, int | str] = Field(json_schema_extra={"const": GRID})
     inventory: Digest = Field(alias="inventorySha256")
     metadata: dict[str, Digest] = Field(alias="metadataSha256", min_length=1)
+    years: list[AnnualFile]
     groups: dict[str, Area]
     stations: PositiveInt = Field(alias="stationCount")
     excluded: list[Excluded]
@@ -123,6 +126,8 @@ def _grouped(sites: list[Site]) -> dict[str, list[Site]]:
 
 
 def _check(doc: Manifest, grouped: dict[str, list[Site]]) -> None:
+    if [item.year for item in doc.years] != list(YEARS):
+        raise ValueError("Expected one weather file per year in chronological order")
     sources = [item.id for group in doc.groups.values() for item in group.sources]
     omitted = {entry.station for entry in doc.excluded}
     retained = {site.station for site in doc.sites}
@@ -148,7 +153,6 @@ def _check(doc: Manifest, grouped: dict[str, list[Site]]) -> None:
             area.exclusions != counts
             or area.eligible != len({site.station for site in grouped.get(code, [])})
             or area.stations != area.eligible + counts.total()
-            or [c.year for c in area.chunks] != (list(YEARS) if area.eligible else [])
         ):
             raise ValueError("Incomplete weather group")
 
@@ -159,40 +163,34 @@ def _span(year: int) -> slice:
     return slice(start, end)
 
 
-def _assemble(folder: Path, area: Area, sites: list[Site]) -> dict[str, bytes]:
-    grids = [bytearray() for _ in sites]
-    for chunk in area.chunks:
-        raw = storage.read(folder / chunk.path(_code(sites[0].station)))
-        if storage.digest(raw) != chunk.sha256 or len(raw) != chunk.size:
-            raise ValueError("Weather chunk digest mismatch")
-        span = _span(chunk.year)
-        width = span.stop - span.start
-        block = decode(raw, width * len(sites))
-        for i, grid in enumerate(grids):
-            grid.extend(block[i * width : (i + 1) * width])
-    files = {}
-    for site, grid in zip(sites, grids, strict=True):
-        check_dates(site, grid)
-        payload = gzip.compress(grid, compresslevel=6, mtime=0)
-        if len(payload) != site.size or storage.digest(payload) != site.sha256:
-            raise ValueError("Reassembled weather grid differs from the qualified site")
-        files[site.file] = payload
-    return files
+def _compress(site: Site, grid: bytes) -> tuple[str, bytes]:
+    check_grid(grid, (END - START).days * SLOTS_PER_DAY)
+    check_dates(site, grid)
+    payload = gzip.compress(grid, compresslevel=6, mtime=0)
+    if len(payload) != site.size or storage.digest(payload) != site.sha256:
+        raise ValueError("Reassembled weather grid differs from the qualified site")
+    return site.file, payload
 
 
 def _read(folder: Path, raw: bytes) -> Loaded:
     doc = Manifest.model_validate_json(raw)
-    grouped = _grouped(doc.sites)
-    _check(doc, grouped)
-    # Gzip releases the GIL. Limit the number of groups held uncompressed at once.
-    files = {}
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        groups = [
-            pool.submit(_assemble, folder, doc.groups[code], sites)
-            for code, sites in grouped.items()
-        ]
-        for future in groups:
-            files.update(future.result())
+    _check(doc, _grouped(doc.sites))
+    # Read one site across all years at a time. Bound the number of grids awaiting gzip.
+    with ExitStack() as stack:
+        streams = []
+        for annual in doc.years:
+            data = storage.read(folder / annual.path)
+            if len(data) != annual.size or storage.digest(data) != annual.sha256:
+                raise ValueError("Weather annual file digest mismatch")
+            stream = stack.enter_context(gzip.GzipFile(fileobj=BytesIO(data), mode="rb"))
+            span = _span(annual.year)
+            streams.append((stream, span.stop - span.start))
+        sites = sorted(doc.sites, key=lambda site: site.id)
+        grids = (b"".join(stream.read(width) for stream, width in streams) for _ in sites)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            files = dict(pool.map(_compress, sites, grids, buffersize=8))
+        if any(stream.read(1) for stream, _ in streams):
+            raise ValueError("Unexpected trailing weather observations")
     return doc.edition, raw, files
 
 
@@ -218,17 +216,23 @@ def load() -> Loaded:
     return _read(ACTIVE, raw)
 
 
-def _write_chunks(root: Path, folder: Path, code: str, sites: list[Site]) -> list[dict]:
-    grids = [read_grid(root, site) for site in sites]
+def _write_years(root: Path, folder: Path, sites: list[Site]) -> list[dict]:
+    buffers = {year: BytesIO() for year in YEARS}
+    with ExitStack() as stack:
+        streams = []
+        for year, buffer in buffers.items():
+            writer = gzip.GzipFile(fileobj=buffer, mode="wb", compresslevel=6, mtime=0)
+            streams.append((stack.enter_context(writer), _span(year)))
+        for site in sorted(sites, key=lambda site: site.id):
+            grid = read_grid(root, site)
+            for stream, span in streams:
+                stream.write(grid[span])
     result = []
-    for year in YEARS:
-        span = _span(year)
-        raw = gzip.compress(b"".join(grid[span] for grid in grids), compresslevel=6, mtime=0)
-        chunk = Chunk(year=year, sha256=storage.digest(raw), bytes=len(raw))
-        path = folder / chunk.path(code)
-        path.parent.mkdir(exist_ok=True)
-        path.write_bytes(raw)
-        result.append(chunk.model_dump(by_alias=True))
+    for year, buffer in buffers.items():
+        raw = buffer.getvalue()
+        annual = AnnualFile(year=year, sha256=storage.digest(raw), bytes=len(raw))
+        (folder / annual.path).write_bytes(raw)
+        result.append(annual.model_dump(by_alias=True))
     return result
 
 
@@ -287,7 +291,8 @@ def _build(qualified: Path, folder: Path) -> None:
     sources: dict[str, list[str]] = defaultdict(list)
     for item in json.loads(inventory)["resources"]:
         sources[item["code"]].append(item["id"])
-    grouped = _grouped(TypeAdapter(list[Site]).validate_json(json.dumps(doc["sites"])))
+    roster = TypeAdapter(list[Site]).validate_json(json.dumps(doc["sites"]))
+    grouped = _grouped(roster)
     excluded = []
     positions = {}
     for code, area in doc["groups"].items():
@@ -296,7 +301,6 @@ def _build(qualified: Path, folder: Path) -> None:
             raise ValueError("Group resources differ from national inventory")
         sites = grouped.get(code, [])
         positions.update(_locations(rows, sites))
-        area["chunks"] = _write_chunks(qualified, folder, code, sites) if sites else []
         counts = Counter()
         for row in rows:
             if reason := row["exclusion"]:
@@ -307,11 +311,8 @@ def _build(qualified: Path, folder: Path) -> None:
         raise ValueError("Exclusions differ from station evidence")
     doc["excluded"] = excluded
     doc["observationPositions"] = positions
-    manifest = {
-        k: v
-        for k, v in doc.items()
-        if k not in {"snapshotBytes", "daytimeBytes", "rollover", "exclusions"}
-    }
+    doc["years"] = _write_years(qualified, folder, roster)
+    manifest = {k: v for k, v in doc.items() if k not in {"daytimeBytes", "exclusions"}}
     payload = json.dumps(manifest, separators=(",", ":"), ensure_ascii=False, sort_keys=True)
     (folder / "manifest.json").write_text(payload + "\n", encoding="utf-8")
 
@@ -320,22 +321,21 @@ def _summary(raw: bytes) -> dict:
     doc = Manifest.model_validate_json(raw)
     active = storage.selection()["active"].get("weather")
     old = Manifest.model_validate_json(load()[1]) if active else None
-    chunks = {c.path(code): c.size for code, g in doc.groups.items() for c in g.chunks}
+    years = {item.year: item for item in doc.years}
     sources = {r.id: r.sha256 for g in doc.groups.values() for r in g.sources}
     sites = {s.id for s in doc.sites}
     previous = {s.id for s in old.sites} if old else set()
-    changed = chunks.keys() - (
-        {c.path(code) for code, g in old.groups.items() for c in g.chunks} if old else set()
-    )
+    previous_years = {item.year: item for item in old.years} if old else {}
+    changed = [year for year, item in years.items() if previous_years.get(year) != item]
     prior = {r.id: r.sha256 for g in old.groups.values() for r in g.sources} if old else {}
     return {
         "edition": doc.edition,
         "previous": active["sha256"] if active else None,
         "sha256": storage.digest(raw),
-        "bytes": len(raw) + sum(chunks.values()),
+        "bytes": len(raw) + sum(item.size for item in doc.years),
         "sites": len(sites),
-        "changedChunks": len(changed),
-        "changedBytes": sum(chunks[path] for path in changed),
+        "changedYears": changed,
+        "changedBytes": sum(years[year].size for year in changed),
         "changedSources": sum(
             sources.get(k) != prior.get(k) for k in sources.keys() | prior.keys()
         ),
@@ -375,11 +375,10 @@ def promote(
         if storage.digest(raw) != expected or storage.digest(load()[1]) != previous:
             raise ValueError("Snapshot changed since review")
         doc = Manifest.model_validate_json(raw)
-        for code, group in doc.groups.items():
-            for chunk in group.chunks:
-                path = chunk.path(code)
-                if not (ACTIVE / path).exists():
-                    storage.replace(ACTIVE / path, storage.read(candidate / path))
+        for annual in doc.years:
+            path = annual.path
+            if not (ACTIVE / path).exists():
+                storage.replace(ACTIVE / path, storage.read(candidate / path))
         entry = reference(raw)
         path = Path(entry["manifest"])
         storage.replace(path, raw)

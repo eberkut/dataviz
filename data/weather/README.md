@@ -25,14 +25,14 @@ The [regional outlines](locator/README.md) have separate attribution and licensi
 
 - `positions.json` records dated locations for the station roster. It retains gaps and moves.
 - The selected [manifest](../snapshots.json) identifies the source files, site locations,
-  exclusions, yearly chunks and browser files. Its [schema](../../schemas/weather.json)
+  exclusions, annual files and browser files. Its [schema](../../schemas/weather.json)
   describes the edition.
-- Each file below `snapshot/` for a geographic group and year contains the local daytime
-  readings in site order. A byte describes a six-minute interval ending at the timestamp.
+- Each `snapshot/<year>.<sha256>.gz` contains the local daytime readings for all sites.
+  A byte describes a six-minute interval ending at the timestamp.
   See the [status codes](../../docs/methodology/weather.md#a-complete-day).
 
-Within a group, sort the site IDs in ascending order. Each annual gzip file contains
-one block per site in that order. Each block contains 90 bytes per local day from
+Each annual gzip file contains one block per site in ascending order of site ID.
+Each block contains 90 bytes per local day from
 1 January to 31 December, including leap day. The browser receives one gzip file per
 selected site. After decompression, its 657,450 bytes cover all 7,305 days. For each day,
 byte 0 represents 09:00–09:06 and byte 89 represents 17:54–18:00. Missing observations

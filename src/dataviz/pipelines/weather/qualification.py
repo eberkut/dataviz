@@ -294,8 +294,6 @@ def qualify(
         "excluded": excluded,
         "sites": sites,
         "daytimeBytes": sum(s["bytes"] for s in sites),
-        "snapshotBytes": verified["snapshotBytes"],
-        "rollover": verified["rollover"],
     }
     storage.replace(target / "report.json", storage.pretty(verified))
     storage.replace(target / "qualification.json", storage.pretty(result))

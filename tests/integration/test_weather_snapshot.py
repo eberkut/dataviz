@@ -111,7 +111,8 @@ def batch(tmp_path, monkeypatch):
 def _install():
     raw = storage.read(OUTPUT / "manifest.json")
     entry = weather.reference(raw)
-    copytree(OUTPUT / "17", weather.ACTIVE / "17")
+    for path in OUTPUT.glob("*.gz"):
+        storage.replace(weather.ACTIVE / path.name, storage.read(path))
     storage.replace(Path(entry["manifest"]), raw)
     selection = storage.selection()
     selection["active"]["weather"] = entry
@@ -138,18 +139,17 @@ def test_snapshot_schema_and_selected_inventory():
     assert weather.reference(raw) == entry
     doc = weather.Manifest.model_validate_json(raw)
     weather._check(doc, weather._grouped(doc.sites))
-    assert set(weather.ACTIVE.rglob("*.bin")) >= {
-        weather.ACTIVE / chunk.path(code)
-        for code, group in doc.groups.items()
-        for chunk in group.chunks
-    }
+    assert {weather.ACTIVE / annual.path for annual in doc.years} <= set(
+        weather.ACTIVE.glob("*.gz")
+    )
+    assert not list(weather.ACTIVE.rglob("*.bin"))
 
 
 def test_pack_and_promote(batch, capsys):
     cli = CliRunner()
     result = cli.invoke(weather.app, ["pack", "--qualified", str(INPUT), "--output", str(OUTPUT)])
     assert result.exit_code == 0, result.exception
-    assert json.loads(result.stdout)["changedChunks"] == 20
+    assert json.loads(result.stdout)["changedYears"] == list(range(2006, 2026))
     _, raw, files = weather.verify(OUTPUT)
     site = batch["sites"][0]
     assert files == {site["file"]: storage.read(INPUT / site["file"])}
@@ -160,9 +160,10 @@ def test_pack_and_promote(batch, capsys):
     second = OUTPUT.with_name("repeat")
     weather.pack(INPUT, second)
     summary = json.loads(capsys.readouterr().out)
-    assert summary["changedChunks"] == summary["changedSources"] == 0
+    assert summary["changedYears"] == []
+    assert summary["changedBytes"] == summary["changedSources"] == 0
     assert summary["previous"] == summary["sha256"] == previous
-    # Change one interval in the last year. The first 19 chunks must be reused.
+    # Change one interval in the last year. The first 19 files must be reused.
     payload = gzip.compress(b"\x03" * (7305 * 90 - 1) + b"\x04", compresslevel=6, mtime=0)
     digest = storage.digest(payload)
     site.update(file=f"{STATION}.{digest}.bin", sha256=digest, bytes=len(payload))
@@ -171,14 +172,14 @@ def test_pack_and_promote(batch, capsys):
     candidate = OUTPUT.with_name("revision")
     weather.pack(INPUT, candidate)
     report = json.loads(capsys.readouterr().out)
-    assert report["changedChunks"] == 1
-    assert report["changedBytes"] == next((candidate / "17").glob("2025.*")).stat().st_size
+    assert report["changedYears"] == [2025]
+    assert report["changedBytes"] == next(candidate.glob("2025.*.gz")).stat().st_size
     with pytest.raises(ValueError, match="changed since review"):
         weather.promote(candidate, report["sha256"], SOURCE)
     weather.promote(candidate, report["sha256"], previous)
     assert storage.selection()["active"]["prices"] == {"edition": "test"}
     assert weather.load()[2] == {site["file"]: payload}
-    assert len(list((weather.ACTIVE / "17").glob("*.bin"))) == 21
+    assert len(list(weather.ACTIVE.glob("*.gz"))) == 21
 
 
 @pytest.mark.usefixtures("batch")
@@ -258,7 +259,8 @@ def test_rejects_invalid_archive_and_metadata():
         (doc, "stationCount", 100, "national weather census"),
         (doc["groups"]["17"], "eligible", 0, "Incomplete weather group"),
         (site, "bytes", site["bytes"] + 1, "Reassembled"),
-        (doc["groups"]["17"]["chunks"][0], "bytes", 1, "chunk digest"),
+        (doc["years"][0], "bytes", 1, "annual file digest"),
+        (doc["years"][0], "year", 2007, "one weather file per year"),
     ]
     for row, key, value, message in changes:
         prior = row[key]
@@ -267,3 +269,49 @@ def test_rejects_invalid_archive_and_metadata():
         with pytest.raises(ValueError, match=message):
             weather.verify(OUTPUT)
         row[key] = prior
+
+
+@pytest.mark.usefixtures("batch")
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        (b"\x03" * (366 * 90 - 1), "grid size"),
+        (b"\x03" * (366 * 90 + 1), "trailing weather"),
+        (b"\x05" * (366 * 90), "grid size or status"),
+    ],
+)
+def test_rejects_malformed_leap_year_even_with_matching_digest(content, message):
+    weather.pack(INPUT, OUTPUT)
+    manifest = OUTPUT / "manifest.json"
+    doc = json.loads(storage.read(manifest))
+    leap = next(item for item in doc["years"] if item["year"] == 2008)
+    payload = gzip.compress(content, compresslevel=6, mtime=0)
+    leap.update(sha256=storage.digest(payload), bytes=len(payload))
+    storage.replace(OUTPUT / weather.AnnualFile(**leap).path, payload)
+    _write(manifest, doc)
+    with pytest.raises(ValueError, match=message):
+        weather.verify(OUTPUT)
+
+
+def test_annual_files_sort_sites_independently_of_inventory_order(batch):
+    first = weather.Site.model_validate_json(json.dumps(batch["sites"][0]))
+    payload = gzip.compress(b"\x04" * (7305 * 90), compresslevel=6, mtime=0)
+    digest = storage.digest(payload)
+    other = weather.Site.model_validate_json(
+        json.dumps(
+            {
+                **batch["sites"][0],
+                "id": "75114001",
+                "station": "75114001",
+                "sha256": digest,
+                "bytes": len(payload),
+                "file": f"75114001.{digest}.bin",
+            }
+        )
+    )
+    storage.replace(INPUT / other.file, payload)
+    OUTPUT.mkdir(parents=True)
+    weather._write_years(INPUT, OUTPUT, [other, first])
+    for year, days in [(2007, 365), (2008, 366)]:
+        path = next(OUTPUT.glob(f"{year}.*.gz"))
+        assert gzip.decompress(storage.read(path)) == b"\x03" * (days * 90) + b"\x04" * (days * 90)

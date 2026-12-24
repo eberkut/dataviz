@@ -60,9 +60,13 @@ class Site(Contract):
 def decode(raw: bytes, size: int) -> bytes:
     with gzip.GzipFile(fileobj=BytesIO(raw)) as stream:
         values = stream.read(size + 1)
+    check_grid(values, size)
+    return values
+
+
+def check_grid(values: bytes, size: int) -> None:
     if len(values) != size or values.translate(None, b"\0\1\2\3\4"):
         raise ValueError("Unexpected daytime grid size or status")
-    return values
 
 
 def check_dates(site: Site, grid: bytes | bytearray) -> None:

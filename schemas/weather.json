@@ -1,15 +1,33 @@
 {
   "$defs": {
+    "AnnualFile": {
+      "additionalProperties": false,
+      "description": "One local year of station-major, chronological rows in ascending site-ID order.",
+      "properties": {
+        "bytes": {
+          "exclusiveMinimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Digest"
+        },
+        "year": {
+          "title": "Year",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "year",
+        "sha256",
+        "bytes"
+      ],
+      "title": "AnnualFile",
+      "type": "object"
+    },
     "Area": {
       "additionalProperties": false,
       "properties": {
-        "chunks": {
-          "items": {
-            "$ref": "#/$defs/Chunk"
-          },
-          "title": "Chunks",
-          "type": "array"
-        },
         "eligible": {
           "minimum": 0,
           "title": "Eligible",
@@ -48,35 +66,9 @@
         "eligible",
         "evidenceSha256",
         "exclusions",
-        "sources",
-        "chunks"
+        "sources"
       ],
       "title": "Area",
-      "type": "object"
-    },
-    "Chunk": {
-      "additionalProperties": false,
-      "description": "One local year of station-major, chronological rows in ascending site-ID order.",
-      "properties": {
-        "bytes": {
-          "exclusiveMinimum": 0,
-          "title": "Bytes",
-          "type": "integer"
-        },
-        "sha256": {
-          "$ref": "#/$defs/Digest"
-        },
-        "year": {
-          "title": "Year",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "year",
-        "sha256",
-        "bytes"
-      ],
-      "title": "Chunk",
       "type": "object"
     },
     "Digest": {
@@ -254,7 +246,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Daily local grids, 90 six-minute interval ends from 09:06 through 18:00.\n\nOne unsigned byte per interval. Unknown is 0. Dry and wet are 1 and 2 for\nquality flags 0 and 1, or 3 and 4 for flag 9. Missing values retain their slot.\nEach group/year file is gzip compressed and concatenates one row per site,\nordered by site ID. Within a site, days and intervals run chronologically.",
+  "description": "Daily local grids, 90 six-minute interval ends from 09:06 through 18:00.\n\nOne unsigned byte per interval. Unknown is 0. Dry and wet are 1 and 2 for\nquality flags 0 and 1, or 3 and 4 for flag 9. Missing values retain their slot.\nEach annual file is gzip compressed and concatenates one row per site,\nordered by site ID. Within a site, days and intervals run chronologically.",
   "properties": {
     "edition": {
       "const": "2006-2025",
@@ -347,6 +339,13 @@
       "const": 1,
       "title": "Version",
       "type": "integer"
+    },
+    "years": {
+      "items": {
+        "$ref": "#/$defs/AnnualFile"
+      },
+      "title": "Years",
+      "type": "array"
     }
   },
   "required": [
@@ -357,6 +356,7 @@
     "grid",
     "inventorySha256",
     "metadataSha256",
+    "years",
     "groups",
     "stationCount",
     "excluded",
