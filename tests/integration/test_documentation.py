@@ -21,7 +21,7 @@ DOCUMENTS = [
     Path("CONTRIBUTING.md"),
     Path("AGENTS.md"),
     *sorted(Path("docs").rglob("*.md")),
-    *sorted(Path("data").glob("*/README.md")),
+    *sorted(Path("data").rglob("README.md")),
 ]
 
 

@@ -1,0 +1,197 @@
+import manifest from "../../../../data/weather/study/manifest.json";
+import {
+  clock,
+  comparison,
+  departures,
+  hour,
+  startRanges,
+  type Day,
+  type State,
+  type Study,
+} from "./model";
+import { siteLabel, type Site } from "./stations";
+
+const navy = "#123954";
+const teal = "#007774";
+const orange = "#aa4112";
+const escape = (text: string) =>
+  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const date = (iso: string) =>
+  new Date(iso).toLocaleDateString("fr-FR", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+function comparisonPanel(
+  a: Site,
+  b: Site,
+  first: Study,
+  second: Study,
+  labels: string[],
+) {
+  const { coverage, a: left, b: right } = comparison(first, second);
+  const title = `<text x="60" y="38" font-size="29" font-weight="bold">Dates communes · ${coverage.complete} sur ${coverage.total} · années couvertes · ${coverage.years}</text>`;
+  const names = [a, b]
+    .map((s, i) => {
+      const own = [first, second][i].coverage;
+      const support = coverage.eligible
+        ? ""
+        : ` · ${own.complete} dates complètes sur ${own.total}`;
+      return `<text x="60" y="${125 + i * 40}">${escape(siteLabel(s))}${support}</text>`;
+    })
+    .join("");
+  if (!coverage.eligible)
+    return (
+      title +
+      names +
+      `<text x="60" y="80" fill="${orange}">Comparaison impossible · il faut 80 % de dates complètes et au moins 10 années.</text>`
+    );
+  return (
+    title +
+    names +
+    (["fixed", "flex", "any"] as const)
+      .map(
+        (field, i) => `
+  <g text-anchor="end" transform="translate(${675 + 220 * i} 0)">
+    <text y="83" font-size="21">${labels[i]}</text>
+    <text y="125" font-weight="bold">${left[field]}</text>
+    <text y="165" font-weight="bold">${right[field]}</text>
+  </g>`,
+      )
+      .join("")
+  );
+}
+
+export function weatherImage(
+  site: Site,
+  state: State,
+  result: Study,
+  day: Day,
+  other?: { site: Site; result: Study },
+): string {
+  const { coverage, counts, best, curve, strict, provisional } = result;
+  if (!coverage.eligible) throw Error("Insufficient weather coverage");
+  const name = escape(siteLabel(site));
+  const { duration, departure } = state;
+  const labels = departures(state);
+  const start = new Date("2008-" + state.date).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+  const period =
+    state.days === 1 ? `Le ${start}` : `7 jours à partir du ${start}`;
+  const cutoff =
+    coverage.total % state.days
+      ? ` · fin des relevés le ${date(result.rows.at(-1)!.date)}`
+      : "";
+  const total = coverage.complete;
+  const rows = [
+    [labels[0], counts.fixed, navy],
+    [labels[1], counts.flex, teal],
+    [labels[2], counts.any, orange],
+  ] as const;
+  const bars = rows
+    .map(
+      ([label, count, color], i) => `
+    <g transform="translate(60 ${299 + 52 * i})">
+      <text>${label}</text>
+      <rect x="305" y="-21" width="600" height="22" fill="#dbeaf2"/>
+      <rect x="305" y="-21" width="${(600 * count) / total}" height="22" fill="${color}"/>
+      <text x="1080" text-anchor="end" font-weight="bold">${count} / ${total}</text>
+    </g>`,
+    )
+    .join("");
+  const endHour = 18 - duration / 60;
+  const x = (minutes: number) =>
+    120 + (960 * (minutes - 540)) / (540 - duration);
+  const y = (count: number) => Math.round(750 - (180 * count) / total);
+  const points = curve
+    .map((count, i) => `${x(540 + 6 * i)},${y(count)}`)
+    .join(" ");
+  const ticks = Array.from(
+    { length: endHour - 8 },
+    (_, i) =>
+      `<text x="${x(540 + 60 * i)}" y="785" text-anchor="middle">${9 + i} h</text>`,
+  ).join("");
+  const strip = Array.from(
+    day.slots,
+    (slot, i) =>
+      `<rect x="${60 + 12 * i}" y="960" width="12" height="44" fill="${["url(#absent)", "#fff2ca", "#2370ac", "#fff2ca", "#2370ac"][slot]}"/>`,
+  ).join("");
+  const hours = Array.from(
+    { length: 10 },
+    (_, i) => `<g transform="translate(${60 + 120 * i} 0)">
+  <path d="M0 1004v9" stroke="${navy}"/><text y="1040" text-anchor="middle">${9 + i} h</text></g>`,
+  ).join("");
+  const walk = day.flex ?? day.any;
+  const dayResult = !day.complete
+    ? "Journée incomplète, exclue du calcul"
+    : walk === null
+      ? "Aucun créneau sec entre 9 h et 18 h"
+      : `${day.flex === null ? "Hors marge · en pointillé" : "Créneau sec"} · ${clock(walk)} – ${clock(walk + duration)}`;
+  const difference = counts.any - best.count;
+  const bestNote = best.count
+    ? `Meilleure heure fixe · ${hour(best.start)} · ${best.count} j`
+    : "Aucun départ au sec";
+  const comparisonNote = difference
+    ? `En adaptant le départ chaque jour, on passe de ${best.count} à ${counts.any} jours au sec, soit ${difference} ${difference === 1 ? "jour" : "jours"} de plus.`
+    : "Adapter le départ chaque jour ne fait gagner aucune journée.";
+  const windows = startRanges(day.starts).map(({ first, last }) =>
+    first === last ? hour(first) : hour(first) + "–" + hour(last),
+  );
+  const lines = [];
+  for (let i = 0; i < windows.length; i += 3) {
+    lines.push(
+      `<text x="60" y="${1125 + lines.length * 34}" font-size="23">${i ? "" : "Départs au sec · "}${windows.slice(i, i + 3).join(" ou ")}</text>`,
+    );
+  }
+  const offset = lines.length * 34;
+  const footer = (other ? 1320 : 1120) + offset;
+  const height = footer + 196;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${height}" viewBox="0 0 1200 ${height}" fill="${navy}" font-family="Arial, sans-serif" font-size="25">
+  <title>Dehors quand même · ${name} · ${manifest.edition}</title>
+  <defs><pattern id="absent" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M0 8L8 0" stroke="${navy}" stroke-width="2"/></pattern></defs>
+  <rect width="1200" height="${height}" fill="white"/>
+  <rect width="1200" height="178" fill="${navy}"/>
+  <g fill="white">
+    <text x="60" y="49" fill="#f8c451" font-weight="bold">DEHORS QUAND MÊME · ${manifest.edition}</text>
+    <text x="1140" y="49" text-anchor="end">Station ${escape(site.station)} · ${site.altitude} m</text>
+    <text x="60" y="108" font-size="46" font-weight="bold">${name} · Balade de ${duration / 60} h</text>
+    <text x="60" y="150" font-size="22">${period} chaque année · 9 h–18 h locales${cutoff}</text>
+  </g>
+  <text x="60" y="234" font-size="32" font-weight="bold">Jours au sec selon les heures de départ possibles</text>
+  ${bars}
+  <text x="60" y="440" font-size="22">${total} dates complètes sur ${coverage.total} · ${coverage.years} années · 0 mm pendant toute la balade</text>
+  <text x="60" y="468" font-size="22">Dans chaque plage horaire, on choisit le départ après coup, en sachant quand il a plu.</text>
+  <rect y="482" width="1200" height="395" fill="#eaf5fa"/>
+  <text x="60" y="531" font-size="27" font-weight="bold">${bestNote}</text>
+  <text x="1140" y="531" text-anchor="end" fill="${orange}">– – Heure adaptée chaque jour · ${counts.any} j</text>
+  <text x="98" y="579" text-anchor="end">${total}</text><text x="98" y="757" text-anchor="end">0</text>
+  <path d="M120 570h960M120 750h960" stroke="#90afbf"/>
+  <polygon points="120,750 ${points} 1080,750" fill="#b3deda"/>
+  <polyline points="${points}" stroke="${teal}" stroke-width="5" fill="none"/>
+  <path d="M120 ${y(counts.any)}h960" stroke="${orange}" stroke-dasharray="11 8" stroke-width="3"/>
+  ${best.count ? `<path d="M0 -13L13 0 0 13 -13 0Z" transform="translate(${x(best.start)} ${y(best.count)})" fill="white" stroke="${teal}" stroke-width="4"/>` : ""}
+  <circle cx="${x(departure)}" cy="${y(counts.fixed)}" r="10" stroke="${navy}" stroke-width="3" fill="#f8c451"/>
+  ${ticks}
+  <text x="60" y="823" font-size="23">Courbe · même heure chaque jour. Point jaune · ${hour(departure)}. ${best.count ? "Losange · meilleur horaire fixe." : ""}</text>
+  <text x="60" y="858" font-size="23">${comparisonNote}</text>
+  <text x="60" y="932" font-size="30" font-weight="bold">${date(day.date)}</text>
+  <text x="1140" y="932" text-anchor="end">${dayResult}</text>
+  ${strip}${hours}
+  ${walk === null ? "" : `<rect x="${60 + 2 * (walk - 540)}" y="954" width="${2 * duration}" height="56" stroke="${navy}" stroke-width="5" fill="none"${day.flex === null ? ' stroke-dasharray="12 7"' : ""}/>`}
+  <text x="60" y="1086">0 mm en jaune · Pluie en bleu · Données manquantes hachurées · Pas de 6 min</text>
+  ${lines.join("")}
+  ${other ? `<g transform="translate(0 ${1108 + offset})">${comparisonPanel(site, other.site, result, other.result, labels)}</g>` : ""}
+  <g transform="translate(0 ${footer})" font-size="22">
+    <rect width="1200" height="196" fill="#eaf5fa"/>
+    <text x="60" y="40">${name} · ${provisional} mesures sur ${90 * total} avec contrôle de premier niveau (code 9).</text>
+    <text x="60" y="78">Dates complètes sans le code 9 · ${strict.complete} sur ${coverage.total}. Mesures à la station, pas de prévision.</text>
+    <text x="60" y="119">Météo-France · précipitations en 6 minutes · Licence Ouverte 2.0 · extraction du ${date(manifest.retrieved)}</text>
+    <text x="60" y="159" font-weight="bold">Étude locale · Bretagne</text>
+  </g>
+</svg>`;
+}

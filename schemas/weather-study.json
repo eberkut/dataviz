@@ -1,0 +1,202 @@
+{
+  "$defs": {
+    "Digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "Resource": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ResourceId"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Digest"
+        }
+      },
+      "required": [
+        "id",
+        "sha256"
+      ],
+      "title": "Resource",
+      "type": "object"
+    },
+    "ResourceId": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "Site": {
+      "additionalProperties": false,
+      "properties": {
+        "altitude": {
+          "title": "Altitude",
+          "type": "integer"
+        },
+        "bytes": {
+          "exclusiveMaximum": 150000,
+          "exclusiveMinimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "latitude": {
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Longitude",
+          "type": "number"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Digest"
+        },
+        "sourceSha256": {
+          "$ref": "#/$defs/Digest"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "station": {
+          "$ref": "#/$defs/StationId"
+        }
+      },
+      "required": [
+        "id",
+        "station",
+        "name",
+        "latitude",
+        "longitude",
+        "altitude",
+        "start",
+        "end",
+        "file",
+        "bytes",
+        "sha256",
+        "sourceSha256"
+      ],
+      "title": "Site",
+      "type": "object"
+    },
+    "Sources": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/Resource"
+        },
+        "observations": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/Resource"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "propertyNames": {
+            "enum": [
+              "22",
+              "29"
+            ]
+          },
+          "title": "Observations",
+          "type": "object"
+        }
+      },
+      "required": [
+        "metadata",
+        "observations"
+      ],
+      "title": "Sources",
+      "type": "object"
+    },
+    "StationId": {
+      "pattern": "^[0-9]{8}$",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "edition": {
+      "const": "2006-2025",
+      "title": "Edition",
+      "type": "string"
+    },
+    "grid": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "const": {
+        "codec": "gzip-uint8",
+        "days": 7305,
+        "firstEnd": "09:06",
+        "lastEnd": "18:00",
+        "slotsPerDay": 90,
+        "stamp": "end",
+        "stepMinutes": 6,
+        "timezone": "Europe/Paris"
+      },
+      "title": "Grid",
+      "type": "object"
+    },
+    "retrieved": {
+      "format": "date",
+      "title": "Retrieved",
+      "type": "string"
+    },
+    "sites": {
+      "items": {
+        "$ref": "#/$defs/Site"
+      },
+      "minItems": 1,
+      "title": "Sites",
+      "type": "array"
+    },
+    "sources": {
+      "$ref": "#/$defs/Sources"
+    },
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "edition",
+    "retrieved",
+    "grid",
+    "sources",
+    "sites"
+  ],
+  "title": "Manifest",
+  "type": "object"
+}

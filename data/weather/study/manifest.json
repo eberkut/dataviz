@@ -1,0 +1,145 @@
+{
+  "edition": "2006-2025",
+  "grid": {
+    "codec": "gzip-uint8",
+    "days": 7305,
+    "firstEnd": "09:06",
+    "lastEnd": "18:00",
+    "slotsPerDay": 90,
+    "stamp": "end",
+    "stepMinutes": 6,
+    "timezone": "Europe/Paris"
+  },
+  "retrieved": "2026-12-23",
+  "sites": [
+    {
+      "altitude": 81,
+      "bytes": 21116,
+      "end": "2025-12-31",
+      "file": "29120001.6b94a027a3564da2dea0d3a0477301b3558363bea39d544562be4d4baa9b85ae.bin",
+      "id": "29120001",
+      "latitude": 48.279333333333334,
+      "longitude": -4.439,
+      "name": "Lanvéoc",
+      "sha256": "6b94a027a3564da2dea0d3a0477301b3558363bea39d544562be4d4baa9b85ae",
+      "sourceSha256": "b7bbd22dddb4f5e33857eee884cbfae6b200f5bc1e64009a5c29f3f2e53293ab",
+      "start": "2006-01-01",
+      "station": "29120001"
+    },
+    {
+      "altitude": 147,
+      "bytes": 23252,
+      "end": "2025-12-31",
+      "file": "29163003.b487dd9f1977200c590f1ad02c4fc554e0da74fb42be503086df667442ed3f2c.bin",
+      "id": "29163003",
+      "latitude": 48.5,
+      "longitude": -3.8535,
+      "name": "Pleyber-Christ",
+      "sha256": "b487dd9f1977200c590f1ad02c4fc554e0da74fb42be503086df667442ed3f2c",
+      "sourceSha256": "b1c7f4aa9375c5892d2b03db5e03f5b2229f592bf50f4bbe2d2a8ca963f9e875",
+      "start": "2006-01-01",
+      "station": "29163003"
+    },
+    {
+      "altitude": 25,
+      "bytes": 15346,
+      "end": "2025-12-31",
+      "file": "22016001.3ebef5bf900e15c37a21d5c051a8a164948e57c68e1a9b409bd23addd3cebfa9.bin",
+      "id": "22016001",
+      "latitude": 48.85516666666667,
+      "longitude": -3.0045,
+      "name": "Île-de-Bréhat",
+      "sha256": "3ebef5bf900e15c37a21d5c051a8a164948e57c68e1a9b409bd23addd3cebfa9",
+      "sourceSha256": "ded0a05ea083dac78f13dd5e4dd8f30035ee1b3a7430cc1c5858ea82e46373d1",
+      "start": "2006-01-01",
+      "station": "22016001"
+    },
+    {
+      "altitude": 67,
+      "bytes": 13119,
+      "end": "2025-12-31",
+      "file": "29168001.c93502e13a9806ce531e5a458e17a6b4b49c6625f3bdf6d89ab63cce9a11a21a.bin",
+      "id": "29168001",
+      "latitude": 48.038833333333336,
+      "longitude": -4.7316666666666665,
+      "name": "Pointe du Raz",
+      "sha256": "c93502e13a9806ce531e5a458e17a6b4b49c6625f3bdf6d89ab63cce9a11a21a",
+      "sourceSha256": "c703b113fabedd256b626c4cd7015f933bf18954a3844aea91b6f8620b3348e4",
+      "start": "2006-01-01",
+      "station": "29168001"
+    },
+    {
+      "altitude": 94,
+      "bytes": 13492,
+      "end": "2016-12-13",
+      "file": "29075001-2006.f48164633d6c937d3ab799d0a8a14a4811f9cf8249993ca7e7a6943b8938452c.bin",
+      "id": "29075001-2006",
+      "latitude": 48.44416666666667,
+      "longitude": -4.411666666666667,
+      "name": "Brest–Guipavas",
+      "sha256": "f48164633d6c937d3ab799d0a8a14a4811f9cf8249993ca7e7a6943b8938452c",
+      "sourceSha256": "6793705bf96e0c6259eb48cf920426824ce6e782efaacc55d830d1873f86bcb5",
+      "start": "2006-01-01",
+      "station": "29075001"
+    },
+    {
+      "altitude": 92,
+      "bytes": 11040,
+      "end": "2025-12-31",
+      "file": "29075001-2016.6084262d1a82c90b3aeda90d321d29d57d5e0684f1a636124ec4090f22e7d7f9.bin",
+      "id": "29075001-2016",
+      "latitude": 48.453833333333336,
+      "longitude": -4.391,
+      "name": "Brest–Guipavas",
+      "sha256": "6084262d1a82c90b3aeda90d321d29d57d5e0684f1a636124ec4090f22e7d7f9",
+      "sourceSha256": "6793705bf96e0c6259eb48cf920426824ce6e782efaacc55d830d1873f86bcb5",
+      "start": "2016-12-14",
+      "station": "29075001"
+    }
+  ],
+  "sources": {
+    "metadata": {
+      "id": "1fe544d8-4615-4642-a307-5956a7d90922",
+      "sha256": "cb411d21ce582e14cd33dad8bf4f526df37fabd1408edd00ef69dbe0af8d86ce"
+    },
+    "observations": {
+      "22": [
+        {
+          "id": "0f7787ef-b0bf-49bd-8506-03fbf47db5a4",
+          "sha256": "9a17b4cb51e023c4f15087134bdcb987339954cf18ea4de1bea09011ea7270d5"
+        },
+        {
+          "id": "3591904f-1cfa-4525-a918-519fd27b244e",
+          "sha256": "059c371efca954eb5349242617defea0d01955832d2cfa7f606a38d5ec5922b3"
+        },
+        {
+          "id": "11d48866-8216-465c-80e5-713f902e0675",
+          "sha256": "e1df9fb44a5786a70ca81db12e96918e0a4e98c655da3c8e7f6f3bbcf46e3aef"
+        },
+        {
+          "id": "24845da1-60d2-434c-a2e7-84c690c840b1",
+          "sha256": "28d0e106eb4b6fc1189e7512ebf8f15eb06b1cbafe8737bf31584ede6644a401"
+        }
+      ],
+      "29": [
+        {
+          "id": "d4f9adce-4264-4255-8989-dc5c78fa0b47",
+          "sha256": "52df835be3d36287e9c39ad9ff0a35a83062087be532ce0ef422556e1de30eb5"
+        },
+        {
+          "id": "193611ba-73c8-4a17-a578-d29e8f5d033e",
+          "sha256": "f0dd6b6dbf530eddd5033e525d3abb2a3491b8d0193d92f8f957cf1a9f81101f"
+        },
+        {
+          "id": "b40ca808-4087-4111-a51b-55ff86b6f18b",
+          "sha256": "bcd7f4ca2c322e7affafa6495a92b309b43d8118de43e29559fa11d0fc4b61c1"
+        },
+        {
+          "id": "2ef927d5-27cd-4317-a445-34cecf208c9c",
+          "sha256": "c9ddaf0ad034ce12fde388da7f75ac268f0da83df4628e7a73ea6664a21d870a"
+        }
+      ]
+    }
+  },
+  "version": 1
+}
