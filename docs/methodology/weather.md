@@ -210,3 +210,38 @@ Two months cannot establish a clock history. The tests concern hourly observatio
 only the rainfall check also compares six-minute records. Keep overseas grids on their
 original clock and withhold local-day estimates until the station-specific conversion and
 interval alignment are verified over the observation period.
+
+## A fixed departure or a different one each day?
+
+The [Brittany study](../../data/weather/study/README.md) uses dated station locations. At
+Lanvéoc, all 140 days from 10 to 16 January in 2006–2025 have 90 usable daytime readings.
+For a three-hour walk, test the 61 starts from 09:00 to 15:00 at six-minute intervals.
+
+| Choice | Days without measurable rain during the walk |
+| --- | ---: |
+| Always leave at 10:00 | 90 |
+| Choose one fixed departure with the highest count, 12:24 | 95 |
+| Leave between 10:00 and 11:00 | 97 |
+| Leave between 09:00 and 11:00 | 103 |
+| Choose any departure separately for each day | 121 |
+
+Switching from 10:00 to 12:24 gains 20 dates and loses 15. Both the best fixed departure and
+the moving windows use hindsight. The latter can exploit different breaks in the rain every
+day. Neither tells a walker what to expect tomorrow or away from the gauge.
+
+The timing grid matters. On 15 January 2008 the last feasible start was 09:30. On 16 January
+2023 the only feasible start was 11:06. Sampling on the hour would miss that opportunity.
+Of the 12,600 readings, 12,580 carried quality flag 9. Excluding them leaves no complete date.
+
+The [browser model](../../web/src/projects/weather/model.ts) examines every valid start.
+It marks the one nearest the requested time, preferring the earlier start on a tie. Limiting
+the choice to later departures excludes earlier starts even if they are closer. A dashed
+outline in the detail shows a possible start outside the allowed window. It does not count
+towards the flexible result.
+
+A seven-day period begins on the requested calendar date each year it exists. It can cross
+New Year but stops on 31 December 2025. Choosing 29 February as the start yields only five
+periods. Use 26 February as the start to compare the surrounding week every year. Each site
+must have usable records on at least 80% of the dates across at least ten distinct years.
+For example, Pleyber-Christ and Île-de-Bréhat each qualify in January but share only 111
+of the 140 dates. Withhold their comparison because the minimum is 112.

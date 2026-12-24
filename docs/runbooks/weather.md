@@ -193,3 +193,37 @@ for station, code in {
     print(station, pacific_offsets(hourly, station, folder / f"{code}.csv"))
 PY
 ```
+
+## Inspect the Brittany study locally
+
+Use the [local toolchain](../../CONTRIBUTING.md#local-preview) and the six
+[dated sites](../../data/weather/study/README.md). No download from Météo-France or GitHub
+Actions is needed. From the repository root, validate the grids and start the study.
+
+```sh
+uv run --locked python -m dataviz.pipelines.weather check-study
+npm --prefix web run study:dev
+```
+
+Open `/dataviz/dehors-quand-meme/` on the reported local server. To exercise the static
+build, stop the development server and run the following commands. Playwright starts and
+stops its own preview. The last command leaves a preview running for manual inspection.
+
+```sh
+npm --prefix web run study:build
+npm --prefix web run study:test
+npm --prefix web run study:preview
+```
+
+The [study configuration](../../web/study.config.mjs) builds into `web/.local/study/`.
+Neither regular site profile includes these routes, grids or scripts. Keep the study out of
+the Pages artifact.
+
+The static example and the interactive page use the same grid and model. In the browser’s
+network panel, check that changing the time or date reuses the loaded grid. Adding a comparison
+should fetch only the second grid. The [loader](../../web/src/projects/weather/stations.ts)
+checks the compressed size and digest, limits decompression and validates the readings.
+Switch stations while a request is pending and check that only the latest selection appears.
+
+To reconstruct the files from the original observations and dated positions, follow the
+[replay instructions](../../data/weather/study/README.md).

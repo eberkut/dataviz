@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 import typer
 
 from dataviz import storage
-from dataviz.pipelines.weather import batch, report, source
+from dataviz.pipelines.weather import batch, report, source, study
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
 Location = Annotated[Path, typer.Option()]
@@ -43,6 +43,17 @@ def collect(
     target = destination(output)
     result = report.collect(inventory, groups, smoke_only=smoke_only)
     storage.replace(target, storage.pretty(result))
+
+
+@app.command()
+def replay_study(groups: Location, metadata: Location, output: Location) -> None:
+    study.reproduce(groups, metadata, destination(output))
+
+
+@app.command()
+def check_study() -> None:
+    for site in study.manifest(study.STUDY).sites:
+        study.read_days(study.STUDY, site)
 
 
 if __name__ == "__main__":
