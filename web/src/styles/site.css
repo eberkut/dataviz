@@ -143,6 +143,7 @@ footer.wrap {
   color: #546c58;
 }
 .collection {
+  margin-bottom: 4rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.75rem;
@@ -182,7 +183,7 @@ footer.wrap {
   margin-bottom: 1.4rem;
 }
 .story .primary {
-  margin-top: auto;
+  margin-top: 0;
   gap: 0.6rem;
   padding-inline: 1rem;
   align-items: center;

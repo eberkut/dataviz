@@ -204,6 +204,7 @@ def test_unlisted_file(dist, file):
     [
         ('{"edition":', '{"extra":1,"edition":', "Embedded"),
         ("#sources", "#absent", "anchor"),
+        ('href="#crop-base"', 'href="#absent"', "anchor"),
         ("</head>", "<script>alert(1)</script></head>", "HTML"),
         ('id="wheel"', 'id="wheel" onLoad="alert(1)"', "HTML"),
         ('id="more"', 'id="more" onclick="alert(1)"', "HTML"),
@@ -304,10 +305,10 @@ def add_example(key, registry, selection, monkeypatch):
     project.mkdir()
     (project / "Teaser.astro").write_text(
         """---
-import { href } from "../../lib/registry";
+import ProjectLinks from "../../components/ProjectLinks.astro";
 const {project} = Astro.props;
 ---
-<article lang={project.lang}><a href={href(project.slug)}>{project.title}</a></article>"""
+<article lang={project.lang}><ProjectLinks project={project} /></article>"""
     )
     pages = Path("web/src/pages")
     (pages / f"{key}.astro").write_text(
@@ -366,8 +367,9 @@ def test_four_publications(tmp_path, monkeypatch):
     assert report["datasets"]["sample"]["sha256"] == sample.sha256
     home = BeautifulSoup((dist / "index.html").read_text(), "html.parser")
     assert [a.get("href") for a in home.select("main article a")] == [
-        "/dataviz/" + item["slug"] for item in registry
+        "/dataviz/" + item["slug"] + fragment for item in registry for fragment in ("", "#sources")
     ]
+    assert not home.select('footer a[href$="#sources"]')
     assert [tag.get("lang") for tag in home.select("main article")] == [
         item["lang"] for item in registry
     ]

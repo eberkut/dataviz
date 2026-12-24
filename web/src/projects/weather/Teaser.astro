@@ -1,4 +1,5 @@
 ---
+import ProjectLinks from "../../components/ProjectLinks.astro";
 import { href, type Project } from "../../lib/registry";
 import { initial, site } from "./data";
 import { edition } from "./model";
@@ -30,14 +31,13 @@ const { counts, coverage } = initial;
     <small>
       Météo-France · 10–16 janvier, <span>{edition.replace("-", "–")}</span>
     </small>
-    <a class="primary" href={href(project.slug)}>
-      Explorer {project.title} <span>↗</span>
-    </a>
+    <ProjectLinks project={project} />
   </div>
 </article>
 
 <style>
   .weather-feature {
+    --explore-hover: #006862;
     --ink: #123954;
     --red: #006862;
     color: var(--ink);
@@ -55,8 +55,5 @@ const { counts, coverage } = initial;
   }
   small {
     color: #35566a;
-  }
-  .primary:hover {
-    background: #006862;
   }
 </style>
