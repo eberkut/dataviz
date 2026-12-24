@@ -46,6 +46,8 @@ export function readState(params: URLSearchParams, data: Data): State {
   const metal = view === "products" ? params.get("metal") : null;
   const country = view === "countries" ? params.get("country") : null;
   const year = params.get("year") ?? "";
+  const latest = Number(data.latestCommonYear);
+  const selectedYear = /^\d{4}$/.test(year) ? Number(year) : NaN;
   const selected =
     metal && Object.hasOwn(metals, metal) ? (metal as Metal) : "copper";
   return {
@@ -56,11 +58,9 @@ export function readState(params: URLSearchParams, data: Data): State {
         ? (country as Country)
         : "FR",
     year:
-      /^\d{4}$/.test(year) &&
-      +year >= firstYear &&
-      +year <= data.latestCommonYear
-        ? +year
-        : data.latestCommonYear,
+      selectedYear >= firstYear && selectedYear <= latest
+        ? selectedYear
+        : latest,
     zoom: canZoom(selected) && params.get("zoom") === "1",
   };
 }
