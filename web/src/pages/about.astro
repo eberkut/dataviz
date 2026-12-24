@@ -1,57 +1,110 @@
 ---
 import Page from "../layouts/Page.astro";
-import { projects, href, repository } from "../lib/registry";
+import { href, repository } from "../lib/registry";
 ---
 
 <Page
-  title="À propos"
+  title="À propos · About"
   path="about/"
-  description="Origine des données, méthodes et crédits de la collection."
+  description="Données, méthodes et crédits de dataviz. Data, methods and credits."
 >
-  <article class="prose">
-    <h1>À propos</h1>
-    <p>
-      Certaines semaines, les courgettes françaises ne coûtaient pas plus cher
-      que les courgettes importées. Combien de semaines aurait-on pu ajouter en
-      acceptant de payer cinq centimes de plus au kilo ?
-    </p>
-    <p>
-      Vous pouvez changer ce montant et refaire la comparaison sur les mêmes
-      semaines. Chaque étude s’appuie sur une version datée des données
-      publiques. Les liens en bas de page précisent leur provenance, la période
-      étudiée et les observations écartées.
-    </p>
-    <p>
-      Votre navigateur met les graphiques à jour. Ce site n’utilise aucun outil
-      de mesure d’audience.
-    </p>
-    <h2>Crédits</h2>
-    <p>
-      Le <a href={repository}>code source</a> de la collection est sous licence
-      Apache-2.0. Les textes et illustrations d’origine sont sous licence CC BY
-      4.0. Les polices Fraunces et DM Sans sont distribuées sous{" "}
-      <a href={href("fonts.txt")}>licence SIL Open Font License</a>.
-    </p>
-    {projects.some((project) => project.lang === "en") && (
-      <section id="en" lang="en" class="prose">
-        <h2>About the collection</h2>
-        <p>
-          Would waiting two more minutes have changed the outcome? Try a
-          different deadline and compare the results using the same recorded
-          attempts.
-        </p>
-        <p>
-          Each study uses a dated snapshot of public data. The links below give
-          the sources, dates and reasons for excluding observations. Your
-          browser updates the charts locally. This site uses no analytics tools.
-        </p>
-        <p>
-          The <a href={repository}>source code</a> is available under
-          Apache-2.0. Original writing and illustrations are licensed under CC
-          BY 4.0. Fraunces and DM Sans use the{" "}
-          <a href={href("fonts.txt")}>SIL Open Font License</a>.
-        </p>
-      </section>
-    )}
-  </article>
+  <div class="about">
+    <article id="fr" lang="fr" class="prose">
+      <a class="switch" href="#en" lang="en">
+        English ↓
+      </a>
+      <h1>À propos</h1>
+      <p>
+        dataviz rassemble des récits interactifs fondés sur des données
+        publiques. Chaque récit propose une première réponse. À vous de choisir
+        d’autres dates, de changer les conditions de la comparaison et de voir
+        si la conclusion tient toujours.
+      </p>
+      <h2>Données et méthodes</h2>
+      <p>
+        Chaque publication s’appuie sur une version datée des données. Les liens
+        en bas de page détaillent les sources, les calculs et les limites de
+        chaque comparaison.
+      </p>
+      <p>
+        Les calculs se font dans votre navigateur. Le site n’utilise aucun outil
+        de mesure d’audience.
+      </p>
+      <h2>Crédits</h2>
+      <p>
+        Le <a href={repository}>code source</a> est sous licence Apache-2.0. Les
+        textes et illustrations d’origine sont sous licence CC BY 4.0. Les
+        polices Fraunces et DM Sans sont distribuées sous{" "}
+        <a href={href("fonts.txt")}>licence SIL Open Font License</a>.
+      </p>
+    </article>
+    <article id="en" lang="en" class="prose">
+      <a class="switch" href="#fr" lang="fr">
+        Français ↑
+      </a>
+      <h1>About</h1>
+      <p>
+        dataviz is a collection of interactive stories based on public data.
+        Each story offers a first answer. You can try different dates or change
+        the terms of the comparison to see whether the conclusion still holds.
+      </p>
+      <h2>Data and methods</h2>
+      <p>
+        Each story uses a dated snapshot of the data. The links at the bottom of
+        the page explain where the numbers come from, how we calculate them and
+        what conclusions the comparison supports.
+      </p>
+      <p>
+        The calculations run in your browser. This site uses no analytics tools.
+      </p>
+      <h2>Credits</h2>
+      <p>
+        The <a href={repository}>source code</a> is available under Apache-2.0.
+        Original writing and illustrations are licensed under CC BY 4.0.
+        Fraunces and DM Sans use the{" "}
+        <a href={href("fonts.txt")}>SIL Open Font License</a>.
+      </p>
+    </article>
+  </div>
 </Page>
+<style>
+  .about {
+    margin-block: 3rem;
+    display: grid;
+    gap: 3rem;
+  }
+  .about article {
+    margin: 0 auto;
+    scroll-margin-top: 1rem;
+  }
+  .switch {
+    float: right;
+  }
+  .about h1 {
+    margin: 0;
+  }
+  .about h2 {
+    font-size: 1.55rem;
+  }
+  @container (width < 18rem) {
+    .switch {
+      float: none;
+      display: block;
+      margin-bottom: 0.6rem;
+    }
+  }
+  @container (width >= 55rem) {
+    .about {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 4rem;
+    }
+    .about article {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 7;
+    }
+    .switch {
+      display: none;
+    }
+  }
+</style>

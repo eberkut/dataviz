@@ -88,14 +88,20 @@ matching files in one reviewed signed change. Get explicit authorization for sta
 pushing and any PR or merge. Verify signatures and the remote revision. Never include the candidate
 directory or downloaded archives.
 
-## Verify the research edition
+## Refresh weather observations
+
+Follow the [weather runbook](weather.md) to review the annual candidate, verify its
+source hashes and station coverage, and select the approved edition. The active manifest
+identifies the annual files needed to reconstruct the station grids. Keep new chunks,
+the manifest and the updated selection together in the same change.
+
+## Verify the coding-agent edition
 
 Follow the [reproduction procedure](../methodology/waiting.md#reproduce-the-edition) when
-reviewing a source or calculation change. The price promotion command leaves the research
-edition untouched. Before accepting a new edition, check the source licenses, file digests,
-cohort counts and worked examples. Review the payload, supplement, manifest and edition index
-together.
-Check that a link to the previous edition gives a warning before showing the new defaults.
+reviewing a source or calculation change. Before accepting a new edition, check the source
+licenses, file digests, cohort counts and worked examples. Review the payload, supplement,
+manifest and edition index together. Check that a link to the previous edition gives a
+warning before showing the new defaults.
 
 ## Authorize deployment
 
@@ -172,8 +178,13 @@ In Rewind, the probe calculates the passing counts at steps 25 and 26 from the s
 recordings. It advances the playhead and reveals the lost pass for Django #11276. Two shared links
 check the same edition digest on the other experiments. In the eighth race, extending the deadline
 from five to six extra minutes brings a passing answer into reach. In Still Running?, changing
-the remaining time from ten to thirty minutes removes the clear advantage of waiting. The research
-edition has no freshness deadline.
+the remaining time from ten to thirty minutes removes the clear advantage of waiting. This edition
+has no freshness deadline.
+
+For Dehors quand même, the probe checks the weather manifest and the digest of the
+La Rochelle grid. It recalculates the January counts from the downloaded readings for
+10:00 and 10:06, checks the effect of moving the departure, then verifies the opening
+figures on the homepage.
 
 For prices, the test checks the June counts before and after the format change. It checks fruit and
 vegetables separately. Each market needs at least one price from a survey week whose Thursday was
@@ -187,10 +198,11 @@ browser session. It collects no visitor traffic data.
   not advance its date.
 - For a confirmed regression, preserve the failing SHA, edition and diagnostic evidence. With
   approval, restore the affected publication’s payload, manifest and entry in `data/snapshots.json`
-  from the same known-good revision. For Are We There Yet?, restore `data/waiting/sensitivity.json`
+  from the same known-good revision. For Dehors quand même, restore any missing annual files
+  referenced by the weather manifest. For Are We There Yet?, restore `data/waiting/sensitivity.json`
   from that revision too. Production preparation checks its digest against the index and its
-  `editionSha256` against the payload. Preserve unrelated entries. Revert any incompatible code
-  in the same recovery change.
+  `editionSha256` against the payload. Preserve unrelated entries. Revert any incompatible code in
+  the same recovery change.
 - Repeat the production checks and obtain approval for a new signed change through the same
   deployment path. Verify the new SHA and restored edition on the live site. Record the recovery
   outcome. Never force-push or depend on an expired artifact.

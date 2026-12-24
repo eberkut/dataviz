@@ -32,6 +32,12 @@ export function hour(minutes: number) {
   return Math.floor(minutes / 60) + " h" + (rest ? " " + pad(rest) : "");
 }
 
+export const departureModes = [
+  "Heure fixe",
+  "Avec votre marge",
+  "Sans contrainte",
+];
+
 export function departures({ departure, duration, flex, later }: State) {
   const last = closing - duration;
   const from =
@@ -181,7 +187,7 @@ function outing(date: string, slots: Uint8Array, state: State): Day {
   };
 }
 
-function coverage(rows: Day[], total: number) {
+export function coverage(rows: { date: string }[], total: number) {
   const years = new Set(rows.map(({ date }) => date.slice(0, 4))).size;
   return {
     total,

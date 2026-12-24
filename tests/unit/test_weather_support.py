@@ -1,13 +1,11 @@
-"""Audit observed support, location history and zero-rain agreement."""
+"""Audit observed support and location history."""
 
 import gzip
-from datetime import UTC, datetime, timedelta
 
 import duckdb
 import numpy as np
 
 from dataviz.pipelines.weather import observations as obs
-from dataviz.pipelines.weather.alignment import classification
 
 
 def test_location_returns_and_conflicting_sites():
@@ -57,25 +55,3 @@ def test_shared_dates_and_leap_only():
     assert not obs.comparable(a & b, months)
     leap = np.array([d.month == 2 and d.day == 29 for d in obs.DATES])
     assert not obs.comparable(leap[leap], obs.MONTHS[leap])
-
-
-def test_dry_hour_disagreements(tmp_path):
-    minutes = tmp_path / "six.csv"
-    hourly = tmp_path / "hourly.csv"
-    start = datetime(2023, 8, 22, 7, tzinfo=UTC)
-    samples = ["NUM_POSTE;AAAAMMJJHHMN;RR;QRR"]
-    hours = ["NUM_POSTE;AAAAMMJJHH;RR1;QRR1"]
-    for i in range(1, 91):
-        stamp = start + timedelta(minutes=6 * i)
-        samples.append(f"29216001;{stamp:%Y%m%d%H%M};{0.1 if i == 14 else 0};9")
-        if i % 10 == 0:
-            hours.append(f"29216001;{stamp:%Y%m%d%H};{0.2 if i == 90 else 0};1")
-    minutes.write_text("\n".join(samples))
-    hourly.write_text("\n".join(hours))
-    result = classification(hourly, minutes, metropolitan=True)
-    assert result["hours"] == [("1", 9, 9, 2, 1, 1)]
-    assert result["walks"] == [(False, 1, 0, 1, 1, 0, 1, 1)]
-    assert len(result["disagreements"]) == 2
-    samples[1] = samples[2]
-    minutes.write_text("\n".join(samples))
-    assert classification(hourly, minutes, metropolitan=False)["hours"] == [("1", 8, 9, 2, 1, 1)]

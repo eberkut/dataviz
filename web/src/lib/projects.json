@@ -1,5 +1,20 @@
 [
   {
+    "id": "weather",
+    "slug": "dehors-quand-meme/",
+    "experiments": [],
+    "preview": "previews/weather.png",
+    "previewAlt": "Et si on décalait la balade ? Un phare entre l’averse et le soleil.",
+    "title": "Dehors quand même",
+    "lang": "fr",
+    "language": "Français",
+    "image": "weather.svg",
+    "alt": "Un phare à la pointe d’un cap, entre l’averse et le soleil",
+    "active": true,
+    "fixtureNotice": "six sites en Bretagne",
+    "question": "Et si on décalait la balade ?"
+  },
+  {
     "id": "waiting",
     "slug": "are-we-there-yet/",
     "experiments": ["rewind/", "first-back-or-first-green/", "still-running/"],

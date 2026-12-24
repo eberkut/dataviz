@@ -50,8 +50,13 @@ function build(root: string) {
   symlinkSync(resolve("node_modules"), join(root, "node_modules"), "dir");
   const prepared = join(root, ".prepared");
   mkdirSync(prepared);
-  for (const name of ["waiting.json", "waiting.supplement.json"])
-    cpSync(join(".prepared", name), join(prepared, name));
+  for (const name of [
+    "waiting.json",
+    "waiting.supplement.json",
+    "weather.json",
+    "weather-assets",
+  ])
+    cpSync(join(".prepared", name), join(prepared, name), { recursive: true });
   const data = nextYear();
   const bytes = JSON.stringify(data);
   const sha256 = createHash("sha256").update(bytes).digest("hex");

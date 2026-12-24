@@ -1,0 +1,49 @@
+---
+import Page from "../layouts/Page.astro";
+import Weather from "../projects/weather/Weather.astro";
+import {
+  site,
+  sites,
+  initial,
+  expanded,
+  retrieved,
+} from "../projects/weather/data";
+import { projectById, datasetStem, href, repository } from "../lib/registry";
+import build from "../../.prepared/build.json";
+const project = projectById("weather");
+const digest = build.datasets.weather.sha256;
+---
+
+<Page
+  title={project.title}
+  path={project.slug}
+  lang={project.lang}
+  description={project.question}
+>
+  <Weather
+    {sites}
+    {site}
+    {initial}
+    {expanded}
+    {retrieved}
+    {digest}
+    area={expanded ? "France métropolitaine" : "Bretagne"}
+  >
+    <p>
+      <a download href={href(datasetStem(project, digest) + ".json")}>
+        Données des stations (JSON)
+      </a>
+      {" · "}
+      <a
+        href={
+          repository +
+          "/blob/" +
+          build.revision +
+          "/docs/methodology/weather.md"
+        }
+      >
+        Méthode détaillée
+      </a>
+    </p>
+  </Weather>
+</Page>

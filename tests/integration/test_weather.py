@@ -191,7 +191,7 @@ def test_cli():
 
 
 def test_grid_contract():
-    properties = json.loads(Path("schemas/weather.json").read_text())["properties"]
+    properties = json.loads(Path("schemas/weather-group.json").read_text())["properties"]
     assert properties["version"]["const"] == batch.VERSION
     assert properties["grid"]["const"] == batch.GRID
 
@@ -584,8 +584,13 @@ def test_reconcile_failed_and_retried_groups(tmp_path):
     assert mismatch["unexpected"]["national (01)"][0]["conclusion"] == "failure"
     assert mismatch["validation"][0]["artifact"] == "expired"
     assert mismatch["collection"][0]["artifact"] == "missing"
+    assert mismatch["collection"][0]["candidate"] == "missing"
+    files.append({"name": "weather-candidate-101-2", "expired": False})
+    history.append(job | {"name": "collect", "run_attempt": 3})
+    assert [row["candidate"] for row in run(history, files)["collection"]] == ["present", "missing"]
     inventory.write_text(json.dumps({"groups": ["29", "75", "973", "01"]}))
-    history.append(job | {"name": "inventory", "run_attempt": 3})
+    history.append(job | {"name": "inventory", "run_attempt": 4})
     third = run(history, files)
-    assert third["batch"] == "101-3"
+    assert third["batch"] == "101-4"
+    assert third["collection"] == []
     assert third["gaps"] == ["29", "75", "973", "01"]

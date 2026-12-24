@@ -14,6 +14,7 @@ import httpx2
 from dataviz import storage
 from dataviz.download import download, receive
 from dataviz.pipelines.weather import observations
+from dataviz.pipelines.weather.contract import BASELINE
 
 if TYPE_CHECKING:
     import duckdb
@@ -23,9 +24,6 @@ DATASET = "6569ad61106d1679c93cdf77"
 PREFIX = "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/MIN/"
 NAME = re.compile(r"MN_(\d{2,3})_(?:previous-|latest-)?(\d{4}-\d{4})\.csv\.gz")
 SMOKE = ("29", "75", "973")
-# Catalogue reviewed on 23 December 2026. A disappearing territory needs explicit
-# investigation. Additional areas are processed and listed for review.
-BASELINE = frozenset(f"{code:02d}" for code in (*range(1, 96), *range(971, 976), *range(984, 989)))
 YEARS = range(observations.START.year, observations.END.year)
 # The 23 December 2026 catalogue has no 2010-2019 partition for Seine-Saint-Denis.
 KNOWN_GAPS = frozenset(("93", year) for year in range(2010, 2020))

@@ -224,7 +224,7 @@ wheels = [
 name = "dataviz"
 version = "0.1.0"
 source = { editable = "." }
-default-groups = ["audit", "dev", "research"]
+default-groups = ["audit", "dev", "pipelines"]
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "httpx2" },
@@ -247,7 +247,7 @@ dev = [
     { name = "rumdl" },
     { name = "ty" },
 ]
-research = [
+pipelines = [
     { name = "duckdb" },
     { name = "numpy" },
 ]
@@ -273,7 +273,7 @@ dev = [
     { name = "rumdl", specifier = "==0.4.3" },
     { name = "ty", specifier = "==1.5.0" },
 ]
-research = [
+pipelines = [
     { name = "duckdb", specifier = ">=2.0.1,<3" },
     { name = "numpy", specifier = ">=2.5.5,<3" },
 ]

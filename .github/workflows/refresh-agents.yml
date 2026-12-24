@@ -29,7 +29,7 @@ jobs:
       - name: Reproduce the pinned edition and compare results
         run: |
           jq -e --arg edition "$EDITION" '.active.waiting.edition == $edition' data/snapshots.json
-          uv run --no-default-groups --group research python -m dataviz waiting
+          uv run --no-default-groups --group pipelines python -m dataviz waiting
           jq -e --slurp 'map(del(.sources[].retrievedAt)) | .[0] == .[1]' \
             data/waiting/manifest.json .local/candidate/waiting/manifest.json
           sha256sum .local/candidate/waiting/waiting.json >> "$GITHUB_STEP_SUMMARY"

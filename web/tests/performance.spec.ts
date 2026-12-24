@@ -22,7 +22,7 @@ for (const story of [undefined, ...stories]) {
       page.on("response", (response) => {
         sizes.push(
           response.body().then((body) => ({
-            size: /\.(png|webp|woff2|jpg|avif)$/.test(response.url())
+            size: /\.(bin|png|webp|woff2|jpg|avif)$/.test(response.url())
               ? body.length
               : gzipSync(body).length,
             script: response.request().resourceType() === "script",
@@ -72,17 +72,18 @@ for (const story of [undefined, ...stories]) {
       if (story.slug.endsWith("/still-running/"))
         await page.locator("#still-wait").click();
       const timings = await page
-        .locator("#prime, #rw-step, #race-delay, #still-left")
+        .locator("#prime, #rw-step, #race-delay, #still-left, #departure")
         .evaluate(async (element) => {
           const slider = element as HTMLInputElement;
-          const stride = Math.floor(Number(slider.max) / 20);
+          const min = Number(slider.min);
+          const stride = (Number(slider.max) - min) / 20;
           const results = [];
           const frame = () =>
             new Promise((resolve) => requestAnimationFrame(resolve));
           for (let i = 0; i < 20; i++) {
             await frame();
             const start = performance.now();
-            slider.value = String(stride * (i + 1));
+            slider.valueAsNumber = min + stride * (i + 1);
             slider.dispatchEvent(new Event("input", { bubbles: true }));
             await frame();
             await frame();

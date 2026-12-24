@@ -36,8 +36,11 @@ your own inspection from observations of readers using the page.
 - Reproduce the [coding-agent results](docs/methodology/waiting.md) from verified recordings.
   Keep raw traces out of the site. Check the decision and reveal states in the visible and
   accessible views, browser history and exported images. Preserve the dated edition in links.
-- Keep [weather validation](docs/runbooks/weather.md) separate from the site build. Confirm the
-  reporting period, timestamp basis and eligible dates before interpreting a station comparison.
+- Keep the [weather refresh](docs/runbooks/weather.md) separate from the site build. Confirm the
+  reporting period, timestamp basis, dated locations and
+  [shared complete dates](docs/methodology/weather.md#comparing-two-sites) before interpreting a
+  station comparison. Verify the opening result, a sparse period and a second station in the
+  production build.
 - Use [Checks](CONTRIBUTING.md#checks) for the affected layer. Run the full build for shared code,
   contracts, automation or publication. Update tests and the relevant guides with behavior,
   commands and data changes.

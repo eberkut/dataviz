@@ -1,8 +1,17 @@
-import manifest from "../../../../data/weather/study/manifest.json";
-import { edition } from "./model";
-
-export type Site = (typeof manifest.sites)[number];
-export const sites: Site[] = manifest.sites;
+export interface Site {
+  id: string;
+  station: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  altitude: number;
+  start: string;
+  end: string;
+  file: string;
+  bytes: number;
+  sha256: string;
+  sourceSha256: string;
+}
 
 export function siteLabel(site: Site) {
   return site.id === site.station
@@ -39,17 +48,18 @@ async function readExact(stream: ReadableStream<Uint8Array>, length: number) {
 
 export function validateSite(site: Site) {
   if (
-    manifest.version !== 1 ||
-    manifest.edition !== edition ||
-    manifest.grid.codec !== "gzip-uint8" ||
-    manifest.grid.timezone !== "Europe/Paris" ||
-    manifest.grid.stamp !== "end" ||
-    manifest.grid.stepMinutes !== 6 ||
-    manifest.grid.firstEnd !== "09:06" ||
-    manifest.grid.lastEnd !== "18:00" ||
-    manifest.grid.slotsPerDay !== 90 ||
-    manifest.grid.days !== 7305 ||
-    !/^\d{8}(-\d{4})?$/.test(site.id) ||
+    !/^\d{8}(-\d{4}(?:\d{4})?)?$/.test(site.id) ||
+    site.station !== site.id.slice(0, 8) ||
+    typeof site.name !== "string" ||
+    !site.name.trim() ||
+    !Number.isSafeInteger(site.altitude) ||
+    !Number.isFinite(site.latitude) ||
+    Math.abs(site.latitude) > 90 ||
+    !Number.isFinite(site.longitude) ||
+    Math.abs(site.longitude) > 180 ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(site.start) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(site.end) ||
+    site.start > site.end ||
     !/^[a-f0-9]{64}$/.test(site.sha256) ||
     site.file !== `${site.id}.${site.sha256}.bin` ||
     !Number.isSafeInteger(site.bytes) ||

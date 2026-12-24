@@ -1,18 +1,30 @@
-# Measure weather coverage
+# Refresh weather observations
 
-The [weather workflow](../../.github/workflows/weather.yml) produces temporary research
-artifacts. It has read access to repository contents and no deployment permissions. Neither the
-regular site build nor a price refresh downloads weather records.
+The [weather workflow](../../.github/workflows/weather.yml) checks for revisions to the
+2006–2025 edition. A complete national run produces a candidate for review. The workflow
+has read access to the repository and cannot change the active edition or deploy the site.
+Neither a regular site build nor a price refresh downloads weather observations.
+
+For a routine update, [review the candidate](#review-a-candidate) from a successful
+national run. Rebuild it locally if you need to inspect individual site records or
+resolve a change in the station roster. Run local commands from the repository root
+with the [locked toolchain](../../CONTRIBUTING.md#local-preview).
 
 ## Choose a run
 
-In **Actions → Measure weather coverage → Run workflow**, select `main` and a scope.
+In **Actions → Refresh weather → Run workflow**, select `main` and a scope.
 
 | Scope | Work |
 | --- | --- |
 | `inventory` | Read the catalogue and report missing years. Also runs monthly. |
 | `smoke` | Reduce groups 29, 75 and 973. Check the reference counts in Python and Chromium. |
-| `national` | Run the same smoke checks first, then process the remaining groups, five at a time. |
+| `national` | Check the smoke groups, process the rest five at a time, then verify the candidate. |
+
+On the 11th of each month at 07:23 UTC, the workflow checks the inventory. On 18 February
+at 07:23 UTC it also runs a full national refresh to catch revisions to earlier years.
+The schedule does not advance the reporting period. Before rolling forward, check that
+the publisher has completed the new year, review the dated positions and clock evidence,
+and update the grid dates, reference calculations and browser edition together.
 
 Review the inventory before requesting a national run. Check file sizes, period boundaries and the
 monthly summary of added and missing groups. Inspect `unexpectedMissingYears` for new gaps relative
@@ -55,7 +67,7 @@ produce the same oversized history.
 
 ## Recover a partial run
 
-A failed group leaves the others running but blocks the national report.
+A failed group leaves its matrix running but blocks the national report.
 For a transient failure, choose **Re-run failed jobs** within the retention period.
 Each group uses the run ID and attempt of the inventory job. A retry replaces only the
 retried group's artifact for that inventory. A full rerun creates a new inventory and
@@ -79,13 +91,14 @@ conclusions since the latest inventory. Check the batch ID against the inventory
 Inspect `gaps` for missing, expired or unsuccessful groups and `unexpected` for matrix jobs
 outside the inventory. An unmeasured group has no result. Check the report artifact for each
 validation and collection attempt. Even with no gaps, require a successful validation and,
-for national runs, collection.
+for national runs, collection. For a refresh, also require a present `candidate` on the
+successful collection attempt. Use the collection attempt number to identify its candidate artifact.
 
 ## Read the report
 
 Download the inventory and the relevant report within seven days. The smoke report covers
 only the reference groups, even during a national run. Use the **collect** report for national
-totals. Review these fields before choosing storage or qualifying any geography.
+totals. Review the collector diagnostics before comparing editions.
 
 - Inspect `groups` for station histories, missing periods, provisional counts, exclusions,
   peak resident memory and `sampledPeakScratchBytes`. Scratch space is sampled every 250 ms,
@@ -93,32 +106,106 @@ totals. Review these fields before choosing storage or qualifying any geography.
   [station metadata](https://www.data.gouv.fr/datasets/informations-sur-les-stations-metadonnees)
   on a map. Investigate relocations and unexpected gaps.
 - Compare `payloadBytes` with `snapshotBytes`. Station payloads cover all twenty years.
-  The rollover simulation compares 2006–2024 with 2007–2025 to measure reuse on real,
-  completed years. It estimates compressed bytes before Git overhead.
+  The rollover simulation compares 2006–2024 with 2007–2025 using full days. The
+  [selected snapshot](../../data/weather/README.md) stores only daytime intervals at
+  qualifying sites. Use the candidate summary for actual file sizes.
 - Record elapsed time and sum the individual job durations from the Actions run. The report's
   `processingMinutes` excludes runner setup, artifact transfers and browser validation.
 
-For the three-group check on 23 December 2026, 60 stations required 1,834,370 compressed
-bytes. The median was 27,383 bytes, the 95th percentile 63,253 and the largest 66,956.
-Thirteen stations met the full-period screen. Sixteen lacked sufficient daytime coverage
-and 31 awaited clock verification. The rollover retained 1,584,064 bytes and added 135,231.
-The three reductions took 130 seconds in total on a local machine, including downloads.
-Peak resident memory reached 1,301,252 KiB. A repeat with local source files sampled up
-to 515,888,274 bytes of scratch space. These figures describe the sample only. Measure
-runner costs separately in Actions.
+The [24 December 2026 run](https://github.com/eberkut/dataviz/actions/runs/51587287638)
+processed 419 archives across 105 groups in 21 min 44 s. Job durations totalled
+86 min 52 s. The largest reducer used 1,377,116 KiB of resident memory and
+4,870,177,669 bytes of sampled scratch space. Use these figures to investigate changes
+in runner capacity or source size.
 
-### National capacity measurement
+## Reproduce national qualification
 
-The [23 December 2026 run](https://github.com/eberkut/dataviz/actions/runs/51329590796)
-processed 419 compressed files (8,299,302,362 bytes) across 105 groups. All 108 jobs passed on
-the first attempt in 21 min 01 s. Job durations summed to 85 min 55 s. Peak reducer memory was
-1,360,652 KiB and sampled scratch space reached 4,993,778,565 bytes.
+To repeat the [site screen](../methodology/weather.md#which-sites-have-enough-observations)
+locally, save the batch inventory as `inventory.json` and extract
+the matching smoke and national group artifacts into one flat `groups/` directory.
+Keep the group JSON files alongside the station binaries. The collector report alone
+cannot reproduce the grids.
 
-Of 2,686 station IDs, 895 met the full-period screen, 1,385 lacked coverage and 406 awaited
-clock checks. The median station payload was 20,907 bytes, the 95th percentile 51,381 and
-the largest 95,701. These are measurements from the first manifest format. That run predates
-the source probes, station census and location checks. Use it for sizing. Assess eligibility
-again for the selected dates and station histories.
+The [station history](../../data/weather/positions.json) contains the names and dated positions
+needed for the edition. The
+[qualification command](../../src/dataviz/pipelines/weather/qualification.py) checks its SHA-256
+digest and the station IDs for the requested groups. A null record means the reviewed catalogues
+contained no entry for that ID. A new or missing station stops the refresh pending review.
+
+Replace the example run ID with the name of the input directory under `.local/weather/`.
+Choose an output directory that does not yet exist.
+
+```sh
+dir=.local/weather/51587287638
+uv run --locked python -m dataviz.pipelines.weather.qualification \
+  --inventory "$dir/inventory.json" --groups "$dir/groups" \
+  --metadata data/weather/positions.json --output "$dir/qualified"
+```
+
+Check that `scope` in `qualified/qualification.json` is `national` and reconcile the
+station counts in `groups` with the collector. Each entry in `sites` names a daytime grid.
+Inspect `qualified/evidence/<group>.json` for site dates, coverage and coordinate
+disagreements, including stations in `excluded`. The command also accepts a smoke batch.
+For a national inventory with only the three smoke groups extracted, add `--smoke-only`.
+
+### Update the station history
+
+Météo-France supplies `fiches.json` and `fiches_type5.json` in the
+[station catalogue](https://www.data.gouv.fr/datasets/informations-sur-les-stations-metadonnees)
+under the [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+The reviewed files were retrieved on 23 December 2026. Preserve both originals outside Git.
+To rebuild the extract, put them in `$dir/stations/` and repeat national qualification with
+`--metadata "$dir/stations" --output "$dir/replay"`. Compare `$dir/replay/positions.json`
+with `data/weather/positions.json`. The extract retains position dates clipped to the
+edition, latitude, longitude and elevation. The site build uses only the approved snapshot.
+
+If either source digest has changed, verify the publisher and inspect the new records before
+revising `METADATA` in the qualification module. Review the resulting changes to locations,
+dates, clock evidence and eligible samples before updating the extract and its
+`POSITIONS_SHA256` together. Repeat qualification against the new extract.
+
+## Review a candidate
+
+Extract `weather-candidate-RUN-ATTEMPT` from the successful `collect` job into an empty
+`.local/candidate/weather/` directory within seven days. It must contain `manifest.json`
+and a subdirectory per group with eligible sites.
+
+Alternatively, after [local qualification](#reproduce-national-qualification), run the
+[snapshot packer](../../src/dataviz/pipelines/weather/snapshot.py) with a candidate directory
+that does not yet exist. Keep `inventory.json` and `groups/` alongside `qualified/`.
+
+```sh
+uv run --locked python -m dataviz.pipelines.weather.snapshot pack \
+  --qualified "$dir/qualified" --output .local/candidate/weather
+```
+
+Compare the output of `sha256sum .local/candidate/weather/manifest.json` with `sha256`
+in the step summary or the packer output. Review changes in source hashes, added and removed sites,
+exclusions, coverage and annual chunks. A changed download need not affect the results.
+Leave the selection alone if the only differences come from retrieval times or new data
+outside the edition.
+
+Check the site and exclusion counts against the
+[coverage rules](../methodology/weather.md#which-sites-have-enough-observations). Each
+station ID must appear among the sites or in `excluded`. Inspect `observationPositions`
+in the manifest when a site's archive coordinates differ from the dated history. A move
+can change the [distance shown in the finder](../methodology/weather.md#distances)
+without changing any rainfall readings.
+
+After approval, set `previous` and `expected` to the reviewed values of `previous` and
+`sha256` from the summary. Run the following command locally.
+
+```sh
+uv run --locked python -m dataviz.pipelines.weather.snapshot promote \
+  --candidate .local/candidate/weather --previous "$previous" --expected "$expected"
+```
+
+Promotion verifies the candidate again and stops if the active weather digest changed. It writes the
+missing chunks and manifest before switching the weather entry in
+[the selection](../../data/snapshots.json). Check the complete production build and
+[browser tests](../../CONTRIBUTING.md#checks). Follow the
+[publication runbook](publication.md#authorize-deployment) for deployment and
+[live verification](publication.md#live-verification).
 
 ## Reproduce the smoke test locally
 
@@ -139,91 +226,22 @@ uv run --locked python -m dataviz.pipelines.weather collect \
 node web/tests/weather-reference.ts "$base/groups"
 ```
 
-## Cross-check the clocks and rainfall
+## Check the selected edition locally
 
-Download the 2020–2024 hourly partitions for group 29 and groups 971–975 and 984–988,
-the six-minute partitions for 29 and 973, and the 2024 SYNOP archive from the
-[listed sources](../methodology/weather.md#sources-and-scope). Keep the original filenames
-under `.local/alignment/`. The comparison reads the compressed files directly.
+Follow the [production build and preview steps](../../CONTRIBUTING.md#interface-and-data).
+Open `/dataviz/dehors-quand-meme/` on the preview server. Start with the
+[La Rochelle example](../methodology/weather.md#a-fixed-departure-or-a-different-one-each-day).
+Check that changing the time or date reuses the loaded grid. The
+[loader](../../web/src/projects/weather/stations.ts) checks the compressed size and digest,
+limits decompression and validates the readings.
 
-```bash
-uv run --locked python - <<'PY'
-from pathlib import Path
-from dataviz.pipelines.weather.alignment import classification, offsets, rainfall
+- Search for `75014` and choose the arrondissement. Distances start at its centre. Check
+  that the suggested station has enough complete days in the selected period. Selecting a
+  point on the map should leave the distances unchanged.
+- Choose a second station. The dots and list now use the intersection of complete days.
+  Compare the list’s count with the table, then reload the shared URL.
+- Search for `29075001` and check that Brest–Guipavas appears among the excluded
+  stations. Search for `97400` and check the metropolitan scope message.
 
-folder = Path(".local/alignment")
-for hourly in sorted(folder.glob("H_*_previous-2020-2024.csv.gz")):
-    print(hourly.name, offsets(hourly, folder / "synop_2024.csv.gz"))
-for code, ids in {"29": ["29075001", "29216001"], "973": ["97307001", "97308001"]}.items():
-    suffix = f"{code}_previous-2020-2024.csv.gz"
-    hourly, minutes = folder / f"H_{suffix}", folder / f"MN_{suffix}"
-    print(rainfall(hourly, minutes, ids))
-    print(classification(hourly, minutes, metropolitan=code == "29"))
-PY
-```
-
-Each temperature row gives the station, WMO code, month, offset, sample count and exact
-matches. Each rainfall row gives the station, wet hours, interval-end and interval-start
-matches, number of 0.1 mm discrepancies and largest absolute interval-end difference.
-
-The [classification check](../methodology/weather.md#when-do-the-records-disagree-about-rain)
-groups hours by hourly quality flag. Read each row as flag, complete six-minute hours, usable
-hourly records, unequal amounts, wet only at six minutes and wet only at one hour. A null flag
-marks a missing or unusable hourly counterpart. The disagreements list gives the station, source
-time, six-minute sum, hourly amount and hourly flag. Walk rows report whether any hourly flag was
-9, paired days, dry walks by each source in the same order, wet walks unique to each source
-and walks with at most 0.1 mm in each series.
-
-For the [Pacific stations](../methodology/weather.md#overseas-clocks), download the five
-2024 NOAA CSVs into the same local directory. Replace `ID` in
-`https://noaa-global-hourly-pds.s3.amazonaws.com/2024/ID.csv` with the eleven-digit NOAA
-identifier. The output lists month, shift in minutes, sample count and exact matches.
-
-```bash
-uv run --locked python - <<'PY'
-from pathlib import Path
-from dataviz.pipelines.weather.alignment import pacific_offsets
-
-folder = Path(".local/alignment")
-for station, code in {
-    "98613001": "91753099999", "98715002": "91938099999", "98723001": "91925099999",
-    "98719005": "91948099999", "98821001": "91590099999",
-}.items():
-    hourly = folder / f"H_{station[:3]}_previous-2020-2024.csv.gz"
-    print(station, pacific_offsets(hourly, station, folder / f"{code}.csv"))
-PY
-```
-
-## Inspect the Brittany study locally
-
-Use the [local toolchain](../../CONTRIBUTING.md#local-preview) and the six
-[dated sites](../../data/weather/study/README.md). No download from Météo-France or GitHub
-Actions is needed. From the repository root, validate the grids and start the study.
-
-```sh
-uv run --locked python -m dataviz.pipelines.weather check-study
-npm --prefix web run study:dev
-```
-
-Open `/dataviz/dehors-quand-meme/` on the reported local server. To exercise the static
-build, stop the development server and run the following commands. Playwright starts and
-stops its own preview. The last command leaves a preview running for manual inspection.
-
-```sh
-npm --prefix web run study:build
-npm --prefix web run study:test
-npm --prefix web run study:preview
-```
-
-The [study configuration](../../web/study.config.mjs) builds into `web/.local/study/`.
-Neither regular site profile includes these routes, grids or scripts. Keep the study out of
-the Pages artifact.
-
-The static example and the interactive page use the same grid and model. In the browser’s
-network panel, check that changing the time or date reuses the loaded grid. Adding a comparison
-should fetch only the second grid. The [loader](../../web/src/projects/weather/stations.ts)
-checks the compressed size and digest, limits decompression and validates the readings.
-Switch stations while a request is pending and check that only the latest selection appears.
-
-To reconstruct the files from the original observations and dated positions, follow the
-[replay instructions](../../data/weather/study/README.md).
+Check the network panel. Only selected stations should trigger grid downloads. After
+the commune index loads, typing a place name should trigger no requests.

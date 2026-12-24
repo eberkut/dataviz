@@ -8,13 +8,13 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
+from dataviz.pipelines.weather.contract import END, START
+
 if TYPE_CHECKING:
     from pathlib import Path
 
     import duckdb
 
-START = date(2006, 1, 1)
-END = date(2026, 1, 1)
 DAYS = (END - START).days
 SLOTS = DAYS * 240
 PROVISIONAL = 3

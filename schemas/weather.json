@@ -1,84 +1,368 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Six-minute weather group",
-  "description": "Each <code>-<id>.bin file contains one gzip member. Decode as unsigned bytes at interval ends in source time. FU is a publisher clock and must be reconciled by territory before use. Zero is unknown, 1 dry and 2 wet are checked, 3 dry and 4 wet are provisional.",
-  "type": "object",
-  "required": ["version", "grid", "basis", "code", "stations", "inventory", "sources", "census", "seconds", "peakRSSKiB", "sampledPeakScratchBytes"],
-  "properties": {
-    "version": { "const": 2 },
-    "inventory": { "$ref": "#/$defs/digest" },
-    "census": {
-      "type": "object",
-      "required": ["count", "sha256"],
+  "$defs": {
+    "Area": {
+      "additionalProperties": false,
       "properties": {
-        "count": { "type": "integer", "minimum": 1 },
-        "sha256": { "$ref": "#/$defs/digest" }
-      }
-    },
-    "sources": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "required": ["id", "sha256", "bytes", "retrieved", "etag", "lastModified", "binding", "rows", "inScopeRows", "usableRows", "stationIds", "exclusion"],
-        "properties": {
-          "id": { "type": "string" },
-          "sha256": { "$ref": "#/$defs/digest" },
-          "bytes": { "type": "integer", "minimum": 1 },
-          "retrieved": { "type": "string", "format": "date-time" },
-          "etag": { "type": ["string", "null"] },
-          "lastModified": { "type": ["string", "null"] },
-          "binding": { "enum": ["etag", "unverified"] },
-          "rows": { "type": "integer", "minimum": 1 },
-          "inScopeRows": { "type": "integer", "minimum": 0 },
-          "usableRows": { "type": "integer", "minimum": 0 },
-          "stationIds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
-          "exclusion": { "enum": [null, "no rows in edition"] }
-        }
-      }
-    },
-    "grid": {
-      "const": {
-        "start": "2006-01-01T00:00",
-        "slots": 1753200,
-        "stepMinutes": 6,
-        "stamp": "end",
-        "codec": "gzip-uint8"
-      }
-    },
-    "basis": { "enum": ["UTC", "FU"] },
-    "code": { "type": "string", "pattern": "^[0-9]{2,3}$" },
-    "stations": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "required": ["id", "bytes", "sha256", "locations", "locationChanges", "firstSlot", "lastSlot", "duplicates", "conflicts", "repeated"],
-        "properties": {
-          "id": { "$ref": "#/$defs/id" },
-          "repeated": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": ["year", "duplicates", "conflicts", "conflictingRecords", "discarded"],
-              "properties": {
-                "year": { "type": "integer", "minimum": 2006, "maximum": 2025 },
-                "duplicates": { "type": "integer", "minimum": 0 },
-                "conflicts": { "type": "integer", "minimum": 0 },
-                "conflictingRecords": { "type": "integer", "minimum": 0 },
-                "discarded": { "type": "integer", "minimum": 0 }
-              }
-            }
+        "chunks": {
+          "items": {
+            "$ref": "#/$defs/Chunk"
           },
-          "locations": { "type": "array", "minItems": 1 },
-          "bytes": { "type": "integer", "minimum": 1 },
-          "sha256": { "$ref": "#/$defs/digest" }
+          "title": "Chunks",
+          "type": "array"
+        },
+        "eligible": {
+          "minimum": 0,
+          "title": "Eligible",
+          "type": "integer"
+        },
+        "evidenceSha256": {
+          "$ref": "#/$defs/Digest"
+        },
+        "exclusions": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/Reason"
+          },
+          "title": "Exclusions",
+          "type": "object"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Receipt"
+          },
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        },
+        "stations": {
+          "exclusiveMinimum": 0,
+          "title": "Stations",
+          "type": "integer"
         }
-      }
+      },
+      "required": [
+        "stations",
+        "eligible",
+        "evidenceSha256",
+        "exclusions",
+        "sources",
+        "chunks"
+      ],
+      "title": "Area",
+      "type": "object"
+    },
+    "Chunk": {
+      "additionalProperties": false,
+      "description": "One local year of station-major, chronological rows in ascending site-ID order.",
+      "properties": {
+        "bytes": {
+          "exclusiveMinimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Digest"
+        },
+        "year": {
+          "title": "Year",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "year",
+        "sha256",
+        "bytes"
+      ],
+      "title": "Chunk",
+      "type": "object"
+    },
+    "Digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "Excluded": {
+      "additionalProperties": false,
+      "properties": {
+        "exclusion": {
+          "$ref": "#/$defs/Reason"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "station": {
+          "$ref": "#/$defs/StationId"
+        }
+      },
+      "required": [
+        "station",
+        "name",
+        "exclusion"
+      ],
+      "title": "Excluded",
+      "type": "object"
+    },
+    "Position": {
+      "additionalProperties": false,
+      "properties": {
+        "altitude": {
+          "title": "Altitude",
+          "type": "number"
+        },
+        "completeDays": {
+          "exclusiveMinimum": 0,
+          "title": "Completedays",
+          "type": "integer"
+        },
+        "distanceMetres": {
+          "exclusiveMinimum": 0,
+          "title": "Distancemetres",
+          "type": "integer"
+        },
+        "latitude": {
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Longitude",
+          "type": "number"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "altitude",
+        "distanceMetres",
+        "completeDays"
+      ],
+      "title": "Position",
+      "type": "object"
+    },
+    "Reason": {
+      "enum": [
+        "FU unverified",
+        "no comparable period",
+        "missing metadata"
+      ],
+      "type": "string"
+    },
+    "Receipt": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-f0-9-]{36}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Digest"
+        }
+      },
+      "required": [
+        "id",
+        "sha256"
+      ],
+      "title": "Receipt",
+      "type": "object"
+    },
+    "Site": {
+      "additionalProperties": false,
+      "properties": {
+        "altitude": {
+          "title": "Altitude",
+          "type": "integer"
+        },
+        "bytes": {
+          "exclusiveMaximum": 150000,
+          "exclusiveMinimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "latitude": {
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Longitude",
+          "type": "number"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Digest"
+        },
+        "sourceSha256": {
+          "$ref": "#/$defs/Digest"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "station": {
+          "$ref": "#/$defs/StationId"
+        }
+      },
+      "required": [
+        "id",
+        "station",
+        "name",
+        "latitude",
+        "longitude",
+        "altitude",
+        "start",
+        "end",
+        "file",
+        "bytes",
+        "sha256",
+        "sourceSha256"
+      ],
+      "title": "Site",
+      "type": "object"
+    },
+    "StationId": {
+      "pattern": "^[0-9]{8}$",
+      "type": "string"
     }
   },
-  "$defs": {
-    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "id": { "type": "string", "pattern": "^[0-9]{8}$" }
-  }
+  "additionalProperties": false,
+  "description": "Daily local grids, 90 six-minute interval ends from 09:06 through 18:00.\n\nOne unsigned byte per interval. Unknown is 0. Dry and wet are 1 and 2 for\nquality flags 0 and 1, or 3 and 4 for flag 9. Missing values retain their slot.\nEach group/year file is gzip compressed and concatenates one row per site,\nordered by site ID. Within a site, days and intervals run chronologically.",
+  "properties": {
+    "edition": {
+      "const": "2006-2025",
+      "title": "Edition",
+      "type": "string"
+    },
+    "excluded": {
+      "items": {
+        "$ref": "#/$defs/Excluded"
+      },
+      "title": "Excluded",
+      "type": "array"
+    },
+    "grid": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "const": {
+        "codec": "gzip-uint8",
+        "days": 7305,
+        "firstEnd": "09:06",
+        "lastEnd": "18:00",
+        "slotsPerDay": 90,
+        "stamp": "end",
+        "stepMinutes": 6,
+        "timezone": "Europe/Paris"
+      },
+      "title": "Grid",
+      "type": "object"
+    },
+    "groups": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Area"
+      },
+      "title": "Groups",
+      "type": "object"
+    },
+    "inventorySha256": {
+      "$ref": "#/$defs/Digest"
+    },
+    "metadataSha256": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Digest"
+      },
+      "minProperties": 1,
+      "title": "Metadatasha256",
+      "type": "object"
+    },
+    "observationPositions": {
+      "additionalProperties": {
+        "items": {
+          "$ref": "#/$defs/Position"
+        },
+        "type": "array"
+      },
+      "title": "Observationpositions",
+      "type": "object"
+    },
+    "retrieved": {
+      "format": "date",
+      "title": "Retrieved",
+      "type": "string"
+    },
+    "scope": {
+      "const": "national",
+      "title": "Scope",
+      "type": "string"
+    },
+    "sites": {
+      "items": {
+        "$ref": "#/$defs/Site"
+      },
+      "minItems": 1,
+      "title": "Sites",
+      "type": "array"
+    },
+    "stationCount": {
+      "exclusiveMinimum": 0,
+      "title": "Stationcount",
+      "type": "integer"
+    },
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "scope",
+    "edition",
+    "retrieved",
+    "grid",
+    "inventorySha256",
+    "metadataSha256",
+    "groups",
+    "stationCount",
+    "excluded",
+    "sites",
+    "observationPositions"
+  ],
+  "title": "Manifest",
+  "type": "object"
 }

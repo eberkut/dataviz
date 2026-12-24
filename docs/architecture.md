@@ -69,16 +69,35 @@ Rewind needs only **Core results**.
 
 The [experiment layout](../web/src/projects/waiting/Experiment.astro) supplies navigation, an
 edition identifier and the download links. Each experiment owns its controls, URL parameters and
-chart. Both publications use the same [navigation](../web/src/lib/navigation.ts) and
+chart. The publications use the same [navigation](../web/src/lib/navigation.ts) and
 [image and sharing functions](../web/src/lib/download.ts).
+
+## Station observations
+
+The [weather snapshot](../src/dataviz/pipelines/weather/snapshot.py) groups six-minute
+readings by geographic group and calendar year. Each file has a content digest. An unchanged
+year can survive a refresh byte for byte. The [manifest](../schemas/weather.json) fixes the
+order of stations, the time grid and the expected digest of each reconstructed browser file.
+
+During preparation, the [weather loader](../src/dataviz/pipelines/weather/assets.py) makes
+one compressed file per dated site and a directory with one bit per local day. A set bit
+means all 90 intervals from 09:00 to 18:00 are present. The map can check a custom period
+or intersect two sites’ complete days without fetching their observations.
+
+The [page](../web/src/pages/dehors-quand-meme.astro) renders the opening result in HTML.
+The browser verifies the selected grid before calculating departures. Opening the finder
+loads the map and local search indexes. The page rejects a directory built from a different
+manifest, even if the opening grid is unchanged. A shared station link needs the directory
+but does not start a commune search. The publication check compares all these files with
+the prepared data and verifies the opening station against the directory.
 
 ## Static delivery
 
 The [catalog](../src/dataviz/catalog.py) maps each project ID to a loader. A loader returns an
-edition label and the validated JSON bytes. The [CLI](../src/dataviz/__main__.py) resolves every
-dataset before writing `web/.prepared/<id>.json` and writes `build.json` last. If a loader rejects
-an edition, preparation stops before any file changes. After an interrupted write, rerun preparation
-before building.
+edition label, validated JSON bytes and any associated files. The [CLI](../src/dataviz/__main__.py)
+resolves every dataset before writing `web/.prepared/<id>.json` and writes `build.json` last. If a
+loader rejects an edition, preparation stops before any file changes. After an interrupted write,
+rerun preparation before building.
 
 The fixture profile reads the [June example](../tests/fixtures/prices.json) and displays a banner.
 Production requires the selected IDs to match the loaders. Both profiles work offline.
@@ -120,17 +139,19 @@ static tree can enter the [Pages job](../.github/workflows/pages.yml).
 
 ### Shared assets and transfer limits
 
-For each route, `check-site` follows stylesheet URLs and
-[static module imports](../web/imports.mjs) from the generated HTML. It counts a shared file
-once per route, even when two scripts import it. It rejects missing files, unreferenced output
-and dynamic imports. The [multi-publication test](../tests/integration/test_publication.py)
-builds an English index and experiment in a temporary directory, checks script sizes and removes
-the shared navigation module to verify that the check fails.
+For each route, `check-site` follows stylesheet URLs and [module imports](../web/imports.mjs) from
+the generated HTML. It counts a shared file once per route, even when two scripts import it. It
+rejects missing files, unreferenced output and computed import paths. It counts lazy imports with
+literal paths in the script budget. The
+[multi-publication test](../tests/integration/test_publication.py) builds an English index and
+experiment in a temporary directory, checks script sizes and removes the shared navigation module to
+verify that the check fails.
 
 The limit is 300,000 bytes for the homepage and 500,000 for each other page. JavaScript must stay
-below 150,000 bytes per route. The check uses gzip sizes except for WOFF2 fonts. It counts every
-referenced font, including subsets a browser might skip. The
-[cold-load tests](../web/tests/performance.spec.ts) also measure the resources Chromium requests.
+below 150,000 bytes per route. The check uses gzip sizes except for WOFF2 fonts and the already
+compressed opening station grid. It counts every referenced font, including subsets a browser might
+skip. The [cold-load tests](../web/tests/performance.spec.ts) also measure the resources Chromium
+requests.
 
 ## Adding a publication
 

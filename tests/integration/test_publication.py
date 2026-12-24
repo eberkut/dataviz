@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,14 @@ from dataviz.__main__ import app, prepare
 REVISION = "a" * 40
 MARKER = "UNSELECTED_SOURCE_91394"
 REGISTRY = Path("web/src/lib/projects.json")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def reuse_weather_inputs():
+    # These tests mutate copies of the output. The selected weather inputs never change.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(catalog.LOADERS, "weather", cache(catalog.LOADERS["weather"]))
+        yield
 
 
 def copy_inputs(root: Path):
@@ -72,8 +81,11 @@ def production(tmp_path_factory):
 
 @pytest.fixture
 def dist(production, tmp_path, monkeypatch):
-    for folder in ("web/dist", "web/public", "data"):
+    for folder in ("web/dist", "web/public"):
         shutil.copytree(production / folder, tmp_path / folder)
+    shutil.copytree(
+        production / "data", tmp_path / "data", ignore=shutil.ignore_patterns("weather")
+    )
     shutil.copyfile("web/imports.mjs", tmp_path / "web/imports.mjs")
     (tmp_path / "web/node_modules").symlink_to(Path("web/node_modules").resolve())
     (tmp_path / REGISTRY).parent.mkdir(parents=True)
@@ -89,6 +101,76 @@ def test_changed_supplement(dist):
     (dist / f"waiting-{digest}.json").write_bytes(b"{}")
     with pytest.raises(ValueError, match="Supplement differs"):
         site.check()
+
+
+@pytest.mark.parametrize("filename", ["directory.json", "places.json", "regions-100m.geojson.gz"])
+def test_changed_weather_index(dist, filename):
+    file = dist / filename
+    assert file.is_file()
+    file.write_bytes(b"{}")
+    with pytest.raises(ValueError, match="Dataset asset differs"):
+        site.check()
+
+
+def test_missing_station(dist):
+    next((dist / "stations").glob("*.bin")).unlink()
+    with pytest.raises(ValueError, match="Missing or conflicting dataset asset"):
+        site.check()
+
+
+@pytest.mark.parametrize(
+    "field", ["data-sha256", "data-opening", "data-expanded", "data-retrieved"]
+)
+def test_weather_embedded_reference(dist, field):
+    path = dist / "dehors-quand-meme/index.html"
+    path.write_text(path.read_text().replace(field, "data-removed", 1))
+    with pytest.raises(ValueError, match=r"Weather edition|Opening station"):
+        site.check()
+
+
+def test_unlisted_opening_grid():
+    weather = catalog.LOADERS["weather"]("production")
+    directory = json.loads(weather.files["directory.json"])
+    station = directory["sites"][0]
+    page = BeautifulSoup('<div id="weather-root"></div>', "html.parser")
+    root = page.select_one("#weather-root")
+    assert root
+    root["data-sha256"] = weather.sha256
+    root["data-opening"] = json.dumps(station)
+    root["data-expanded"] = "true"
+    root["data-retrieved"] = json.loads(weather.raw)["retrieved"]
+    missing = catalog.Dataset(
+        weather.edition, weather.raw, files={"directory.json": weather.files["directory.json"]}
+    )
+    with pytest.raises(ValueError, match="Missing opening grid"):
+        site._opening_grid(page, missing)
+
+
+@pytest.mark.parametrize("filename", ["../outside", "/absolute", "index.html", "_astro/extra.js"])
+def test_dataset_cannot_replace_site_assets_or_escape_inventory(filename):
+    sample = catalog.Dataset("v1", b"{}", files={filename: b""})
+    with pytest.raises(ValueError, match="Missing or conflicting"):
+        site._check_files({"sample": sample}, {"index.html", "_astro/extra.js"}, {"index.html"})
+
+
+def test_opening_grid_budget(dist, monkeypatch):
+    weather = catalog.LOADERS["weather"]("production")
+    route = "dehors-quand-meme/"
+    path = site.filename(route)
+    root = BeautifulSoup((dist / path).read_bytes(), "html.parser")
+    grid = site._opening_grid(root, weather)
+    transfer = site._transfer
+    observed = {}
+
+    def measure(name, assets):
+        observed[name] = assets
+        return transfer(name, assets)
+
+    monkeypatch.setattr(site, "_transfer", measure)
+    report = site.check()
+    assert observed[route] & weather.files.keys() == {grid}
+    without = transfer(route, observed[route] - {grid})
+    assert report["routes"][path]["gzip"] == without["gzip"] + len(weather.files[grid])
 
 
 def test_publication_boundary(dist):
@@ -125,7 +207,7 @@ def test_unlisted_file(dist, file):
         ("</head>", "<script>alert(1)</script></head>", "HTML"),
         ('id="wheel"', 'id="wheel" onLoad="alert(1)"', "HTML"),
         ('id="more"', 'id="more" onclick="alert(1)"', "HTML"),
-        (" download", " data-removed", "Embedded"),
+        (" download", " data-removed", "Missing edition download"),
         ('name="build-revision"', 'name="old-revision"', "HTML"),
         ('lang="fr"', 'lang="en"', "HTML"),
         ('property="og:image"', 'property="invalid"', "metadata"),
@@ -273,7 +355,6 @@ def test_four_publications(tmp_path, monkeypatch):
     registry = json.loads(REGISTRY.read_text())
     selection = storage.selection()
     sample = add_example("sample", registry, selection, monkeypatch)
-    add_example("fourth", registry, selection, monkeypatch)
     REGISTRY.write_bytes(storage.pretty(registry))
     storage.INDEX.write_bytes(storage.pretty(selection))
     dist = site.DIST
@@ -332,6 +413,8 @@ def test_shared_navigation_counted_once_per_route(dist):
     ("code", "reason"),
     [
         ("import('https://example.org/a.js')", "Unsupported JavaScript"),
+        ("import('./' + name)", "Unsupported JavaScript"),
+        ("import(`./${name}.js`)", "Unsupported JavaScript"),
         ('import "../outside.js"', "Unsupported JavaScript"),
         ('import "broken', "Cannot parse"),
     ],

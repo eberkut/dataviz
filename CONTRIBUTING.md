@@ -27,9 +27,11 @@ choose **Show the finish** at step 25. Django #11276 passes at that step and fai
 the development server before building.
 
 The small [coding-agent edition](docs/methodology/waiting.md) is bundled in full. Only its
-reproduction command downloads research data. The
-[weather coverage checks](docs/runbooks/weather.md) run separately and produce no public pages.
-Neither operation is needed for a local preview.
+reproduction command downloads the original recordings. The
+[weather example](http://localhost:4321/dataviz/dehors-quand-meme/) uses six sites in Brittany. At
+Lanvéoc the January example should give 90, 103 and 121 days. The production profile opens at La
+Rochelle and includes commune search. Neither profile needs the
+[weather refresh](docs/runbooks/weather.md) to build.
 
 ## Test prerequisites
 
@@ -96,7 +98,7 @@ Inspect coverage of missing observations, ties and malformed exports. Keep the
 For performance work, run the separate offline benchmark with
 `uv run pytest tests/benchmarks --benchmark-enable --benchmark-only`.
 
-A fully cached research replay reads local files. Downloads use the system proxy settings.
+Replaying cached recordings uses only local files. Downloads use the system proxy settings.
 For a SOCKS proxy, use the
 [optional transport](docs/runbooks/publication.md#refresh-prices-without-publishing)
 when downloading source files.
@@ -164,15 +166,16 @@ the label. See [the design guide](docs/design.md) for examples.
    what they try and how they interpret the result.
    [GOV.UK](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing)
    gives examples of how to prepare tasks.
-3. **Inspect the built page.** Compare the opening and changed states side by side. Check
-   labels, spacing, number legibility and the relationship between the result and its evidence.
-   Try touch, keyboard focus, enlarged text and reduced motion. Check the accessible reading
-   order and the result after a change. Distinguish an accessibility tree inspection from a
-   screen-reader test. Try missing data or a boundary value. Check what
-   remains usable if scripts fail. Follow a shortcut and stop at the last input. Check that the
-   result, sample and any recovery action are visible there. Try two similar-looking states
-   with different meanings. Check what changed in the scale, dates or population. Reload a
-   shared link, use Back and Forward, then inspect the export at full size and phone width.
+3. **Inspect the built page.** Compare the opening and changed states side by side. Check labels,
+   spacing, number legibility and the relationship between the result and its evidence. Read the
+   entire production page, including its credits and downloads. Open expandable sections together.
+   Try touch, keyboard focus, enlarged text and reduced motion. Check the accessible reading order
+   and the result after a change. Distinguish an accessibility tree inspection from a screen-reader
+   test. Try missing data or a boundary value. Check what remains usable if scripts fail. Follow a
+   shortcut and stop at the last input. Check that the result, sample and any recovery action are
+   visible there. Try two similar-looking states with different meanings. Check what changed in the
+   scale, dates or population. Reload a shared link, use Back and Forward, then inspect the export
+   at full size and phone width.
 4. **After an authorized deployment**,
    [verify the deployed edition](docs/runbooks/publication.md#live-verification). Repeat the
    comparison on the public URL and check the shared view and download there.

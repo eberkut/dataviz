@@ -89,8 +89,7 @@ select {
   flex: 1 1 8rem;
 }
 #reset,
-#tools button,
-#examples button {
+#tools button {
   background: transparent;
   text-decoration: underline;
   border: none;
@@ -114,6 +113,15 @@ select {
   font-size: 1.1rem;
 }
 #period span {
+  font-weight: 500;
+}
+#score-title {
+  font-size: 1.4rem;
+  margin-bottom: 0.9rem;
+}
+.score b {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
   font-weight: 500;
 }
 #answer {
@@ -246,12 +254,13 @@ select {
 }
 #adjust label {
   display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
   justify-content: space-between;
   font-size: 1rem;
 }
 .scrub,
-#tools,
-#examples {
+#tools {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -289,7 +298,7 @@ select {
 #benefit {
   color: var(--sea);
   font-weight: 680;
-  margin: -1rem 0 1.25rem;
+  margin: -1rem 0 0;
 }
 #explain {
   margin: 0.65rem 0;
@@ -305,13 +314,11 @@ select {
   display: block;
   max-width: 23rem;
 }
-#tools,
-#examples {
+#tools {
   flex-wrap: wrap;
   gap: 0.35rem;
 }
-#tools button,
-#examples button {
+#tools button {
   padding-inline: 0.4rem;
 }
 #inspect {
@@ -435,6 +442,10 @@ caption {
   padding: 0.45rem;
   border-bottom: 1px solid var(--line);
 }
+#pair th small {
+  display: block;
+  font-weight: 500;
+}
 #pair p {
   margin-top: 0.5rem;
 }
@@ -477,7 +488,7 @@ input {
     margin-top: 0.7rem;
   }
   #benefit {
-    margin: -0.5rem 0 1.3rem;
+    margin: -0.5rem 0 0;
   }
   #choices {
     gap: 0.4rem;
@@ -532,6 +543,24 @@ input {
     font-size: 0.76rem;
   }
 }
+.station-key {
+  display: none;
+}
+@container (width < 20rem) {
+  .station-key {
+    display: inline;
+  }
+  .station-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #pair thead th:first-child {
+    width: 50%;
+  }
+}
 @container (width < 17rem) {
   .coast {
     display: none;
@@ -546,6 +575,7 @@ input {
     display: block;
     margin-bottom: 0.6rem;
   }
+  .score b,
   .score span,
   .score i {
     display: block;
@@ -553,7 +583,7 @@ input {
   .score strong {
     font-size: 1.6rem;
   }
-  .tick:not(:last-child) {
+  .tick + .tick:not(:last-child) {
     visibility: hidden;
   }
   #curve {
@@ -704,22 +734,27 @@ input {
 #jours details {
   border-top: 1px solid #c9dde3;
 }
-#sources > p {
+.weather-credits p {
   font-size: 0.87rem;
 }
+.weather-nav {
+  margin-block: 1rem;
+  justify-content: flex-end;
+}
+#interpretation {
+  margin: 0.55rem 0 1.35rem;
+  font-size: 0.9rem;
+  max-width: 90ch;
+}
 #quality-link {
-  display: inline-block;
-  font-size: 0.85rem;
-  padding: 0.7rem 0;
+  display: inline;
+  font-size: inherit;
   color: var(--sea);
 }
 #tools {
   display: inline-flex;
   margin-left: 1rem;
   max-width: 100%;
-}
-#examples button {
-  color: var(--sea);
 }
 @container (width<44rem) {
   .explorer {
@@ -759,10 +794,6 @@ input {
   font-size: 0.92rem;
   margin-top: 0.7rem;
 }
-#sources > a {
-  align-self: center;
-  justify-self: end;
-}
 @container (width>=48rem) {
   .scene {
     margin-top: 2rem;
@@ -782,14 +813,13 @@ input {
   #sources h2 {
     max-width: 18ch;
   }
-  #sources > p {
-    grid-column: 1/-1;
-    grid-row: 2;
-    padding-right: 12rem;
-  }
-  #sources > a {
-    grid-column: 2;
-    grid-row: 2;
+  .weather-credits {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 2rem;
   }
   .daylight svg {
     height: 3.5rem;
@@ -803,9 +833,7 @@ input {
   .legend {
     margin-block: 1.3rem;
   }
-  #quality-link {
-    float: right;
-  }
+
   #tools {
     margin-left: 0;
   }
@@ -846,5 +874,11 @@ input {
   }
   .ceiling span {
     text-align: right;
+  }
+}
+
+@container (width<12rem) {
+  #curve {
+    padding-top: 4rem;
   }
 }
