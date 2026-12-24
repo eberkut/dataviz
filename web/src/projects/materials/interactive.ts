@@ -1,9 +1,9 @@
 import { createNavigation } from "../../lib/navigation";
 import { bindViewTools } from "../../lib/view-tools";
 import { materialsImage } from "./export";
+import { dataset } from "./schema";
 import {
   type Country,
-  type Data,
   type Metal,
   type State,
   canZoom,
@@ -30,7 +30,16 @@ import {
 function get<T extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as T;
 }
-const data: Data = JSON.parse(get("snapshot").textContent!);
+function readSnapshot() {
+  try {
+    return dataset.parse(JSON.parse(get("snapshot").textContent!));
+  } catch (cause) {
+    get("view-static").textContent =
+      "The interactive figures could not be verified. Only the starting example is available.";
+    throw new Error("Invalid materials snapshot", { cause });
+  }
+}
+const data = readSnapshot();
 const digest = get("snapshot").dataset.sha256!;
 const nav = createNavigation(history);
 const slider = get<HTMLInputElement>("ore-year");

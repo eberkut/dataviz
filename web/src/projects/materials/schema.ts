@@ -41,7 +41,7 @@ const product = z
 
 const yearKey = z.string().regex(/^\d{4}$/);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
-const dataset = z.strictObject({
+export const dataset = z.strictObject({
   schemaVersion: z.literal(1),
   edition: yearKey,
   retrieved: z.iso.date(),

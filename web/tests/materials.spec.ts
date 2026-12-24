@@ -301,3 +301,30 @@ test("both source links preserve a year change still waiting for its history wri
     await expect(page.locator("#ore-year")).toHaveValue(year);
   }
 });
+
+test("invalid embedded figures leave the static comparison intact", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ baseURL });
+  try {
+    await page.route("**/what-we-unearth/", async (request) => {
+      const response = await request.fetch();
+      const body = (await response.text()).replace(
+        /"CPA_F":\{"t":\d+/,
+        '"CPA_F":{"t":"<b>invalid</b>"',
+      );
+      await request.fulfill({ response, body });
+    });
+    const error = page.waitForEvent("pageerror");
+    await page.goto(route);
+    expect((await error).message).toContain("Invalid materials snapshot");
+    await expect(page.locator("#view-static")).toContainText(
+      "could not be verified",
+    );
+    await expect(page.locator("#ore-year")).toBeHidden();
+    await expect(page.locator("#finding")).toContainText("13.38 million");
+  } finally {
+    await page.close();
+  }
+});
