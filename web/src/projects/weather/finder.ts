@@ -30,6 +30,12 @@ function button(label: string, click: () => void) {
 // The commune index and map can finish loading while a reader is tabbing
 // through the results. Only restore focus within the list that owned it.
 function replaceResults(list: HTMLElement, items: HTMLButtonElement[]) {
+  // Preserve a pointer press through asynchronous map and search updates.
+  if (
+    list.childElementCount === items.length &&
+    items.every((item, index) => item.isEqualNode(list.children[index]))
+  )
+    return;
   const active = document.activeElement;
   const focused =
     active instanceof HTMLButtonElement && active.parentElement === list
@@ -89,6 +95,8 @@ export function finder(
   let placeLimit = 6;
   let matches: Place[] = [];
   let search = placeSearch([]);
+  const places = el("places");
+  const status = el("finder-status");
   let loading = false;
   let failed = false;
   let eligible = new Set<string>();
@@ -193,13 +201,14 @@ export function finder(
       .sort(
         (a, b) => a.range - b.range || french.compare(a.site.name, b.site.name),
       );
-    const places = el("places");
+
     const suggestions = matches.slice(0, placeLimit).map((entry) => {
       const item = button(
         entry[1] +
           " · " +
           (entry[2].find((c) => c.startsWith(text)) ?? entry[2][0] ?? entry[0]),
         () => {
+          status.after(places);
           place = entry;
           point = outsideScope(entry[0]) ? undefined : [entry[3], entry[4]];
           query.value = entry[1];
@@ -224,6 +233,13 @@ export function finder(
           places.querySelectorAll("button")[placeLimit - 12]?.focus();
         }),
       );
+    if (failed)
+      suggestions.push(
+        button("Réessayer de charger les communes", () => {
+          query.focus();
+          void loadPlaces();
+        }),
+      );
     replaceResults(places, suggestions);
     const recommended =
       place &&
@@ -232,15 +248,11 @@ export function finder(
       );
     const index = rows.findIndex(({ site }) => site.id === pinned);
     if (index > 0) rows.unshift(...rows.splice(index, 1));
-    const status = el("finder-status");
+
     if (outside)
       status.textContent =
         "Cette publication couvre la France métropolitaine, Corse comprise.";
-    else if (loading) status.textContent = "Chargement des communes…";
-    else if (failed)
-      status.textContent =
-        "Index des communes indisponible. Recherche par station uniquement.";
-    else if (matches.length)
+    else if (matches.length && places.previousElementSibling === status)
       status.textContent = "Choisissez un lieu dans la liste.";
     else if (!rows.length)
       status.textContent = place
@@ -287,7 +299,7 @@ export function finder(
         item.prepend(marker);
       }
       const distanceLabel =
-        place || (!text && !filter && !active && !failed && !loading)
+        place || (!text && !filter && !active)
           ? km.format(range) + " km · "
           : "";
       meta.textContent =
@@ -319,6 +331,34 @@ export function finder(
     if (empty && el("unavailable").firstElementChild)
       status.textContent = "Aucun résultat exploitable.";
     el("more-sites").hidden = limit >= rows.length;
+    if (places.previousElementSibling !== status) {
+      const notice = document.createElement("span");
+      notice.className = "commune-notice";
+      const messages = [
+        "Chargement des communes…",
+        "Communes indisponibles.",
+        "Communes après les stations.",
+        "Aucune commune trouvée.",
+        "Recherche par commune disponible.",
+      ];
+      const active = loading
+        ? 0
+        : failed
+          ? 1
+          : matches.length
+            ? 2
+            : text.length >= 2
+              ? 3
+              : 4;
+      // Keep station positions stable even when the new message wraps.
+      messages.forEach((message, index) => {
+        const line = document.createElement("span");
+        if (index === active) line.textContent = message;
+        else line.dataset.reserve = message;
+        notice.append(line);
+      });
+      status.append(notice);
+    }
   }
   function sync() {
     const state = getState();
@@ -346,6 +386,7 @@ export function finder(
     limit = placeLimit = 6;
     const moved = !!point;
     point = place = undefined;
+    if (!loading && !failed) status.after(places);
     matches = search(query.value);
     if (moved) sync();
     else draw();
@@ -357,11 +398,16 @@ export function finder(
     el("matches").querySelectorAll("button")[before]?.focus();
   };
   async function loadPlaces() {
+    // Late suggestions follow existing targets in both visual and tab order.
+    // The next edit restores the usual commune-first search.
+    el("more-sites").after(places);
+    failed = false;
     loading = true;
     draw();
     try {
       search = placeSearch(await json("places.json"));
       if (!place) matches = search(query.value);
+      if (!el("matches").childElementCount) status.after(places);
     } catch {
       failed = true;
     }

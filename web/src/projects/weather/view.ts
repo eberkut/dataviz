@@ -40,21 +40,19 @@ const escapeText = (s: string) =>
 export const introduction =
   "Combien de jours pouvait-on marcher au sec entre 9 h et 18 h ? Comparez un départ à heure fixe avec une balade décalée pour éviter la pluie.";
 
-export function lead(state: State, result: Study) {
-  if (
-    state.station !== "17300009" ||
-    state.date !== "01-10" ||
-    state.days !== 7 ||
-    state.duration !== 180 ||
-    !result.coverage.eligible
-  )
-    return introduction;
-  const rainy = result.rows.filter(
+export function lead(result: Study) {
+  if (!result.coverage.eligible) return introduction;
+  const { fixed, flex } = result.counts;
+  return `Du 10 au 16 janvier, la station de La Rochelle n’a mesuré aucune pluie de 10 h à 13 h pendant ${fixed} des ${result.coverage.complete} journées étudiées. En partant entre 9 h et 11 h selon les averses, on pouvait marcher trois heures au sec ${flex} jours sur ${result.coverage.complete}.`;
+}
+
+export function rainContext(r: Study) {
+  const rainy = r.rows.filter(
     (d) => d.complete && d.slots.some((v) => v === 2 || v === 4),
   );
   const recovered = rainy.filter((d) => d.any !== null).length;
-  const dry = result.coverage.complete - rainy.length;
-  return `À La Rochelle, du 10 au 16 janvier de 2006 à 2025, il a plu entre 9 h et 18 h pendant ${rainy.length} des ${result.coverage.complete} journées observées. Sur ${recovered} de ces ${rainy.length} journées, on pouvait quand même marcher trois heures au sec. Avec les ${dry} journées sans pluie, cela fait ${result.counts.any} jours sur ${result.coverage.complete}.`;
+  if (!recovered || !r.coverage.eligible) return "";
+  return `La station a enregistré de la pluie entre 9 h et 18 h pendant ${days(rainy.length)}. On pouvait quand même marcher ${r.duration / 60} h au sec ${recovered} fois sur ${rainy.length}.`;
 }
 
 export function scenario(state: State) {
@@ -132,22 +130,30 @@ export function benefit(s: State, r: Study) {
 }
 export function explainBest(s: State, r: Study) {
   const b = r.best;
-  if (!b.count) return "Aucun horaire ne permettait cette balade au sec.";
-  const tie = r.curve.filter((v) => v === b.count).length;
-  const delta = r.counts.any - b.count;
-  const fixed =
-    s.departure === b.start
-      ? ""
-      : ` Par rapport à ${hour(s.departure).replaceAll(" ", "\u00a0")}, on gagne ${days(b.recovered)} et on en perd ${b.lost}.`;
-  const moving = delta
-    ? `En adaptant le départ chaque jour aux averses, on passe de ${b.count} à ${days(r.counts.any)} au sec, soit ${days(delta)} de plus.`
-    : "Changer d’heure chaque jour ne fait gagner aucune journée.";
   const outside =
-    s.flex !== "any" &&
-    ((s.later && b.start < s.departure) ||
-      Math.abs(b.start - s.departure) > s.flex);
-  const limit = outside ? " Cet horaire est hors de votre marge." : "";
-  return `<b>${clock(b.start)} · ${days(b.count)}</b>. ${tie > 1 ? `C’est le premier des ${tie} horaires fixes à égalité.` : "C’est le meilleur horaire fixe sur ces dates."}${limit}${fixed} <span>${moving}</span>`;
+    r.peak.count > b.count
+      ? ` Hors de votre marge, le meilleur résultat est de ${days(r.peak.count)} à ${hour(r.peak.start)}.`
+      : "";
+  if (!b.count)
+    return (
+      (r.peak.count
+        ? "Aucun départ au sec dans votre marge."
+        : "Aucun horaire ne permettait cette balade au sec.") + outside
+    );
+  const tie = b.ties > 1 ? ` (${b.ties} horaires à égalité)` : "";
+  const fixed =
+    b.from === b.until
+      ? "Seul départ autorisé."
+      : b.start === s.departure
+        ? "Votre horaire donne déjà le meilleur résultat dans cette plage."
+        : `Par rapport à ${hour(s.departure)}, on gagne ${days(b.recovered)}${b.lost ? " et on en perd " + b.lost : ""}.`;
+  const moving =
+    b.from === b.until
+      ? ""
+      : r.counts.flex === b.count
+        ? "Changer d’heure chaque jour dans cette plage n’ajoute aucune journée."
+        : `Dans cette plage, en adaptant l’heure chaque jour, on passe de ${b.count} à ${days(r.counts.flex)} au sec.`;
+  return `<b${b.start === s.departure ? ' class="chosen"' : ""}>${hour(b.start)} · ${days(b.count)}</b>${tie}. ${fixed}${moving ? " <span>" + moving + "</span>" : ""}${outside}`;
 }
 export function curve(s: State, r: Study) {
   const n = r.curve.length - 1;
@@ -157,8 +163,8 @@ export function curve(s: State, r: Study) {
     Math.min(...r.curve) - Math.ceil(r.coverage.complete * 0.05),
   );
   const high = r.coverage.complete;
-  const gap = r.counts.any - r.best.count;
-  const peak = x((r.best.start - 540) / 6);
+  const gap = r.counts.any - r.peak.count;
+  const peak = x((r.peak.start - 540) / 6);
   const y = (v: number) => (100 * (high - v)) / (high - low);
   const points = r.curve.map((v, i) => x(i) + "," + y(v)).join(" ");
   const pos = (s.departure - 540) / 6;
@@ -166,13 +172,13 @@ export function curve(s: State, r: Study) {
     `<i class="${name}" style="top:${y(r.curve[i])}%;left:${x(i)}%"></i>`;
   return `<div class="plot" style="--step:${1000 / n}%" aria-hidden="true">
  <svg viewBox="0 0 100 100" preserveAspectRatio="none">
- <polygon points="0,100 ${points} 100,100" fill="#c9e2f1"/>
+ <rect x="${x((r.best.from - 540) / 6)}" y="0" width="${x((r.best.until - r.best.from) / 6)}" height="100" fill="#d7efea"/>
  <polyline points="${points}" stroke="#123954" fill="none" stroke-width="3" vector-effect="non-scaling-stroke"/>
  </svg>
- <div class="ceiling" style="top:${y(r.counts.any)}%"><span>Heure adaptée chaque jour · ${days(r.counts.any)}</span></div>
- ${r.best.count && (100 * gap) / (high - low) >= 28 ? `<span class="peak-label" style="left:clamp(5.1em,${peak}%,100% - 5.1em);bottom:${100 - y(r.best.count)}%">${hour(r.best.start)} · ${days(r.best.count)}</span>` : ""}
+ <div class="ceiling" style="top:${y(r.counts.any)}%"><span>Sans contrainte · ${days(r.counts.any)}</span></div>
+ ${r.peak.count && (100 * gap) / (high - low) >= 28 ? `<span class="peak-label" style="left:clamp(5.1em,${peak}%,100% - 5.1em);bottom:${100 - y(r.peak.count)}%">${hour(r.peak.start)} · ${days(r.peak.count)}</span>` : ""}
  <div class="needle" style="left:${x(pos)}%;top:${y(r.counts.fixed)}%"></div>
- ${marker((r.best.start - 540) / 6, "peak")}${marker(pos, "current")}
+ ${r.best.count && r.best.start !== s.departure ? marker((r.best.start - 540) / 6, "peak") : ""}${marker(pos, "current")}
  <span class="high">${high}</span><span class="low">${low}</span>
  ${Array.from({ length: n / 10 + 1 }, (_, i) => `<span class="tick${i % 2 ? " minor" : ""}" style="left:${x(i * 10)}%">${9 + i} h</span>`).join("")}</div>`;
 }
@@ -202,7 +208,7 @@ function band(d: Day, s: State, detail = false) {
     if (value === 2) wet += path;
   }
   const start = d.flex ?? (detail ? d.any : null);
-  return `<svg aria-hidden="true" viewBox="0 0 90 10" preserveAspectRatio="none"><path fill="#2370ac" d="${wet}"/><path fill="#727884" d="${missing}"/>
+  return `<svg aria-hidden="true" viewBox="0 0 90 10" preserveAspectRatio="none"><path fill="#2370ac" d="${wet}"/><path fill="url(#missing-rain)" d="${missing}"/>
  ${start === null ? "" : `<rect x="${(start - 540) / 6}" width="${s.duration / 6}" y="1" height="8" ${d.flex === null ? 'fill="none" stroke-dasharray="5 3"' : 'fill="#f8c451"'} stroke="#923b13" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`}</svg>`;
 }
 export function dayDetail(d: Day, s: State) {
@@ -249,17 +255,43 @@ const shortDate = new Intl.DateTimeFormat("fr-FR", {
   month: "short",
   timeZone: "UTC",
 });
+function outcome(d: Day) {
+  if (!d.complete) return "journée incomplète, écartée";
+  if (d.fixed) return "départ à l’heure prévue possible";
+  if (d.flex !== null) return "départ possible en décalant dans la marge";
+  if (d.any !== null) return "départ possible uniquement hors marge";
+  return "aucun départ au sec";
+}
 export function calendar(rows: Day[], s: State, day: Day | null, heading = "") {
-  let html = heading ? "<b>" + heading + "</b>" : "";
+  let html = heading ? "<h3>" + heading + "</h3>" : "";
   for (const d of rows) {
     const label = shortDate.format(new Date(d.date));
-    const strip = `<span>${label}</span>${band(d, s)}`;
+    const strip = `<span aria-hidden="true">${label}</span>${band(d, s)}`;
     html += day
-      ? `<button type="button" data-date="${d.date}" aria-label="${label} ${d.date.slice(0, 4)}" aria-pressed="${day === d}">${strip}</button>`
-      : `<div>${strip}</div>`;
+      ? `<button type="button" data-date="${d.date}" aria-label="${label} ${d.date.slice(0, 4)}, ${outcome(d)}" aria-pressed="${day === d}">${strip}</button>`
+      : `<div>${strip}<span class="day-outcome">${dayLabel(d.date)}, ${outcome(d)}</span></div>`;
   }
   return '<div class="year">' + html + "</div>";
 }
+function pairedExample(rows: [Day, Day], names: string[], slots: number) {
+  const starts = rows.map((row, i) => {
+    const ranges = startRanges(row.starts);
+    const label = ranges
+      .map(({ first, last }) =>
+        first === last ? hour(first) : hour(first) + "–" + hour(last),
+      )
+      .join(" ou ");
+    const marks = ranges
+      .map(
+        ({ first, last }) =>
+          `<i style="left:${(100 * (first - 540)) / (6 * slots)}%;width:${(100 * ((last - first) / 6 + 1)) / slots}%"></i>`,
+      )
+      .join("");
+    return `<div><b>${names[i]}</b> · ${label}</div><div class="start-track" aria-hidden="true">${marks}</div>`;
+  });
+  return `<p>Départs possibles le ${dayLabel(rows[0].date)}</p>${starts.join("")}`;
+}
+
 export function pair(site: Site, r: Study, other: Site, b: Study, s: State) {
   const shared = comparison(r, b);
   const labels = departures(s);
@@ -279,8 +311,41 @@ export function pair(site: Site, r: Study, other: Site, b: Study, s: State) {
       header +
       `<p><b>Comparaison indisponible.</b> ${support}. Il faut au moins 80 % des dates et dix années.</p>`
     );
+  const { both, sameTime } = shared;
+  const rows = (["fixed", "flex", "any"] as const)
+    .map(
+      (key, i) =>
+        `<tr><th scope="row"><small>${departureModes[i]}</small>${labels[i]}</th><td>${shared.a[key]}</td><td>${shared.b[key]}</td></tr>`,
+    )
+    .join("");
+  const stations = names
+    .map(
+      (name, i) =>
+        `<th scope="col"><span class="station-key">${i === 0 ? "A" : "B"}</span><span class="station-name">${name}</span></th>`,
+    )
+    .join("");
+  const distinct = both - sameTime;
+  const overlap = both
+    ? `La balade était possible aux deux stations <b>${days(both)} sur ${complete}</b>. `
+    : "Aucune journée ne permettait la balade aux deux stations.";
+  const timing = sameTime
+    ? `On pouvait partir à la même heure ${days(sameTime)}. `
+    : "";
+  const difference = distinct
+    ? `Il fallait partir à des heures différentes ${days(distinct)}.`
+    : "";
+  const example = shared.different
+    ? pairedExample(shared.different, names, r.curve.length)
+    : "";
   return (
     header +
-    `<table><caption>Jours au sec · ${support}</caption><thead><tr><th>Départ</th>${names.map((name, i) => `<th scope="col"><span class="station-key">${i === 0 ? "A" : "B"}</span><span class="station-name">${name}</span></th>`).join("")}</tr></thead><tbody>${(["fixed", "flex", "any"] as const).map((key, i) => `<tr><th scope="row"><small>${departureModes[i]}</small>${labels[i]}</th><td>${shared.a[key]}</td><td>${shared.b[key]}</td></tr>`).join("")}</tbody></table><p>Sur les ${shared.slots.toLocaleString("fr-FR")} relevés par station aux dates communes, ${shared.provisional[0].toLocaleString("fr-FR")} n’ont eu qu’un premier contrôle (code 9) à ${names[0]} et ${shared.provisional[1].toLocaleString("fr-FR")} à ${names[1]}.</p>`
+    `
+    <table><caption>Jours au sec · ${support}</caption><thead><tr><th>Départ</th>${stations}</tr></thead><tbody>${rows}</tbody></table>
+    <p>Les dates, la durée et les plages de départ sont identiques. L’heure de départ peut varier d’une station à l’autre.</p>
+    <section class="overlap"><h3>Sans contrainte, les mêmes jours ?</h3>
+    <p>${overlap}${timing}${difference}</p>
+    ${example}
+    </section>
+    <p>Sur les ${shared.slots.toLocaleString("fr-FR")} relevés par station aux dates communes, ${shared.provisional[0].toLocaleString("fr-FR")} n’ont eu qu’un premier contrôle (code 9) à ${names[0]} et ${shared.provisional[1].toLocaleString("fr-FR")} à ${names[1]}.</p>`
   );
 }

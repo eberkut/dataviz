@@ -24,11 +24,28 @@ The detailed view marks the dry start closest to the requested time, preferring 
 one on a tie. A dashed outline marks a possible walk outside the allowed window. It does
 not count towards the result for that window.
 
-Each point on the curve shows the result of leaving at the same time every day. The best
-fixed time in this sample was 14:24, with 113 dry walks. If several times tie, the page
-shows the earliest. The best fixed time and the flexible windows both use hindsight.
-The 133-day result assumes the walker could choose a different time each day with full
-knowledge of the rain.
+Each point on the curve shows the result of leaving at the same time every day.
+Between 09:00 and 11:00, both 10:30 and 10:36 give 98 dry walks. Switching from
+10:00 to 10:30 gains four dates and loses three. Choosing a different time each day
+within those same two hours adds another 12 dates. The page highlights the best fixed
+time closest to the requested departure, preferring the earlier one on a tie.
+
+The highest point on the whole curve (113 days at 14:24) falls outside that window.
+Reaching 133 days requires both a wider window and knowledge of each day's rain.
+
+### Would the same time work in another year?
+
+At Lanvéoc on the same January dates, leaving at 10:00 gives 90 dry walks. Choosing
+the best of all 61 starts after seeing the entire record gives 95 at 12:24. Leave out
+one year, choose the earliest best time on the other 19 and count dry walks only in
+the omitted year. Repeating this for each year gives 87 dry walks in total. At La
+Rochelle the same check selects 14:24 every time. This tests how sensitive the result
+is to the years included. It uses years on both sides of the omitted year where
+available, so it cannot tell us how a forecast would perform.
+
+Keeping the same 693 qualifying sites throughout, the chosen time varies with the
+omitted year at 622 sites. Sometimes a tie breaks. Counting only the omitted dates,
+the reselected time yields fewer dry walks than 10:00 at 203 sites and ties it at 47.
 
 ## A complete day
 
@@ -60,6 +77,11 @@ readings in the January example carry flag 9. Removing them leaves no complete d
 Under that stricter rule we cannot estimate the number of dry walks. The page reports
 the number of flag 9 readings on complete dates and how many dates would remain without
 them.
+
+Across the 804 sites, 495,289,797 of 497,072,610 readings on complete days (99.64%)
+carry flag 9. Excluding them leaves 10,554 of 5,523,029 complete site-days. No site
+then meets the coverage rules for any one-day or seven-day selection. The completeness
+threshold limits gaps but cannot remove bias if missing readings coincide with rain.
 
 ## Which sites have enough observations?
 
@@ -121,6 +143,12 @@ Recalculating both on the same 136 dates changes the La Rochelle counts.
 | La Rochelle–Île de Ré | 95 | 108 | 129 |
 | Paris–Montsouris | 108 | 118 | 129 |
 
+The two totals of 129 include 123 dates when a walk was possible at both sites.
+On 116 dates at least one six-minute departure worked for both. The other seven
+required different starts. On 16 January 2008, for example, the last possible start
+in Paris was 13:06 and the first in La Rochelle was 13:12. These counts use the entire
+09:00–15:00 range, regardless of the selected margin.
+
 Two sites can qualify individually but have too few dates in common. Pleyber-Christ and
 Île-de-Bréhat share 111 of the 140 January dates. The page shows the sample sizes and
 withholds the comparison.
@@ -130,7 +158,10 @@ withholds the comparison.
 The
 [January comparison](https://eberkut.github.io/dataviz/dehors-quand-meme/?station=17300009&comparer=75114001&date=01-10&jours=7&duree=180&depart=10-00&flex=60&edition=2006-2025)
 uses `station` and `comparer` for the two site IDs. A suffix can identify the year or date when a
-position became active. The `edition` identifies the reporting period.
+position became active. The `edition` identifies the reporting period. New links also
+include the weather manifest’s full SHA-256 digest in `revision`. Images show its first
+12 characters. If the manifest changes within the same period, the page warns readers
+and uses the current observations. Older links without a digest cannot detect a revision.
 
 - `date=01-10&jours=7` selects 10–16 January each year. Use `jours=1` for a single day.
 - `duree=180&depart=10-00&flex=60` means 180 minutes of walking with a start up to

@@ -65,6 +65,21 @@ upload. Check the source files for simultaneous station names or positions and f
 metadata changes. Preserve the full history for review. Retrying unchanged files will
 produce the same oversized history.
 
+### Investigate a changed reference result
+
+If the January check fails, keep the previous edition active. Compare the affected
+source receipts and isolate the changed station, dates and six-minute slots. Recompute
+the counts directly from the source with the
+[interval and flag rules](../methodology/weather.md#a-complete-day).
+Check for a clock shift, a location change or a reducer error before accepting a correction.
+Use the combined station history for the smoke check and dated sites for the publication.
+
+For a confirmed correction, record the old and new counts and the evidence for the
+change. Review the [Python check](../../src/dataviz/pipelines/weather/report.py),
+[browser reference](../../web/tests/weather-reference.ts), affected examples and tests
+together. Keep the checks enabled. Repeat smoke validation and national collection
+with the reviewed expectations before considering promotion.
+
 ## Recover a partial run
 
 A failed group leaves its matrix running but blocks the national report.
@@ -116,6 +131,16 @@ processed 419 archives across 105 groups in 21 min 44 s. Job durations totalled
 86 min 52 s. The largest reducer used 1,377,116 KiB of resident memory and
 4,870,177,669 bytes of sampled scratch space. Use these figures to investigate changes
 in runner capacity or source size.
+
+### Preserve the evidence
+
+Before artifacts expire, save the inventory, attempts, each group’s JSON with its
+download receipts, both reports, qualification and exclusion summaries, reviewed
+station catalogues and candidate manifest outside Git. Record the run, commit and
+artifact digests. Check the downloaded archives against those digests before extraction.
+Verify the source IDs and hashes against the manifest and keep checksums of the saved
+files. The [selected snapshot](../../data/weather/README.md) can rebuild the publication
+offline. Receipts alone cannot recover rejected readings or a superseded source archive.
 
 ## Reproduce national qualification
 

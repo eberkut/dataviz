@@ -24,8 +24,21 @@ type Dot = Station & { x: number; y: number };
 const metro = (region: Region) => /^[1-9]\d$/.test(region.properties.code);
 const position = (site: Station): Location => [site.lon, site.lat];
 
-async function loadRegions(): Promise<Region[]> {
+async function loadRegions(root: HTMLElement): Promise<Region[]> {
+  // On a phone the map follows the list. Leave bandwidth for commune search.
+  await new Promise<void>((resolve) => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        resolve();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(root);
+  });
   const response = await fetch(outlines, {
+    priority: "low",
     mode: "same-origin",
     redirect: "error",
   });
@@ -343,7 +356,7 @@ export function createLocator(
     focus = undefined;
     render(true);
   };
-  void loadRegions()
+  void loadRegions(root)
     .then((data) => {
       regions = data
         .filter(metro)

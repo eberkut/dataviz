@@ -14,6 +14,7 @@ const openSearch = async (page: Page) => {
   await expect(page.locator("#finder-status")).toContainText(
     "Depuis la station de " + initial,
   );
+  await expect(page.locator("#finder-status")).not.toContainText("Chargement");
 };
 
 test("a station remains keyboard selectable when the commune index arrives", async ({
@@ -22,6 +23,7 @@ test("a station remains keyboard selectable when the commune index arrives", asy
   await page.setViewportSize({ width: 320, height: 800 });
   const station = page.locator("#matches button").first();
   const gate = Promise.withResolvers<void>();
+  let center: { x: number; y: number; scroll: number };
   await page.route("**/places.json", async (route) => {
     await gate.promise;
     await route.continue();
@@ -34,15 +36,62 @@ test("a station remains keyboard selectable when the commune index arrives", asy
     );
     await page.locator("#query").fill("saint");
     await expect(station).toContainText("Saint-Denis");
+    await station.scrollIntoViewIfNeeded();
     await station.focus();
+    await expect(station).toBeInViewport({ ratio: 0.99 });
+    center = await station.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      return {
+        x: box.x + box.width / 2,
+        y: box.y + box.height / 2,
+        scroll: window.scrollY,
+      };
+    });
   } finally {
     gate.resolve();
   }
   await expect(page.locator("#places button").first()).toBeVisible();
+  expect(
+    await station.evaluate(
+      (node, { x, y, scroll }) =>
+        window.scrollY === scroll &&
+        node.contains(document.elementFromPoint(x, y)),
+      center,
+    ),
+  ).toBe(true);
   await expect(station).toBeFocused();
   await expect(station).toBeInViewport({ ratio: 0.99 });
   await page.keyboard.press("Enter");
   await expect(page.locator("#period")).toContainText("Saint-Denis");
+});
+
+test("a late commune status cannot move a tap target at enlarged text sizes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const gate = Promise.withResolvers<void>();
+  await page.route("**/places.json", async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  await openWeather(page);
+  await page.addStyleTag({ content: "html{font-size:24px!important}" });
+  await page.locator("#find-station summary").click();
+  const station = page.locator("#matches button").nth(1);
+  try {
+    await expect(page.locator("#finder-status")).toContainText(
+      "Chargement des communes",
+    );
+    await station.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const box = await station.boundingBox();
+    gate.resolve();
+    await expect(page.locator("#finder-status")).toContainText(
+      "Recherche par commune disponible",
+    );
+    expect(await station.boundingBox()).toEqual(box);
+  } finally {
+    gate.resolve();
+  }
 });
 
 test("a map resize preserves the focused commune without stealing input focus", async ({
@@ -127,6 +176,7 @@ test("a region change clears the excluded station search", async ({ page }) => {
   await openSearch(page);
   await page.locator("#query").fill("29075001");
   await expect(page.locator("#unavailable")).toContainText("GUIPAVAS");
+  await page.locator("#locator").scrollIntoViewIfNeeded();
   await page.locator("#locator select").selectOption("53");
   await expect(page.locator("#query")).toHaveValue("");
   await expect(page.locator("#matches button").first()).toBeVisible();
@@ -153,6 +203,41 @@ test("a failed index can be retried and a missing commune index leaves station s
   await page.locator("#query").fill("lanveoc");
   await page.locator('#matches [data-site="29120001"]').click();
   await expect(page.locator("#period")).toContainText("Lanvéoc");
+});
+
+test("retrying communes keeps the query and restores the usual order on edit", async ({
+  page,
+}) => {
+  await page.route("**/places.json", offline, { times: 1 });
+  await openWeather(page);
+  await page.locator("#find-station summary").click();
+  const query = page.locator("#query");
+  await query.fill("saint");
+  await page
+    .getByRole("button", { name: "Réessayer de charger les communes" })
+    .click();
+  await expect(query).toBeFocused();
+  await expect(query).toHaveValue("saint");
+  await expect(page.locator("#places button").first()).toContainText("Saint");
+  await expect(page.locator("#matches ~ #places")).toBeVisible();
+  await query.fill("saint d");
+  await expect(page.locator("#places ~ #matches")).toBeVisible();
+});
+
+test("phone search defers outlines until the map is nearby", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("regions-100m.geojson.gz"))
+      requests.push(request.url());
+  });
+  await openSearch(page);
+  expect(requests).toHaveLength(0);
+  await page.getByRole("link", { name: "Voir la carte" }).click();
+  await expect(page.locator("#locator select option")).toHaveCount(14);
+  expect(requests).toHaveLength(1);
 });
 
 test("the open search has accessible names and controls", async ({
@@ -187,6 +272,7 @@ test("pinning another point preserves the nearest eligible station", async ({
     .locator("#matches button")
     .filter({ hasText: "La plus proche" });
   await expect(nearest).toContainText("Pleyber-Christ");
+  await page.locator("#locator").scrollIntoViewIfNeeded();
   const point = page.locator('#locator [data-site="29277001"]');
   await point.click({ force: true });
   const options = page

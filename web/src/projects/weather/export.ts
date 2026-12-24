@@ -55,6 +55,8 @@ function comparisonPanel(
     b: right,
     provisional,
     slots,
+    both,
+    sameTime,
   } = comparison(first, second);
   const title = `<text x="60" y="38" font-size="29" font-weight="bold">Dates communes · ${coverage.complete} sur ${coverage.total} · années couvertes · ${coverage.years}</text>`;
   const columns = (values: (string | number)[], y: number) =>
@@ -90,11 +92,20 @@ function comparisonPanel(
     y += 42;
     return names + values + detail;
   });
-  return { height: y, svg: title + heading + rows.join("") };
+  const overlap = coverage.eligible
+    ? `<g font-size="23">
+    <text x="60" y="${y}" font-weight="bold">Sans contrainte · Balade possible aux deux stations · ${both} j sur ${coverage.complete}</text>
+    <text x="60" y="${y + 32}">Même heure de départ possible · ${sameTime} j. Horaires différents nécessaires · ${both - sameTime} j.</text>
+    </g>`
+    : "";
+  return {
+    height: y + (coverage.eligible ? 75 : 0),
+    svg: title + heading + rows.join("") + overlap,
+  };
 }
 
 export function weatherImage(
-  retrieved: string,
+  { retrieved, digest }: { retrieved: string; digest: string },
   site: Site,
   state: State,
   result: Study,
@@ -164,13 +175,14 @@ export function weatherImage(
     : walk === null
       ? "Aucun créneau sec entre 9 h et 18 h"
       : `${day.flex === null ? "Hors marge · en pointillé" : "Créneau sec"} · ${clock(walk)} – ${clock(walk + duration)}`;
-  const difference = counts.any - best.count;
   const bestNote = best.count
-    ? `Meilleure heure fixe · ${hour(best.start)} · ${best.count} j`
-    : "Aucun départ au sec";
-  const comparisonNote = difference
-    ? `En adaptant le départ chaque jour, on passe de ${best.count} à ${counts.any} jours au sec, soit ${difference} ${difference === 1 ? "jour" : "jours"} de plus.`
-    : "Adapter le départ chaque jour ne fait gagner aucune journée.";
+    ? `Dans la marge · ${hour(best.start)} · ${best.count} j${best.ties > 1 ? " · " + best.ties + " ex æquo" : ""}`
+    : "Aucun départ au sec dans la marge";
+  const comparisonNote = `${labels[1]} · à heure fixe au mieux ${best.count} j · en adaptant l’heure chaque jour ${counts.flex} j`;
+  const benchmark =
+    result.peak.count > best.count
+      ? `Hors marge · ${hour(result.peak.start)} · ${result.peak.count} j`
+      : "";
   const windows = startRanges(day.starts).map(({ first, last }) =>
     first === last ? hour(first) : hour(first) + "–" + hour(last),
   );
@@ -203,17 +215,17 @@ export function weatherImage(
   <text x="60" y="440" font-size="22">${total} dates complètes sur ${coverage.total} · ${coverage.years} années · 0 mm pendant toute la balade</text>
   <text x="60" y="468" font-size="22">Dans chaque plage horaire, on choisit le départ après coup, en sachant quand il a plu.</text>
   <rect y="482" width="1200" height="395" fill="#eaf5fa"/>
-  <text x="60" y="531" font-size="27" font-weight="bold">${bestNote}</text>
-  <text x="1140" y="531" text-anchor="end" fill="${orange}">– – Heure adaptée chaque jour · ${counts.any} j</text>
+  <text x="60" y="531" font-size="24" font-weight="bold">${bestNote}</text>
+  <text x="1140" y="531" text-anchor="end" font-size="22" fill="${orange}">– – Sans contrainte · ${counts.any} j</text>
   <text x="98" y="579" text-anchor="end">${total}</text><text x="98" y="757" text-anchor="end">0</text>
   <path d="M120 570h960M120 750h960" stroke="#90afbf"/>
-  <polygon points="120,750 ${points} 1080,750" fill="#b3deda"/>
+  <rect x="${x(best.from)}" y="570" width="${x(best.until) - x(best.from)}" height="180" fill="#c7e9e3"/>
   <polyline points="${points}" stroke="${teal}" stroke-width="5" fill="none"/>
   <path d="M120 ${y(counts.any)}h960" stroke="${orange}" stroke-dasharray="11 8" stroke-width="3"/>
-  ${best.count ? `<path d="M0 -13L13 0 0 13 -13 0Z" transform="translate(${x(best.start)} ${y(best.count)})" fill="white" stroke="${teal}" stroke-width="4"/>` : ""}
+  ${best.count && best.start !== departure ? `<path d="M0 -13L13 0 0 13 -13 0Z" transform="translate(${x(best.start)} ${y(best.count)})" fill="white" stroke="${teal}" stroke-width="4"/>` : ""}
   <circle cx="${x(departure)}" cy="${y(counts.fixed)}" r="10" stroke="${navy}" stroke-width="3" fill="#f8c451"/>
   ${ticks}
-  <text x="60" y="823" font-size="23">Courbe · même heure chaque jour. Point jaune · ${hour(departure)}. ${best.count ? "Losange · meilleur horaire fixe." : ""}</text>
+  <text x="60" y="823" font-size="23">Point jaune · ${hour(departure)}. ${best.count && best.start !== departure ? "Losange · meilleur départ dans la marge." : ""} ${benchmark}</text>
   <text x="60" y="858" font-size="23">${comparisonNote}</text>
   <text x="60" y="932" font-size="30" font-weight="bold">${date(day.date)}</text>
   <text x="1140" y="932" text-anchor="end">${dayResult}</text>
@@ -227,6 +239,7 @@ export function weatherImage(
     <text x="60" y="40">Station ${escape(site.station)} · Mesures avec contrôle de premier niveau (code 9) · ${provisional} sur ${90 * total}.</text>
     <text x="60" y="78">Dates complètes sans le code 9 · ${strict.complete} sur ${coverage.total}. Mesures à la station, pas de prévision.</text>
     <text x="60" y="119">Météo-France · précipitations en 6 minutes · Licence Ouverte 2.0 · extraction du ${date(retrieved)}</text>
+    <text x="1140" y="159" text-anchor="end">Données · ${escape(digest.slice(0, 12))}</text>
     <text x="60" y="159" font-weight="bold">Dehors quand même · eberkut.github.io/dataviz/dehors-quand-meme/</text>
   </g>
   </g>

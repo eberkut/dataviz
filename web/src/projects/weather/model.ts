@@ -38,13 +38,19 @@ export const departureModes = [
   "Sans contrainte",
 ];
 
-export function departures({ departure, duration, flex, later }: State) {
+function departureWindow({ departure, duration, flex, later }: State) {
   const last = closing - duration;
   const from =
     flex === "any"
       ? opening
       : Math.max(opening, departure - (later ? 0 : flex));
   const until = flex === "any" ? last : Math.min(last, departure + flex);
+  return { from, until, last };
+}
+
+export function departures(state: State) {
+  const { from, until, last } = departureWindow(state);
+  const { departure } = state;
   const range = (a: number, b: number) =>
     a === b ? "À " + hour(a) : "De " + hour(a) + " à " + hour(b);
   return [
@@ -236,8 +242,20 @@ export function study(grid: Uint8Array, state: State) {
   for (const row of complete) {
     for (const start of row.starts) curve[(start - opening) / cadence]++;
   }
-  const count = Math.max(...curve);
-  const start = opening + curve.indexOf(count) * cadence;
+  const { from, until } = departureWindow(state);
+  const allowed = curve.slice(
+    (from - opening) / cadence,
+    (until - opening) / cadence + 1,
+  );
+  const count = Math.max(...allowed);
+  const ties = allowed.flatMap((v, i) =>
+    v === count ? [from + i * cadence] : [],
+  );
+  // Chronological order breaks ties between equally distant departures.
+  const start = ties.reduce((a, b) =>
+    Math.abs(a - state.departure) <= Math.abs(b - state.departure) ? a : b,
+  );
+  const peak = Math.max(...curve);
   const gained = complete.filter(
     (row) => !row.fixed && row.starts.includes(start),
   ).length;
@@ -256,7 +274,19 @@ export function study(grid: Uint8Array, state: State) {
     strict: coverage(strict, rows.length),
     provisional,
     curve,
-    best: { start, count, recovered: gained, lost },
+    best: {
+      start,
+      count,
+      recovered: gained,
+      lost,
+      ties: ties.length,
+      from,
+      until,
+    },
+    peak: {
+      count: peak,
+      start: count === peak ? start : opening + curve.indexOf(peak) * cadence,
+    },
   };
 }
 export type Study = ReturnType<typeof study>;
@@ -276,7 +306,20 @@ export function comparison(a: Study, b: Study) {
     throw Error("Different calendar dates");
   const shared = a.rows.filter((row, i) => row.complete && b.rows[i].complete);
   const other = b.rows.filter((row, i) => row.complete && a.rows[i].complete);
+  let both = 0;
+  let sameTime = 0;
+  let different: [Day, Day] | undefined;
+  for (const [i, row] of shared.entries()) {
+    const second = other[i];
+    if (row.any === null || second.any === null) continue;
+    both++;
+    if (row.starts.some((start) => second.starts.includes(start))) sameTime++;
+    else different ??= [row, second];
+  }
   return {
+    both,
+    sameTime,
+    different,
     coverage: coverage(shared, a.rows.length),
     a: counts(shared),
     b: counts(other),

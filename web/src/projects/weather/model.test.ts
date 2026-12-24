@@ -98,12 +98,16 @@ describe("dry windows", () => {
       any: 121,
     });
     expect(result.curve).toHaveLength(61);
+    expect(result.peak).toEqual({ start: 744, count: 95 });
     expect(result.curve[10]).toBe(90);
     expect(result.best).toEqual({
-      start: 744,
-      count: 95,
-      recovered: 20,
-      lost: 15,
+      start: 564,
+      count: 92,
+      recovered: 4,
+      lost: 2,
+      ties: 2,
+      from: 540,
+      until: 660,
     });
     expect(result.rows.find((row) => row.date === "2008-01-15")).toMatchObject({
       starts: [540, 546, 552, 558, 564, 570],
@@ -126,6 +130,13 @@ describe("dry windows", () => {
     slots[179] = 0;
     slots[180] = 5;
     const report = study(slots, parse("date=01-01&duree=60"));
+    expect(report.best.start).toBe(564);
+    expect(study(slots, parse("date=01-01&duree=60&retard=1")).best.start).toBe(
+      636,
+    );
+    expect(study(slots, parse("date=01-01&duree=60&flex=0")).best.start).toBe(
+      600,
+    );
     expect(report.rows[0]).toMatchObject({
       fixed: false,
       flex: 564,
@@ -186,6 +197,19 @@ describe("common dates", () => {
       complete: 111,
       eligible: false,
     });
+  });
+  it("counts a common date once even if the two walks need different hours", () => {
+    const morning = new Uint8Array(7305 * 90).fill(1);
+    const afternoon = morning.slice();
+    morning.fill(2, 30, 90);
+    afternoon.fill(2, 0, 31);
+    afternoon[90] = 0;
+    const state = parse("date=01-01");
+    const result = comparison(study(morning, state), study(afternoon, state));
+    expect(result.coverage.complete).toBe(139);
+    expect(result.both).toBe(139);
+    expect(result.sameTime).toBe(138);
+    expect(comparison(a, a).sameTime).toBe(a.counts.any);
   });
   it("rejects a stale second selection even when the period lengths match", () => {
     for (const query of [

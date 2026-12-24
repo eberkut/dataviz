@@ -6,18 +6,16 @@ import { readState, study } from "./model";
 
 const { sites } = fixture;
 const [site, other] = sites;
+const source = {
+  retrieved: fixture.retrieved,
+  digest: "abc123".repeat(10) + "0123",
+};
 const state = readState(new URLSearchParams(), [site.id]);
 const grid = new Uint8Array(7305 * 90).fill(1);
 
 it("renders an independent French document with a fixed curve, dry window and provenance", () => {
   const result = study(grid, state);
-  const image = weatherImage(
-    fixture.retrieved,
-    site,
-    state,
-    result,
-    result.rows[0],
-  );
+  const image = weatherImage(source, site, state, result, result.rows[0]);
   for (const text of [
     "De 9 h à 11 h",
     "De 9 h à 15 h",
@@ -28,6 +26,7 @@ it("renders an independent French document with a fixed curve, dry window and pr
     "Licence Ouverte 2.0",
     "Météo-France",
     "23 décembre 2026",
+    "Données · abc123abc123",
   ])
     expect(image).toContain(text);
   expect(image).not.toContain("Dates communes");
@@ -42,25 +41,18 @@ it("limits station comparisons to complete dates and escapes names as text", () 
   const missing = grid.slice();
   missing[90 * 9] = 0;
   const second = study(missing, next);
-  const image = weatherImage(
-    fixture.retrieved,
-    site,
-    next,
-    first,
-    first.rows[0],
-    {
-      site: { ...other, name: "Centre & <script>" },
-      result: second,
-    },
-  );
+  const image = weatherImage(source, site, next, first, first.rows[0], {
+    site: { ...other, name: "Centre & <script>" },
+    result: second,
+  });
   expect(image).toContain("De 10 h à 11 h");
   expect(image).toContain("Dates communes · 19 sur 20");
   expect(image.match(/>19<\/text>/g)).toHaveLength(6);
   expect(image).toContain("Centre &amp; &lt;script&gt;");
   expect(image).not.toContain("<script>");
-  expect(
-    weatherImage(fixture.retrieved, site, next, second, second.rows[0]),
-  ).toContain("Journée incomplète");
+  expect(weatherImage(source, site, next, second, second.rows[0])).toContain(
+    "Journée incomplète",
+  );
 });
 
 it("distinguishes no dry spell from missing evidence", () => {
@@ -73,27 +65,20 @@ it("distinguishes no dry spell from missing evidence", () => {
     grid.map(() => 0),
     next,
   );
-  const image = weatherImage(
-    fixture.retrieved,
-    site,
-    next,
-    rain,
-    rain.rows[0],
-    {
-      site: other,
-      result: empty,
-    },
-  );
+  const image = weatherImage(source, site, next, rain, rain.rows[0], {
+    site: other,
+    result: empty,
+  });
   expect(image).toContain("Aucun créneau sec");
   expect(image).toContain("Comparaison impossible");
   expect(image).not.toContain("Avec la marge");
-  expect(() =>
-    weatherImage(fixture.retrieved, site, next, empty, empty.rows[0]),
-  ).toThrow("Insufficient");
+  expect(() => weatherImage(source, site, next, empty, empty.rows[0])).toThrow(
+    "Insufficient",
+  );
   const fixed = { ...state, flex: 0 };
   const result = study(grid, fixed);
   expect(
-    weatherImage(fixture.retrieved, site, fixed, result, result.rows[0]).match(
+    weatherImage(source, site, fixed, result, result.rows[0]).match(
       />À 10 h</g,
     ),
   ).toHaveLength(2);
@@ -106,7 +91,7 @@ it("reports each station’s support when the intersection falls short", () => {
     state,
   );
   const b = study(stationFile("../tests/fixtures/weather/", other).grid, state);
-  const image = weatherImage(fixture.retrieved, brehat, state, a, a.rows[0], {
+  const image = weatherImage(source, brehat, state, a, a.rows[0], {
     site: other,
     result: b,
   });
@@ -124,22 +109,20 @@ it("distinguishes a dry walk outside the margin and marks the last partial week"
     state,
   );
   const day = report.rows.find((d) => d.date === "2023-01-16")!;
-  const image = weatherImage(fixture.retrieved, site, state, report, day);
+  const image = weatherImage(source, site, state, report, day);
   expect(image).toContain("Hors marge · en pointillé · 11 h 06 – 14 h 06");
   expect(image).toMatch(/<rect x="312" [^>]+stroke-dasharray=/);
   expect(image).not.toContain("fin des relevés");
-  expect(image).toContain("Meilleure heure fixe · 12 h 24 · 95 j");
-  expect(image).toContain("de 95 à 121 jours au sec, soit 26 jours de plus");
+  expect(image).toContain("Hors marge · 12 h 24 · 95 j");
+  expect(image).toContain("en adaptant l’heure chaque jour 103 j");
   expect(image).toContain("Départs au sec · 11 h 06");
   const several = report.rows.find((d) => d.date === "2006-01-15")!;
-  expect(
-    weatherImage(fixture.retrieved, site, state, report, several),
-  ).toContain(" ou ");
+  expect(weatherImage(source, site, state, report, several)).toContain(" ou ");
   const december = { ...state, date: "12-31" };
   const end = study(grid, december);
-  expect(
-    weatherImage(fixture.retrieved, site, december, end, end.rows[0]),
-  ).toContain("fin des relevés le 31 décembre 2025");
+  expect(weatherImage(source, site, december, end, end.rows[0])).toContain(
+    "fin des relevés le 31 décembre 2025",
+  );
 });
 
 it("wraps separate start ranges and describes a one-day gain", () => {
@@ -150,14 +133,10 @@ it("wraps separate start ranges and describes a one-day gain", () => {
   for (const i of [0, 20, 40, 60]) observations.fill(1, i, i + 10);
   observations.fill(2, 365 * 90, 365 * 90 + 80);
   const report = study(observations, next);
-  const image = weatherImage(
-    fixture.retrieved,
-    site,
-    next,
-    report,
-    report.rows[0],
+  const image = weatherImage(source, site, next, report, report.rows[0]);
+  expect(image).toContain(
+    "à heure fixe au mieux 19 j · en adaptant l’heure chaque jour 19 j",
   );
-  expect(image).toContain("de 19 à 20 jours au sec, soit 1 jour de plus.");
   expect(image).toContain("Départs au sec · 9 h ou 11 h ou 13 h");
   expect(image).toContain('y="1159" font-size="23">15 h</text>');
 });
@@ -166,7 +145,7 @@ it("keeps station codes with homonyms and uses the selected extraction date", ()
   const result = study(grid, state);
   const name = "La Rochelle–Île de Ré";
   const image = weatherImage(
-    "2026-12-24",
+    { ...source, retrieved: "2026-12-24" },
     { ...site, name },
     state,
     result,
@@ -185,17 +164,10 @@ it("keeps station codes with homonyms and uses the selected extraction date", ()
 it("expands the canvas for long names in the heading and both comparison rows", () => {
   const result = study(grid, state);
   const render = (name: string) =>
-    weatherImage(
-      fixture.retrieved,
-      { ...site, name },
-      state,
+    weatherImage(source, { ...site, name }, state, result, result.rows[0], {
+      site: { ...other, name },
       result,
-      result.rows[0],
-      {
-        site: { ...other, name },
-        result,
-      },
-    );
+    });
   const height = (svg: string) => Number(svg.match(/height="(\d+)"/)![1]);
   const name = "LA VACQUERIE-ET-SAINT-MARTIN-DE-CASTRIES (LA VACQUERIE_SAPC)";
   const image = render(name);

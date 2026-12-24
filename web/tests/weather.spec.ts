@@ -17,6 +17,14 @@ test("the historical result and the quality sensitivity agree before scripts run
     await expect(page.locator("#answer strong")).toHaveText(
       full ? ["97", "110", "133"] : ["90", "103", "121"],
     );
+    if (full) {
+      await expect(page.locator("#intro")).toContainText(
+        /97 des 140.*110 jours/,
+      );
+      await expect(page.locator("#rain-context")).toContainText(
+        "58 fois sur 65",
+      );
+    }
     await expect(page.locator("#quality-link")).toContainText(
       "Sans eux, aucune journée complète",
     );
@@ -83,6 +91,8 @@ test("a commune search stays local and comparisons count only shared dates", asy
   test.skip(!full);
   await page.goto(path);
   await page.locator("#find-other").click();
+  await expect(page.locator("#matches button").first()).toBeVisible();
+  await page.locator("#locator").scrollIntoViewIfNeeded();
   await expect(page.locator("#locator [data-site]")).toHaveCount(804);
   await expect(page.locator("#finder-status")).not.toContainText("Chargement");
   const requests: string[] = [];
@@ -111,6 +121,11 @@ test("a commune search stays local and comparisons count only shared dates", asy
     "129",
   ]);
   await expect(pair.locator("caption")).toContainText("136 dates communes");
+  await expect(pair.locator(".overlap")).toContainText("123 jours sur 136");
+  await expect(pair.locator(".overlap")).toContainText("116 jours");
+  await expect(pair.locator(".overlap")).toContainText("16 janvier 2008");
+  await expect(pair.locator(".overlap")).toContainText("13 h 12–15 h");
+  await expect(pair.locator(".overlap")).toContainText("9 h–13 h 06");
   await page.locator("#flex").selectOption("0");
   await expect(pair.locator("tbody th")).toHaveText([
     /Heure fixe.*À 10 h/,
@@ -123,6 +138,9 @@ test("a commune search stays local and comparisons count only shared dates", asy
   await page.locator("#svg").click();
   const svg = readFileSync(await (await download).path(), "utf8");
   expect(svg).toContain("136 sur 140");
+  expect(svg).toContain("123 j sur 136");
+  expect(svg).toContain("116 j");
+  expect(svg).toContain("Horaires différents nécessaires · 7 j");
   expect(svg).not.toContain("Étude locale");
 });
 
@@ -178,10 +196,85 @@ test("a later-only departure at the end of the day explains the unrestricted ben
 }) => {
   await page.goto(path + "?depart=15-00&retard=1");
   await expect(page.locator("#gain")).toContainText("dernier horaire");
-  await expect(page.locator("#explain")).toContainText("hors de votre marge");
+  await expect(page.locator("#intro")).not.toContainText("110 jours");
+  await expect(page.locator("#margin-key")).toBeHidden();
+  await expect(page.locator("#explain")).toContainText(/hors de votre marge/i);
   await expect(page.locator("#answer b")).toHaveText([
     "Heure fixe",
     "Avec votre marge",
     "Sans contrainte",
   ]);
+});
+
+test("an already optimal delay-only start stays selected in Nice and in the image", async ({
+  page,
+}) => {
+  test.skip(!full, "Uses the metropolitan edition");
+  await page.goto(path + "?station=06088007&depart=10-18&retard=1");
+  await expect(page.locator("#explain")).toContainText("10 h 18 · 106 jours");
+  await expect(page.locator("#best")).toHaveAttribute("aria-disabled", "true");
+  const download = page.waitForEvent("download");
+  await page.locator("#svg").click();
+  const svg = readFileSync(await (await download).path(), "utf8");
+  expect(svg).toContain("10 h 18 · 106 j");
+  expect(svg).not.toContain("9 h 12");
+  expect(svg).toContain("ex æquo");
+});
+
+test("links detect revised data even within the same reporting period", async ({
+  page,
+}) => {
+  await page.goto(
+    path + "?edition=2006-2025&revision=" + "0".repeat(64) + "&depart=10-06",
+  );
+  await expect(page.locator("#notice")).toContainText("données diffèrent");
+  await expect(page.locator("#departure")).toHaveValue("606");
+  const digest = await page
+    .locator("#weather-root")
+    .getAttribute("data-sha256");
+  await page.locator("#later-step").click();
+  await expect(page).toHaveURL(new RegExp("revision=" + digest));
+  await page.reload();
+  await expect(page.locator("#departure")).toHaveValue("612");
+  await expect(page.locator("#notice")).toBeHidden();
+  await page.goBack();
+  await expect(page.locator("#notice")).toContainText("données diffèrent");
+});
+
+test("a station with a single usable date offers it without silently changing the selection", async ({
+  page,
+}) => {
+  test.skip(!full, "Uses the metropolitan edition");
+  await page.goto(path + "?station=07228001");
+  await expect(page.locator("#answer")).toContainText("Trop peu");
+  const button = page.locator("#broaden");
+  await expect(button).toContainText("13 février");
+  await button.click();
+  await expect(page.locator("#period")).toContainText("16 sur 20");
+  await expect(page.locator("#score-title")).toBeFocused();
+  await page.goBack();
+  await expect(button).toBeVisible();
+});
+
+test("an unsupported delay-only parameter cannot silently change the allowed times", async ({
+  page,
+}) => {
+  for (const q of ["retard=true", "retard=1&flex=any"]) {
+    await page.goto(path + "?" + q);
+    await expect(page.locator("#notice")).toContainText("ajustés");
+    await expect(page.locator("#later")).not.toBeChecked();
+  }
+});
+
+test("a peak at the ceiling leaves its label readable", async ({ page }) => {
+  test.skip(!full, "Uses the Ajaccio summer observations");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    path + "?station=20004002&date=08-15&duree=60&depart=15-00&retard=1",
+  );
+  await expect(page.locator("#period")).toContainText(/Ajaccio/i);
+  await expect(page.locator(".ceiling span")).toContainText("140 jours");
+  const label = await page.locator(".ceiling span").boundingBox();
+  const marker = await page.locator(".plot .peak").boundingBox();
+  expect(label!.y + label!.height).toBeLessThan(marker!.y);
 });
