@@ -291,7 +291,43 @@ export function study(grid: Uint8Array, state: State) {
 }
 export type Study = ReturnType<typeof study>;
 
-export function comparison(a: Study, b: Study) {
+// A nearest dry start alone cannot tell us whether both directions worked.
+export function dayOutcome(row: Day, study: Study) {
+  if (!row.complete) return "gap";
+  if (row.fixed) return "onTime";
+  if (row.flex === null) return row.any === null ? "rain" : "beyond";
+  if (row.later === null) return "earlier";
+  return row.starts.some(
+    (start) => start >= study.best.from && start < study.departure,
+  )
+    ? "either"
+    : "later";
+}
+export const arrows = { earlier: "←", later: "→", either: "↔" };
+
+export function dayKey(study: Study) {
+  const count = {
+    onTime: 0,
+    earlier: 0,
+    later: 0,
+    either: 0,
+    beyond: 0,
+    rain: 0,
+    gap: 0,
+  };
+  for (const row of study.rows) count[dayOutcome(row, study)]++;
+  return [
+    ["onTime", count.onTime, "à " + hour(study.departure)],
+    ["earlier", count.earlier, "plus tôt"],
+    ["later", count.later, "plus tard"],
+    ["either", count.either, "plus tôt ou plus tard"],
+    ["beyond", count.beyond, "hors marge seulement"],
+    ["rain", count.rain, "sans créneau sec"],
+    ["gap", count.gap, count.gap === 1 ? "jour écarté" : "jours écartés"],
+  ] as const;
+}
+
+export function comparison(a: Study, b: Study, selected: string | null = null) {
   if (
     a.duration !== b.duration ||
     a.departure !== b.departure ||
@@ -308,18 +344,29 @@ export function comparison(a: Study, b: Study) {
   const other = b.rows.filter((row, i) => row.complete && a.rows[i].complete);
   let both = 0;
   let sameTime = 0;
-  let different: [Day, Day] | undefined;
+  const different: [Day, Day][] = [];
+  const onlyA: [Day, Day][] = [];
+  const onlyB: [Day, Day][] = [];
   for (const [i, row] of shared.entries()) {
     const second = other[i];
-    if (row.any === null || second.any === null) continue;
+    if (row.any === null || second.any === null) {
+      if (row.any !== null) onlyA.push([row, second]);
+      if (second.any !== null) onlyB.push([row, second]);
+      continue;
+    }
     both++;
     if (row.starts.some((start) => second.starts.includes(start))) sameTime++;
-    else different ??= [row, second];
+    else different.push([row, second]);
   }
+  const cases = [...different, ...onlyA, ...onlyB];
   return {
+    example: cases.find(([d]) => d.date === selected) ?? cases[0],
     both,
     sameTime,
     different,
+    onlyA,
+    onlyB,
+    neither: shared.length - both - onlyA.length - onlyB.length,
     coverage: coverage(shared, a.rows.length),
     a: counts(shared),
     b: counts(other),

@@ -24,6 +24,12 @@ The detailed view marks the dry start closest to the requested time, preferring 
 one on a tie. A dashed outline marks a possible walk outside the allowed window. It does
 not count towards the result for that window.
 
+Each mark in the overview represents one date. Of the 140 days, 97 worked at 10:00,
+13 required a shift within the hour, 23 required a larger shift and seven had no dry
+three-hour window. Arrows show all directions that worked within the allowed margin.
+When both directions were possible, the detailed view still picks one nearest start.
+Dates with incomplete observations stay visible but count towards none of these totals.
+
 Each point on the curve shows the result of leaving at the same time every day.
 Between 09:00 and 11:00, both 10:30 and 10:36 give 98 dry walks. Switching from
 10:00 to 10:30 gains four dates and loses three. Choosing a different time each day

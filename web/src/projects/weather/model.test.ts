@@ -6,6 +6,8 @@ import {
   clock,
   comparison,
   dates,
+  dayKey,
+  dayOutcome,
   departures,
   startRanges,
   readState,
@@ -211,6 +213,22 @@ describe("common dates", () => {
     expect(result.sameTime).toBe(138);
     expect(comparison(a, a).sameTime).toBe(a.counts.any);
   });
+  it("separates dates unique to each station from incomplete and wet days", () => {
+    const first = new Uint8Array(7305 * 90).fill(1);
+    const second = first.slice();
+    first.fill(2, 0, 90);
+    second.fill(2, 90, 180);
+    first.fill(2, 180, 270);
+    second.fill(2, 180, 270);
+    first[270] = 0;
+    const state = parse("date=01-01");
+    const result = comparison(study(first, state), study(second, state));
+    expect(result.onlyA.map(([d]) => d.date)).toEqual(["2006-01-02"]);
+    expect(result.onlyB.map(([d]) => d.date)).toEqual(["2006-01-01"]);
+    expect(result.neither).toBe(1);
+    expect(result.both).toBe(136);
+    expect(result.coverage.complete).toBe(139);
+  });
   it("rejects a stale second selection even when the period lengths match", () => {
     for (const query of [
       "date=01-11",
@@ -246,4 +264,22 @@ it("groups only consecutive starts and keeps isolated departures", () => {
     { first: 564, last: 564 },
     { first: 600, last: 606 },
   ]);
+});
+it("distinguishes a choice of directions from the nearest departure", () => {
+  const slots = new Uint8Array(7305 * 90).fill(1);
+  // With a one-hour walk, one wet interval at 10:30 leaves starts on both sides.
+  slots[14] = 2;
+  const state = parse("date=01-01&duree=60");
+  const view = study(slots, state);
+  expect(view.rows[0].flex).toBe(630);
+  expect(dayOutcome(view.rows[0], view)).toBe("either");
+  const delay = study(slots, { ...state, later: true });
+  expect(dayOutcome(delay.rows[0], delay)).toBe("later");
+  const standard = study(lanveoc, parse());
+  expect(dayKey(standard).reduce((sum, [, n]) => sum + n, 0)).toBe(140);
+  expect(dayKey(standard)[1][1]).toBeGreaterThan(0);
+  expect(dayKey(standard)[4][1]).toBeGreaterThan(0);
+  expect(dayKey(standard)[5][1]).toBeGreaterThan(0);
+  slots[0] = 0;
+  expect(dayKey(study(slots, state)).at(-1)).toEqual(["gap", 1, "jour écarté"]);
 });

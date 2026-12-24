@@ -17,7 +17,17 @@ test("the historical result and the quality sensitivity agree before scripts run
     await expect(page.locator("#answer strong")).toHaveText(
       full ? ["97", "110", "133"] : ["90", "103", "121"],
     );
+    const example = page.locator("#detail");
+    await expect(example.locator("strong")).toHaveText(["Pluie", "Au sec"]);
+    await expect(example.locator("b")).toHaveText(
+      full ? "11 janvier 2016" : "15 janvier 2008",
+    );
     if (full) {
+      await expect(example).toContainText("9 h – 12 h");
+      await expect(example.locator("svg path").first()).toHaveAttribute(
+        "d",
+        /^M30 0h2v10/,
+      );
       await expect(page.locator("#intro")).toContainText(
         /97 des 140.*110 jours/,
       );
@@ -124,8 +134,33 @@ test("a commune search stays local and comparisons count only shared dates", asy
   await expect(pair.locator(".overlap")).toContainText("123 jours sur 136");
   await expect(pair.locator(".overlap")).toContainText("116 jours");
   await expect(pair.locator(".overlap")).toContainText("16 janvier 2008");
+  await expect(pair.locator(".overlap")).toContainText(
+    "Aucune heure de départ ne convenait aux deux stations",
+  );
   await expect(pair.locator(".overlap")).toContainText("13 h 12–15 h");
   await expect(pair.locator(".overlap")).toContainText("9 h–13 h 06");
+  await expect(pair.locator(".exceptions b")).toHaveText([
+    "6 jours",
+    "6 jours",
+    "1 jour",
+  ]);
+  const dates = pair.locator("#paired-date");
+  await expect(dates.locator("option")).toHaveCount(19);
+  const exclusive = await dates
+    .locator("optgroup")
+    .nth(1)
+    .locator("option")
+    .first()
+    .getAttribute("value");
+  await dates.selectOption(exclusive!);
+  await expect(dates).toBeFocused();
+  await expect(pair.locator(".paired-day")).toContainText(
+    "Paris–Montsouris · aucun départ au sec",
+  );
+  await expect(page.locator("#calendar [aria-pressed=true]")).toHaveAttribute(
+    "data-date",
+    exclusive!,
+  );
   await page.locator("#flex").selectOption("0");
   await expect(pair.locator("tbody th")).toHaveText([
     /Heure fixe.*À 10 h/,
@@ -277,4 +312,61 @@ test("a peak at the ceiling leaves its label readable", async ({ page }) => {
   const label = await page.locator(".ceiling span").boundingBox();
   const marker = await page.locator(".plot .peak").boundingBox();
   expect(label!.y + label!.height).toBeLessThan(marker!.y);
+});
+
+test("every complete day has one outcome and opens its own rainfall", async ({
+  page,
+}) => {
+  await page.goto(path);
+  const field = page.locator("#day-field:not([inert])");
+  await expect(field.locator("button")).toHaveCount(140);
+  await expect(field.locator(".day-grid .shift")).toHaveCount(13);
+  await expect(field.locator(".day-grid .beyond")).toHaveCount(full ? 23 : 18);
+  await expect(field.locator(".day-grid .rain")).toHaveCount(full ? 7 : 19);
+  const start = field.locator('button[tabindex="0"]');
+  await expect(start).toHaveCount(1);
+  await start.press("Home");
+  await start.press("Enter");
+  await expect(page.locator("#detail")).toContainText("10 janvier 2006");
+  await expect(page).toHaveURL(/jour=2006-01-10/);
+  const early = full ? "2016-01-11" : "2008-01-15";
+  await field.locator('[data-date="' + early + '"]').click();
+  await expect(page.locator("#detail")).toContainText("Au sec");
+  await expect(page.locator("#calendar [aria-pressed=true]")).toHaveAttribute(
+    "data-date",
+    early,
+  );
+  await page.locator("#flex").selectOption("0");
+  await expect(field.locator(".day-grid .shift")).toHaveCount(0);
+});
+
+test("the day grid follows visible rows and columns without wrapping at the edges", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const field = page.locator("#day-field:not([inert])");
+  const current = field.locator('button[tabindex="0"]');
+  for (const days of [1, 7]) {
+    await page.goto(path + "?jours=" + days);
+    await current.press("Home");
+    await page.keyboard.press("ArrowLeft");
+    await expect(current).toHaveAttribute("data-date", "2006-01-10");
+    for (let i = 0; i < days; i++) await page.keyboard.press("ArrowDown");
+    await expect(current).toHaveAttribute("data-date", "2016-01-10");
+    await page.keyboard.press("ArrowRight");
+    await expect(current).toHaveAttribute("data-date", "2017-01-10");
+    await current.press("End");
+    await page.keyboard.press("ArrowDown");
+    await expect(current).toHaveAttribute(
+      "data-date",
+      days === 1 ? "2025-01-10" : "2025-01-16",
+    );
+    await expect(current).toBeFocused();
+  }
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await current.press("Home");
+  await page.keyboard.press("ArrowDown");
+  await expect(current).toHaveAttribute("data-date", "2007-01-10");
+  await page.keyboard.press("ArrowRight");
+  await expect(current).toHaveAttribute("data-date", "2007-01-11");
 });

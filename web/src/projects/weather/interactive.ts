@@ -17,6 +17,7 @@ import { completeDays, supportFor } from "./search";
 import { weatherImage } from "./export";
 import {
   answer,
+  dayField,
   rainContext,
   introduction,
   curve,
@@ -116,6 +117,12 @@ el("find-other").onclick = () => {
   picker.scrollIntoView();
 };
 el("clear-other").onclick = () => update({ compare: null });
+el("pair").onchange = (event) => {
+  if (event.target instanceof HTMLSelectElement) {
+    update({ selected: event.target.value });
+    select("paired-date").focus({ preventScroll: true });
+  }
+};
 
 const initial = readState(new URLSearchParams(), ids);
 const nav = createNavigation(history);
@@ -346,6 +353,8 @@ function display(site: Site, r: Study) {
   el("sparse").hidden = ok;
   if (!ok) suggestPeriod(site);
   if (ok) {
+    el("day-field").innerHTML = dayField(state, r, day);
+    el("day-field").inert = false;
     el("time").textContent =
       clock(state.departure) +
       " · " +
@@ -362,12 +371,8 @@ function display(site: Site, r: Study) {
     const jump = el("see-day");
     jump.hidden = !early || state.flex === "any";
     if (early) {
-      jump.textContent = "Voir le " + dayLabel(early.date);
-      jump.onclick = () => {
-        update({ selected: early.date });
-        el("jours").focus({ preventScroll: true });
-        el("jours").scrollIntoView({ block: "start" });
-      };
+      jump.textContent = `Le ${dayLabel(early.date)}, partir à ${clock(early.flex!)} aurait permis d’éviter la pluie`;
+      jump.onclick = () => inspectDate(early.date);
     }
     el("margin-result").textContent =
       departures(state)[1] +
@@ -397,7 +402,7 @@ function showDays(site: Site, r: Study, day: Day) {
     siteLabel(site) +
     " · Départ souhaité à " +
     clock(state.departure) +
-    " (trait noir) · " +
+    " · " +
     state.duration / 60 +
     " h de marche · " +
     departures(state)[1];
@@ -600,6 +605,47 @@ el("curve").onclick = (e) => {
 };
 el("retry").onclick = el("retry-pair").onclick = () => render();
 el("reset").onclick = () => update(initial);
+function inspectDate(date: string) {
+  update({ selected: date });
+  el("jours").focus({ preventScroll: true });
+  el("jours").scrollIntoView({ block: "start" });
+}
+const field = el("day-field");
+field.onclick = (event) => {
+  const date = (event.target as Element).closest("button")?.dataset.date;
+  if (date) inspectDate(date);
+};
+field.onkeydown = (event) => {
+  if (!(event.target instanceof HTMLButtonElement)) return;
+  const marks = Array.from(field.querySelectorAll("button"));
+  const { key, target } = event;
+  let next: HTMLButtonElement | undefined;
+  if (key === "Home") next = marks[0];
+  else if (key === "End") next = marks.at(-1);
+  else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(key)) {
+    // At narrow widths each year becomes a column. Follow the rendered grid,
+    // including the short final week when the period crosses New Year.
+    const vertical = key === "ArrowUp" || key === "ArrowDown";
+    const axis = vertical ? "offsetTop" : "offsetLeft";
+    const cross = vertical ? "offsetLeft" : "offsetTop";
+    const direction = key === "ArrowLeft" || key === "ArrowUp" ? -1 : 1;
+    let nearest = Infinity;
+    for (const mark of marks) {
+      if (mark[cross] !== target[cross]) continue;
+      const distance = (mark[axis] - target[axis]) * direction;
+      if (distance > 0 && distance < nearest) {
+        next = mark;
+        nearest = distance;
+      }
+    }
+  } else return;
+  event.preventDefault();
+  if (next) {
+    event.target.tabIndex = -1;
+    next.tabIndex = 0;
+    next.focus();
+  }
+};
 el("calendar").onclick = (e) => {
   const date = (e.target as Element).closest("button")?.dataset.date;
   if (date) update({ selected: date });
