@@ -36,9 +36,20 @@ h2 {
   color: var(--sea);
 }
 .intro-line {
+  display: grid;
   margin-top: 0.7rem;
   max-width: 51ch;
   font-size: 1.06rem;
+}
+/* Keep the departure slider still when the opening example gives way to a custom view. */
+.intro-line::before,
+#intro {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+.intro-line::before {
+  content: attr(data-reserve);
+  visibility: hidden;
 }
 button,
 select {
@@ -181,7 +192,7 @@ select {
   margin-top: 0.7rem;
 }
 #curve {
-  padding: 2rem 1.35rem 2rem 2.4rem;
+  padding: 2.35rem 1.35rem 2rem 2.4rem;
   cursor: crosshair;
   font-size: 0.84rem;
   font-weight: 650;
@@ -226,7 +237,7 @@ select {
 .ceiling span {
   position: absolute;
   right: 0;
-  bottom: 0.3rem;
+  bottom: 0.9rem;
 }
 .tick {
   top: calc(100% + 0.25rem);
@@ -392,11 +403,29 @@ button:disabled {
   background: #2370ac;
 }
 .legend li:nth-child(3):before {
-  background: #727884;
+  background: repeating-linear-gradient(135deg, #edf1f3 0 4px, #123954 4px 6px);
 }
 .legend li:nth-child(4):before {
   background: #f8c451;
   border-color: #923b13;
+}
+#examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+#chronology h3 {
+  font: inherit;
+  font-weight: bold;
+  margin: 0;
+}
+#chronology .day-outcome {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 #chronology {
   display: grid;
@@ -603,7 +632,7 @@ input {
 #customize {
   min-height: 44px;
 }
-#explain b::before {
+#explain b:not(.chosen)::before {
   content: "";
   display: inline-block;
   width: 0.52em;
@@ -655,6 +684,9 @@ input {
   z-index: 2;
 }
 @container (width<18rem) {
+  #curve {
+    padding-top: 3.2rem;
+  }
   .peak-label {
     display: none;
   }
@@ -675,7 +707,7 @@ input {
 #explain span {
   display: block;
   color: var(--red);
-  margin-top: 0.55rem;
+  margin-block: 0.55rem;
   font-weight: 650;
 }
 #pair:not(:empty) {
@@ -881,4 +913,32 @@ input {
   #curve {
     padding-top: 4rem;
   }
+}
+
+.overlap {
+  border-inline-start: 4px solid var(--sea);
+  padding-inline-start: 1rem;
+  margin-block: 1.25rem;
+}
+.overlap h3 {
+  font-size: 1.05em;
+  margin: 0;
+}
+#rain-context:empty {
+  display: none;
+}
+
+.overlap div {
+  font-size: 0.9rem;
+}
+.start-track {
+  position: relative;
+  margin: 0.3rem 0 0.6rem;
+  height: 0.65rem;
+  background: #dbe8eb;
+}
+.start-track i {
+  position: absolute;
+  height: 100%;
+  background: var(--sea);
 }

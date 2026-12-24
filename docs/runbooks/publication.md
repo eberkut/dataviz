@@ -183,8 +183,10 @@ has no freshness deadline.
 
 For Dehors quand même, the probe checks the weather manifest and the digest of the
 La Rochelle grid. It recalculates the January counts from the downloaded readings for
-10:00 and 10:06, checks the effect of moving the departure, then verifies the opening
-figures on the homepage.
+10:00 and 10:06 and checks the effect of moving the departure. It opens the comparison
+with Paris–Montsouris at the selected manifest revision and checks the shared sample,
+both totals, the overlap in dates and the overlap in departure times. It also checks
+the opening figures on the homepage.
 
 For prices, the test checks the June counts before and after the format change. It checks fruit and
 vegetables separately. Each market needs at least one price from a survey week whose Thursday was

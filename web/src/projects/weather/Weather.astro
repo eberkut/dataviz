@@ -9,6 +9,8 @@ import "./locator.css";
 import {
   answer,
   lead,
+  introduction,
+  rainContext,
   benefit,
   curve,
   period,
@@ -33,6 +35,7 @@ interface Props {
 }
 const { site, sites, initial, retrieved, area, expanded, digest } = Astro.props;
 const state = readState(new URLSearchParams(), [site.id]);
+const openingLead = expanded ? lead(initial) : introduction;
 const example = pickDay(initial, state);
 const periods = weeks(initial, state);
 ---
@@ -56,9 +59,9 @@ const periods = weeks(initial, state);
     <div>
       <p class="eyebrow">Dehors quand même · {area} · 2006–2025</p>
       <h1>Et si on décalait la balade&nbsp;?</h1>
-      <p class="intro-line" id="intro">
-        {lead(state, initial)}
-      </p>
+      <div class="intro-line" data-reserve={openingLead}>
+        <p id="intro">{openingLead}</p>
+      </div>
     </div>
     <Coast />
   </div>
@@ -181,7 +184,9 @@ const periods = weeks(initial, state);
   <div id="results">
     <div id="period" set:html={period(site, state, initial)} />
     <p id="position" hidden></p>
-    <h2 id="score-title">Jours au sec selon l’heure de départ</h2>
+    <h2 id="score-title" tabindex="-1">
+      Jours au sec selon l’heure de départ
+    </h2>
     <div
       id="answer"
       role="status"
@@ -190,7 +195,7 @@ const periods = weeks(initial, state);
       set:html={answer(state, initial)}
     />
     <div id="sparse" hidden>
-      <button id="broaden">Voir la semaine du 26 février</button>
+      <button id="broaden"></button>
     </div>
     <div id="supported">
       <p id="benefit">
@@ -206,12 +211,11 @@ const periods = weeks(initial, state);
       </p>
       <div class="scene">
         <section aria-labelledby="fixed">
-          <h2 id="fixed">
-            Quelle heure fixe donne le plus de jours au sec&nbsp;?
-          </h2>
+          <h2 id="fixed">À quelle heure partir chaque jour&nbsp;?</h2>
           <p class="axis">
-            Jours au sec en partant toujours à la même heure · un point toutes
-            les six minutes
+            Jours au sec à heure fixe, par pas de six minutes. Le point jaune
+            marque votre départ.{" "}
+            <span id="margin-key">La bande verte indique votre marge.</span>
           </p>
           <div id="curve" set:html={curve(state, initial)} />
           <div id="adjust" hidden>
@@ -265,7 +269,21 @@ const periods = weeks(initial, state);
     </div>
   </div>
   <section id="jours" tabindex="-1">
+    <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+      <defs>
+        <pattern
+          id="missing-rain"
+          width="3"
+          height="5"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="3" height="5" fill="#edf1f3"></rect>
+          <path d="M0 5L3 0" stroke="#123954" stroke-width="1"></path>
+        </pattern>
+      </defs>
+    </svg>
     <h2>Entre les averses</h2>
+    <p id="rain-context">{rainContext(initial)}</p>
     <p id="day-context">
       {siteLabel(site)} · Départ souhaité à 10 h (trait noir) · 3 h de marche ·
       De 9 h à 11 h
@@ -292,7 +310,12 @@ const periods = weeks(initial, state);
         />
       </div>
       <div>
-        <div role="status" id="detail" set:html={dayDetail(example, state)} />
+        <div
+          role="status"
+          tabindex="-1"
+          id="detail"
+          set:html={dayDetail(example, state)}
+        />
         <ul class="legend">
           <li>Sans pluie mesurable</li>
           <li>Pluie</li>
@@ -306,6 +329,10 @@ const periods = weeks(initial, state);
     </div>
     <details id="history">
       <summary>Toutes les journées de 2006 à 2025</summary>
+      <div id="examples">
+        <button id="shifted" hidden></button>
+        <button id="excluded" hidden></button>
+      </div>
       <div
         id="chronology"
         set:html={periods
@@ -338,7 +365,7 @@ const periods = weeks(initial, state);
     </div>
     <div>
       <p id="pair-hint">
-        On compare les deux stations aux mêmes dates, avec les mêmes horaires.
+        On compare les mêmes dates, la même durée et les mêmes plages de départ.
         Si un relevé manque entre 9 h et 18 h à l’une des stations, la journée
         est écartée pour les deux.
       </p>
@@ -377,9 +404,11 @@ const periods = weeks(initial, state);
           marge.
         </p>
         <p>
-          On choisit le meilleur horaire fixe sur l’ensemble des journées. La
-          balade doit se terminer à 18 h au plus tard. Pour trois heures de
-          marche, le dernier départ est donc à 15 h.
+          Dans votre marge, on cherche l’heure fixe qui donne le plus de
+          journées au sec. En cas d’égalité, on garde l’heure la plus proche de
+          votre choix, puis la plus tôt des deux. Ce résultat dépend des dates
+          observées. La balade doit se terminer à 18 h au plus tard. Pour trois
+          heures de marche, le dernier départ est donc à 15 h.
         </p>
       </details>
       <details>

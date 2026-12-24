@@ -39,7 +39,7 @@ test("a later start cannot recover a morning that required leaving earlier", asy
   );
   await expect(page.locator("#curve")).toContainText("12 h 24 · 95 jours");
   await expect(page.locator("#explain")).toContainText(
-    "de 95 à 121 jours au sec, soit 26 jours de plus",
+    "de 92 à 103 jours au sec",
   );
   await page.locator('#calendar [data-date="2008-01-15"]').click();
   await expect(page.locator("#detail")).toContainText(/9\s*(h|:)\s*30/);
@@ -440,4 +440,55 @@ test("a link to a split day opens on its separate dry windows", async ({
   await expect(page.locator("#detail")).toContainText(
     "de 9 h à 9 h 42 ou de 13 h 12 à 13 h 24",
   );
+});
+
+test("history exposes outcomes and jumps to excluded and shifted days by keyboard", async ({
+  page,
+}) => {
+  await openWeather(page, `?station=${pleyber}&jour=2006-01-10`);
+  await page.locator("#history summary").click();
+  const archive = page.locator("#chronology");
+  await expect(archive.getByRole("heading", { name: "2007" })).toBeVisible();
+  const snapshot = await archive.ariaSnapshot();
+  expect(snapshot).toContain("11 janvier 2007, journée incomplète, écartée");
+  expect(snapshot).toContain(
+    "16 janvier 2008, départ possible en décalant dans la marge",
+  );
+  await expect(archive.getByRole("button")).toHaveCount(0);
+
+  const detail = page.locator("#detail");
+  await page
+    .getByRole("button", { name: /Voir une journée écartée/ })
+    .press("Enter");
+  await expect(detail).toBeFocused();
+  await expect(detail).toContainText("11 janvier 2007");
+  await expect(detail).toContainText("Relevés incomplets");
+  await expect(
+    detail.locator('path[fill="url(#missing-rain)"]'),
+  ).toHaveAttribute("d", /M/);
+  await page
+    .getByRole("button", { name: /Voir un départ décalé/ })
+    .press("Enter");
+  await expect(detail).toBeFocused();
+  await expect(detail).toContainText("16 janvier 2008");
+  await expect(detail).toContainText("Balade de");
+  await expect(page).toHaveURL(/jour=2008-01-16/);
+});
+
+test("a sparse date offers a nearby supported date without changing the selection", async ({
+  page,
+}) => {
+  await openWeather(page, `?station=${brehat}&date=09-26&jours=1`);
+  const suggestion = page.locator("#broaden");
+  await expect(suggestion).toHaveText(
+    "Voir le 25 septembre (16 journées complètes sur 20)",
+  );
+  await expect(page).toHaveURL(/date=09-26/);
+  await expect(page.locator("#answer strong")).toHaveCount(0);
+  await suggestion.click();
+  await expect(page).toHaveURL(/date=09-25/);
+  await expect(page.locator("#answer strong")).toHaveCount(3);
+  await page.goBack();
+  await expect(suggestion).toBeVisible();
+  await expect(page).toHaveURL(/date=09-26/);
 });

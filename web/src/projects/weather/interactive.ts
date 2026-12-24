@@ -7,15 +7,17 @@ import {
   clock,
   departures,
   study,
+  type Coverage,
   type Day,
   type State,
   type Study,
 } from "./model";
 import { loadSite, siteLabel, type Site } from "./stations";
+import { completeDays, supportFor } from "./search";
 import { weatherImage } from "./export";
 import {
   answer,
-  lead,
+  rainContext,
   introduction,
   curve,
   period,
@@ -37,6 +39,8 @@ const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const input = (id: string) => el<HTMLInputElement>(id);
 const select = (id: string) => el<HTMLSelectElement>(id);
+const openingLead = el("intro").textContent;
+const digest = el("weather-root").dataset.sha256!;
 const expanded =
   document.getElementById("weather-root")!.dataset.expanded === "true";
 const opening: Site = JSON.parse(
@@ -53,10 +57,7 @@ let pendingIndex: ReturnType<typeof loadDirectory> | undefined;
 
 async function loadDirectory() {
   const module = await import("./finder");
-  const { rows, excluded } = await module.directory(
-    el("weather-root").dataset.sha256,
-    expanded,
-  );
+  const { rows, excluded } = await module.directory(digest, expanded);
   if (rows[0]?.sha256 !== opening.sha256 || rows[0]?.id !== opening.id)
     throw Error("Stale station index");
   sites = rows;
@@ -180,21 +181,41 @@ async function restore() {
   const unknown =
     (params.has("station") && params.get("station") !== state.station) ||
     (params.has("comparer") && params.get("comparer") !== state.compare);
-  el("notice").hidden = !obsolete && !unknown;
+  const revised = params.has("revision") && params.get("revision") !== digest;
+  const canonical = writeState(state);
+  const adjusted = [
+    "date",
+    "jours",
+    "duree",
+    "depart",
+    "flex",
+    "jour",
+    "retard",
+  ].some((key) => params.has(key) && params.get(key) !== canonical.get(key));
+  el("notice").hidden = !obsolete && !unknown && !revised && !adjusted;
   el("notice").textContent = obsolete
     ? "Édition indisponible. Exemple de 2006 à 2025."
-    : "Station indisponible. Vérifiez la sélection affichée.";
+    : [
+        revised &&
+          "Les données diffèrent de celles du lien. Les résultats utilisent la version actuelle.",
+        unknown && "Station indisponible. Vérifiez la sélection affichée.",
+        adjusted &&
+          "Certains réglages du lien ont été ajustés. Vérifiez les dates et les horaires.",
+      ]
+        .filter(Boolean)
+        .join(" ");
   render(firstView);
+}
+function viewUrl(selection: State) {
+  const params = writeState(selection);
+  params.set("revision", digest);
+  return "?" + params;
 }
 function update(change: Partial<State>, continuous = false) {
   const next = { ...state, ...change };
   const normalized = readState(writeState(next), ids);
-  const url = "?" + writeState(normalized);
-  if (
-    url === "?" + writeState(state) &&
-    el("notice").hidden &&
-    !el("results").hidden
-  )
+  const url = viewUrl(normalized);
+  if (url === viewUrl(state) && el("notice").hidden && !el("results").hidden)
     return;
   el("retry").onclick = () => render();
   state = normalized;
@@ -239,10 +260,69 @@ function controls(selection = state, restoring = false) {
   input("later").disabled = selection.flex === "any" || !selection.flex;
 }
 
+// A sparse site may have no qualifying week anywhere in the year.
+let suggestionSite = "";
+const periods = new Map<string, Coverage>();
+
+function suggestPeriod(site: Site) {
+  const button = el("broaden");
+  const key = [site.id, state.date, state.days].join("/");
+  if (button.dataset.period === key) return;
+  button.dataset.period = key;
+  if (suggestionSite !== site.id) {
+    periods.clear();
+    suggestionSite = site.id;
+  }
+  const candidate = { ...site, days: completeDays(cache.get(site.id)!) };
+  function offer(date: string, days: 1 | 7) {
+    const period = { date, days };
+    const key = date + "/" + days;
+    let support = periods.get(key);
+    if (!support) {
+      support = supportFor(period)(candidate);
+      periods.set(key, support);
+    }
+    const { eligible, complete, total } = support;
+    if (!eligible) return false;
+    const start = dayLabel("2008-" + date).slice(0, -5);
+    button.textContent = `Voir ${days === 7 ? "la semaine du" : "le"} ${start} (${complete} journées complètes sur ${total})`;
+    button.onclick = () => {
+      update({ ...period, selected: null });
+      el("score-title").focus();
+    };
+    button.hidden = false;
+    return true;
+  }
+  // Keep leap day inside the suggested week when observations allow it.
+  if (state.date === "02-29" && offer("02-26", 7)) return;
+  const start = Date.parse("2008-" + state.date);
+  for (const days of [state.days, state.days === 7 ? 1 : 7] as const) {
+    for (let distance = 0; distance <= 183; distance++) {
+      for (const offset of distance ? [distance, -distance] : [0]) {
+        const date = new Date(start + offset * 86400000)
+          .toISOString()
+          .slice(5, 10);
+        if (offer(date, days)) return;
+      }
+    }
+  }
+  button.hidden = true;
+}
+
 function display(site: Site, r: Study) {
   const day = pickDay(r, state);
   const ok = r.coverage.eligible;
-  el("intro").textContent = lead(state, r);
+  el("intro").textContent =
+    site.id === opening.id &&
+    state.date === initial.date &&
+    state.days === initial.days &&
+    state.duration === initial.duration &&
+    state.departure === initial.departure &&
+    state.flex === initial.flex &&
+    state.later === initial.later
+      ? openingLead
+      : introduction;
+  el("rain-context").textContent = rainContext(r);
   el("period").innerHTML = period(site, state, r);
   el("scenario").textContent = scenario(state);
   el("position").hidden = site.station === site.id;
@@ -263,7 +343,8 @@ function display(site: Site, r: Study) {
   el("supported").hidden = !ok;
   el("png").hidden = el("svg").hidden = !ok;
   el("tools").hidden = false;
-  el("sparse").hidden = ok || state.date !== "02-29";
+  el("sparse").hidden = ok;
+  if (!ok) suggestPeriod(site);
   if (ok) {
     el("time").textContent =
       clock(state.departure) +
@@ -273,6 +354,7 @@ function display(site: Site, r: Study) {
       r.coverage.complete +
       " jours";
     el("curve").innerHTML = curve(state, r);
+    el("margin-key").hidden = r.best.from === r.best.until;
     el("explain").innerHTML = explainBest(state, r);
     el("gain").textContent = benefit(state, r);
     // Link the gain to a day that could only be recovered by leaving earlier.
@@ -297,8 +379,8 @@ function display(site: Site, r: Study) {
     el("best").hidden = !r.best.count;
     const atBest = state.departure === r.best.start;
     el("best").textContent = atBest
-      ? "Horaire sélectionné"
-      : "Fixer le départ à " + clock(r.best.start);
+      ? "Déjà au meilleur horaire"
+      : "Essayer un départ à " + clock(r.best.start);
     el("best").setAttribute("aria-disabled", String(atBest));
     el("best").onclick = () => {
       if (!atBest) update({ departure: r.best.start });
@@ -353,6 +435,28 @@ function showDays(site: Site, r: Study, day: Day) {
       .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
       ?.focus({ preventScroll: true });
   const archive = el<HTMLDetailsElement>("history");
+  function shortcut(id: string, label: string, matches: Day[]) {
+    const button = el(id);
+    button.hidden = !matches.length;
+    if (!matches.length) return;
+    const target = matches.find((d) => d.date > day.date) ?? matches[0];
+    button.textContent = `${label} · ${dayLabel(target.date)}`;
+    button.onclick = () => {
+      update({ selected: target.date });
+      el("detail").focus();
+      el("detail").scrollIntoView({ block: "center" });
+    };
+  }
+  shortcut(
+    "shifted",
+    "Voir un départ décalé dans la marge",
+    r.rows.filter((d) => !d.fixed && d.flex !== null),
+  );
+  shortcut(
+    "excluded",
+    "Voir une journée écartée",
+    r.rows.filter((d) => !d.complete),
+  );
   function showHistory() {
     el("chronology").innerHTML = archive.open
       ? periods.map((w) => calendar(w.rows, state, null, w.label)).join("")
@@ -447,7 +551,7 @@ async function render(firstView = false) {
     el("png").hidden = el("svg").hidden = false;
     image = () =>
       weatherImage(
-        el("weather-root").dataset.retrieved!,
+        { retrieved: el("weather-root").dataset.retrieved!, digest },
         site,
         state,
         result,
@@ -494,7 +598,6 @@ el("curve").onclick = (e) => {
     departure: 540 + 6 * Math.round((ratio * (540 - state.duration)) / 6),
   });
 };
-el("broaden").onclick = () => update({ date: "02-26", days: 7 });
 el("retry").onclick = el("retry-pair").onclick = () => render();
 el("reset").onclick = () => update(initial);
 el("calendar").onclick = (e) => {
@@ -520,7 +623,7 @@ el("calendar").onkeydown = (event) => {
 };
 el("share").onclick = async () => {
   const token = generation;
-  const url = new URL("?" + writeState(state), location.href).href;
+  const url = new URL(viewUrl(state), location.href).href;
   try {
     const copied = await shareView(url);
     if (token === generation && copied)

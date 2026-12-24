@@ -379,6 +379,26 @@ test("the published walk uses the selected station grid and a change of departur
   await page.locator("#departure").press("ArrowRight");
   await expect(page.locator("#departure")).toHaveValue("606");
   await expect(answer).toHaveText(counts(11).map(String));
+  if (production) {
+    await openRevision(
+      page,
+      weather.slug +
+        "?station=17300009&comparer=75114001&edition=" +
+        manifest.edition +
+        "&revision=" +
+        sha256,
+      revision,
+    );
+    const pair = page.locator("#pair");
+    await expect(pair.locator("caption")).toContainText("136 dates communes");
+    await expect(pair.locator("tbody tr").last().locator("td")).toHaveText([
+      "129",
+      "129",
+    ]);
+    await expect(pair.locator(".overlap")).toContainText("123 jours sur 136");
+    await expect(pair.locator(".overlap")).toContainText("116 jours");
+    await expect(page.locator("#notice")).toBeHidden();
+  }
   await openRevision(page, "./", revision);
   const story = page.locator(
     `article:has(a[href="${new URL(weather.slug, page.url()).pathname}"])`,

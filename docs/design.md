@@ -158,6 +158,10 @@ that crosses another series can attach the right words to the wrong observation.
 [Rahman and colleagues](https://arxiv.org/abs/2604.07691) illustrate the choices involved
 in placing and styling annotations.
 
+Compare strategies with the same choices available to each. If one strategy can use
+more information or act over a wider range, vary one advantage at a time. Show how
+many cases change in each direction when a small net gain hides losses.
+
 ### Show when the conclusion changes
 
 In [Still Running?](methodology/waiting.md#which-tasks-count-most), the first map gives each ongoing
@@ -204,6 +208,10 @@ how much of a dataset people explored. Test repeated comparisons as well as the 
 Use motion to explain a change of position or state. Preserve the same information with
 reduced motion.
 
+Delay a response until someone has started pressing a result. Does the same item
+remain under their finger and keep keyboard focus as the new results arrive?
+Repeat with text large enough for a status message to wrap.
+
 Test what happens between marks. On a time series, pointing between two lines might mean
 “show me the nearest series” or “compare all series on this date”. For the latter, select
 by time and report all the values together. The
@@ -217,6 +225,10 @@ grid, give the reader a way to jump to a coordinate, move to a neighbour and hea
 location and result together. Reading every cell in sequence makes it hard to find a boundary.
 [Zong and colleagues](https://vis.csail.mit.edu/pubs/rich-screen-reader-vis-experiences/) explore
 how screen-reader users navigate between levels of detail.
+
+Try finding an exception without looking at the marks. Can a reader locate a missing
+observation, learn why it was excluded and return to the comparison without visiting
+every value?
 
 Make the same question answerable by keyboard and touch. Provide a tap or input alternative
 to dragging and make details available without hovering. Test those paths separately.

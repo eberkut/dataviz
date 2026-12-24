@@ -10,6 +10,7 @@ async function openLocator(page: Page, query = "") {
   await openWeather(page, query);
   await page.locator("#find-station summary").click();
   await expect(page.locator("#matches button").first()).toBeVisible();
+  await page.locator("#locator").scrollIntoViewIfNeeded();
 }
 
 test("the region filter and the accessible list describe the same sites", async ({
@@ -21,6 +22,8 @@ test("the region filter and the accessible list describe the same sites", async 
   expect(downloads.filter((url) => boundaries.test(url))).toHaveLength(0);
   await page.locator("#find-station summary").click();
   const map = page.locator("#locator");
+  await expect(page.locator("#matches button").first()).toBeVisible();
+  await map.scrollIntoViewIfNeeded();
   const area = map.getByRole("combobox");
   const sites = map.locator("[data-site]");
   const rows = page.locator("#matches button");

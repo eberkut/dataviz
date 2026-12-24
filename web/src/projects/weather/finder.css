@@ -28,6 +28,16 @@
   font-size: 0.87rem;
   margin: 0.5rem 0;
 }
+.commune-notice {
+  display: grid;
+}
+.commune-notice span {
+  grid-area: 1 / 1;
+}
+.commune-notice [data-reserve]::before {
+  content: attr(data-reserve);
+  visibility: hidden;
+}
 #near {
   font-weight: 650;
 }
