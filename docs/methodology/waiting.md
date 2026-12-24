@@ -9,30 +9,9 @@ Terminal-Bench 2.0. There is no conversion between them.
 
 ## Reproduce the edition
 
-The [source credits](../../data/waiting/README.md) identify both studies and the terms for reuse.
-The [manifest](../../data/waiting/manifest.json) records the six pinned Parquet files. From the
-repository root, run the following command for a full reproduction.
-
-```bash
-uv run python -m dataviz waiting
-```
-
-The first run downloads about 296 MB to `.local/waiting/`. The command checks each file's size and
-SHA-256 before DuckDB reads selected columns. A complete cache needs no HTTP client. If a cache
-entry fails verification, move the named file out of that directory and rerun the command.
-
-The command writes to `.local/candidate/waiting/` only if it reproduces the
-[published data](../../data/waiting/waiting.json) and the
-[sensitivity checks](../../data/waiting/sensitivity.json) byte for byte. The supplement records
-the edition's SHA-256. The [edition index](../../data/snapshots.json) pins both the original
-manifest and the supplement. Source retrieval times in the new
-manifest come from the local download timestamps and may differ. Normal builds use the checked-in
-edition and need no connection to the dataset hosts.
-
-Maintainers can run [Reproduce coding-agent results](../../.github/workflows/refresh-agents.yml)
-on `main` for the same check in a clean environment. The workflow compares the manifests except
-for retrieval times and reports the result digest. It does not publish an edition or retain the
-downloaded files. A new edition requires a separate review of revisions, rights and calculations.
+The [data guide](../../data/waiting/README.md) lists the sources, licenses and array formats.
+Use the [reproduction runbook](../runbooks/waiting.md) to check these results against the six
+pinned Parquet files.
 
 ## Rewind
 
@@ -47,10 +26,10 @@ analysis. At and after the stop, use the submitted result. A list can end one st
 stop. The [analysis](../../src/dataviz/pipelines/waiting/analysis.py) checks each submission against
 its grade and the first pass against the reported first correct step.
 
-Each row in `rewind.mini` or `rewind.openHands` starts with the stop, followed by the steps at which
-the grade changed. Start in the failing state. For example, mini-SWE-agent's row for Django #11276
-is `[71,23,31]`. It passed at step 23, lost that pass at 31 and finished at 71 without passing
-again. The OpenHands row `[36,18]` passed at step 18 and stayed there.
+For Django #11276, mini-SWE-agent passed at step 23, lost that pass at 31 and finished
+at 71 without passing again. OpenHands passed at step 18 and kept that grade through step 36.
+The [recorded grade changes](../../data/waiting/README.md#reading-the-arrays) let the page
+reconstruct both outcomes at any step.
 
 | Framework and cap | Passing at cap | Later gains | Later losses | Passing at finish | Recorded steps avoided |
 |---|---:|---:|---:|---:|---:|
@@ -128,9 +107,9 @@ restart. Use the same task, agent and model. A remains eligible only when its du
 the elapsed time. Waiting succeeds if A passes by elapsed time plus time left. Restarting succeeds
 if B passes within the time left. Restarting consumes no setup time and transfers no progress.
 
-Rows of `grid` span 0–30 elapsed minutes. Columns span 1–45 minutes left. Each cell stores counts
-in the order both pass, only waiting passes, only restarting passes, neither passes. The next two
-values are interval endpoints in percentage points, followed by the number of omitted replicates.
+The [grid](../../data/waiting/README.md#reading-the-arrays) spans 0–30 elapsed minutes and
+1–45 minutes left. Read the first four counts in each cell as both pass, only waiting passes,
+only restarting passes and neither passes.
 
 At ten minutes elapsed and ten left, 16,390 runs remain active, giving 65,560 ordered pairs.
 The counts are `[3247,9237,2899,50177]`. Waiting passes in (3,247 + 9,237) / 65,560 = 19.04%
@@ -185,8 +164,5 @@ are point estimates. The original intervals apply to an immediate restart.
 
 ## Reviewing the next edition
 
-Compare source revisions and licenses, then report how many rows, groups and tasks each
-selection rule retains. Identify tasks shared across editions and any changes to the illustrated
-examples. Compare rates on matched settings and explain changes to weighting or interval
-construction before interpreting differences. Record file sizes and digests for the edition
-and its supplement. Check what happens when someone opens a link to the earlier edition.
+Use the [edition checklist](../runbooks/waiting.md#review-a-new-edition) before comparing
+results from different source revisions.

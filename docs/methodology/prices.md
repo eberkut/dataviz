@@ -8,13 +8,9 @@ regardless of sales volume or the number of stores surveyed.
 
 FranceAgriMer publishes weekly national prices through the Réseau des nouvelles des marchés (RNM).
 See the [survey description](https://rnm.franceagrimer.fr/rnm/enquetes.shtml) and
-[market links, attribution and reuse terms](../../data/prices/README.md).
-
-The [snapshot](../../data/prices/prices.json) records the retrieval date, Thursday of each ISO week,
-market, French label and both national prices. Each source record identifies a weekly export by URL,
-market, cutoff Monday and SHA-256 of the response body. The
-[manifest](../../data/prices/manifest.json) records the method version and pair counts. A later
-download can include revisions.
+[data guide](../../data/prices/README.md) for market links, field definitions and reuse terms.
+The [weekly backfill](../runbooks/prices.md) can revise earlier prices. Use the same
+[snapshot](../../data/prices/prices.json) when comparing results.
 
 ## Product selection
 

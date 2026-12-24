@@ -51,6 +51,7 @@ function build(root: string) {
   const prepared = join(root, ".prepared");
   mkdirSync(prepared);
   for (const name of [
+    "materials.json",
     "waiting.json",
     "waiting.supplement.json",
     "weather.json",

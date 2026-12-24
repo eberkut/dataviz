@@ -35,8 +35,11 @@ Reaching 133 days requires both a wider window and knowledge of each day's rain.
 
 ### Would the same time work in another year?
 
-At Lanvéoc on the same January dates, leaving at 10:00 gives 90 dry walks. Choosing
-the best of all 61 starts after seeing the entire record gives 95 at 12:24. Leave out
+The [six-site example](../../tests/fixtures/weather/manifest.json) opens at Lanvéoc. On the
+same January dates, a 10:00 start gives 90 dry walks. Choosing the time separately each day
+gives 103 within an hour of 10:00 and 121 across the full window.
+
+Choosing the best of all 61 fixed starts after seeing the entire record gives 95 at 12:24. Leave out
 one year, choose the earliest best time on the other 19 and count dry walks only in
 the omitted year. Repeating this for each year gives 87 dry walks in total. At La
 Rochelle the same check selects 14:24 every time. This tests how sensitive the result
@@ -60,11 +63,10 @@ Each timestamp marks the **end** of the preceding six minutes. A walk from 10:00
 10:00 belongs to the previous interval. A positive amount counts as wet. Exact copies
 of a reading count once. Conflicting records at the same station and time leave a gap.
 
-| Stored byte | Observation |
-| --- | --- |
-| 0 | Missing, conflicting, negative, invalid or unsupported quality, including doubtful flag 2 |
-| 1, 2 | Dry, wet respectively, quality 0 or 1 |
-| 3, 4 | Dry, wet respectively, quality 9 (first-level checks only) |
+The calculation accepts quality flags 0, 1 and 9. Missing, invalid or negative amounts and
+other flags, including doubtful flag 2, leave gaps. The
+[stored status codes](../../data/weather/README.md#reading-the-grid) distinguish dry and wet
+intervals and preserve whether a reading received only first-level checks.
 
 A day needs all 90 usable readings from 09:06 through 18:00, even for a shorter walk.
 Changing the departure time or duration therefore keeps the same dates in the sample.

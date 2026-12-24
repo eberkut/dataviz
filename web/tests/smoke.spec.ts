@@ -152,8 +152,52 @@ test("the build index and downloads match all active editions", async ({
   });
 });
 
+const materials = projects.find((project) => project.id === "materials")!;
+test("the published copper and iron comparisons match the selected product series", async ({
+  page,
+}) => {
+  if (live) test.setTimeout(120000);
+  const { bytes, sha256 } = payload(materials.id);
+  const data: import("../src/projects/materials/model").Data = JSON.parse(
+    bytes.toString(),
+  );
+  const year = data.latestCommonYear;
+  await openRevision(
+    page,
+    materials.slug +
+      "?view=products&metal=copper&year=" +
+      year +
+      "&edition=" +
+      data.edition +
+      "&sha256=" +
+      sha256,
+    expectedRevision(),
+  );
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
+  await expect(page.locator("#snapshot")).toHaveAttribute(
+    "data-sha256",
+    sha256,
+  );
+  await expect(page.locator("#notice")).toBeHidden();
+  if (live) await expect(page.locator("#stale")).toBeHidden();
+  for (const code of ["MF221", "MF21"] as const) {
+    if (code === "MF21") await page.locator("[data-metal=iron]").click();
+    const row = data.products[year][code];
+    const groups = row.CPA_C26.t! + row.CPA_C27.t! + row.CPA_C29.t!;
+    const cells = page.locator("#product-table table").first().locator("td");
+    await expect(cells.first()).toContainText(
+      row.CPA_F.t!.toLocaleString("en-GB"),
+    );
+    await expect(cells.nth(4)).toContainText(groups.toLocaleString("en-GB"));
+    await expect(page.locator(".pit-labels b")).toContainText(
+      [row.CPA_F.t!, groups].map((t) => (t / 1e6).toFixed(2) + " Mt"),
+    );
+  }
+});
+
 for (const project of projects) {
-  if (project === prices || project === weather) continue;
+  if (project === prices || project === weather || project === materials)
+    continue;
   test("published HTML revision for " + project.id, async ({ page }) => {
     if (live) test.setTimeout(120000);
     await openRevision(page, project.slug, expectedRevision());

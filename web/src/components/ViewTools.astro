@@ -1,0 +1,19 @@
+---
+interface Props {
+  edition: string;
+}
+const { edition } = Astro.props;
+---
+
+<p id="view-static">
+  This is the starting example. To use the controls or open a shared view,
+  enable JavaScript and <a href="">reload this page</a>.
+</p>
+<div id="view-tools" data-edition={edition} hidden>
+  <button id="view-share">Share view</button>
+  <button id="view-png">Save PNG</button>
+  <button id="view-svg">Save SVG</button>
+  <a id="view-download" hidden></a>
+  <span id="view-notice" role="status"></span>
+  <input id="view-link" aria-label="Link to this view" readonly hidden />
+</div>

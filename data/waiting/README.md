@@ -27,8 +27,8 @@ blind selection rates, task counts and equal-task estimates from the same trials
 The reduction excludes conversation content, code, trial identifiers and activity logs.
 Retain the license and identify modifications when redistributing these extracts.
 
-The [method](../../docs/methodology/waiting.md) explains the selection, numerical conventions and
-reproduction command.
+Read the [method](../../docs/methodology/waiting.md) for the cohort and calculations or
+[reproduce the edition](../../docs/runbooks/waiting.md) from the pinned files.
 
 ## Reading the arrays
 

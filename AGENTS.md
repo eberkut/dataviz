@@ -17,30 +17,20 @@ your own inspection from observations of readers using the page.
 
 ## Implementation and verification
 
-- Follow the [route registry](web/src/lib/projects.json), [active selection](data/snapshots.json)
-  and [price schema](schemas/prices.json). Investigate differences between claims, implementation
-  and tests before updating results.
+- Check the [route registry](web/src/lib/projects.json), [active editions](data/snapshots.json)
+  and relevant [schema](schemas/). Read the publication’s [method](docs/methodology/) before
+  changing calculations. Resolve discrepancies between claims, implementation and tests before
+  updating expected results.
 - Follow [Adding a publication](docs/architecture.md#adding-a-publication) for new routes. Keep
   dataset validation in its pipeline and rendering in its project directory. Test shared changes
   with every active edition and both build profiles.
-- Change RNM processing in [source.py](src/dataviz/pipelines/prices/source.py) with
-  [parser tests](tests/unit/test_prices.py) and
-  [refresh tests](tests/integration/test_price_refresh.py). Regenerate derivatives through the
-  [runbook](docs/runbooks/publication.md). Review changes in coverage and historical values. Keep
-  integer units, nulls, matching rules and source credits consistent with the
-  [method](docs/methodology/prices.md).
-- Keep comparison logic in the [price model](web/src/projects/prices/model.ts) and its
-  [tests](web/src/projects/prices/model.test.ts). Preserve the static answer, accessible values,
-  touch and keyboard controls, French copy and shareable state. Use the base helper for same-origin
-  assets under the project prefix.
-- Reproduce the [coding-agent results](docs/methodology/waiting.md) from verified recordings.
-  Keep raw traces out of the site. Check the decision and reveal states in the visible and
-  accessible views, browser history and exported images. Preserve the dated edition in links.
-- Keep the [weather refresh](docs/runbooks/weather.md) separate from the site build. Confirm the
-  reporting period, timestamp basis, dated locations and
-  [shared complete dates](docs/methodology/weather.md#comparing-two-sites) before interpreting a
-  station comparison. Verify the opening result, a sparse period and a second station in the
-  production build.
+- Keep acquisition separate from the site build. Follow the [runbook](docs/runbooks/) to regenerate
+  derived data. Review changes in coverage, historical values, missing observations, units and
+  source attribution. Keep raw inputs out of the site.
+- Test comparison logic in the publication’s model. Check the opening answer and edge cases in
+  the static HTML, interactive and accessible views, shared links, history and exports. Preserve
+  the publication’s language, keyboard and touch controls and edition identifiers. Use the
+  [base helper](web/src/lib/registry.ts) for same-origin assets.
 - Use [Checks](CONTRIBUTING.md#checks) for the affected layer. Run the full build for shared code,
   contracts, automation or publication. Update tests and the relevant guides with behavior,
   commands and data changes.

@@ -1,0 +1,48 @@
+---
+import { href, type Project } from "../../lib/registry";
+import { data, initial } from "./data";
+import { product } from "./model";
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const copper = product(data, initial).TOTAL.t!;
+---
+
+<article class="feature ore-feature" lang="en">
+  <div class="illustration">
+    <img src={href(project.image)} alt={project.alt} width="640" height="304" />
+  </div>
+  <div class="story">
+    <p class="eyebrow">
+      {project.title} &nbsp; / &nbsp; {project.language}
+    </p>
+    <h2>{project.question}</h2>
+    <p>
+      For copper alone, an estimated{" "}
+      <b>{(copper / 1e6).toFixed(1)} million tonnes of ore</b> in {initial.year}
+      . How much of that footprint came from construction?
+    </p>
+    <small>Eurostat · 2010–{data.latestCommonYear}</small>
+    <a class="primary" href={href(project.slug)}>
+      Explore {project.title} <span>↗</span>
+    </a>
+  </div>
+</article>
+<style>
+  .ore-feature {
+    --ink: #172f32;
+    --red: #9f3f1e;
+    color: var(--ink);
+    background: #f4ead6;
+  }
+  .illustration {
+    background: #faf6ea;
+  }
+  small {
+    color: #465958;
+  }
+  .primary:hover {
+    background: #00685e;
+  }
+</style>

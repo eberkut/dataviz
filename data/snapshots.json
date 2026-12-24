@@ -1,5 +1,10 @@
 {
   "active": {
+    "materials": {
+      "edition": "2024",
+      "manifest": "data/materials/manifest.json",
+      "sha256": "e704bb4b14af1117de6f207156167fc14e417ea79b74ed8404973db14d6925e0"
+    },
     "prices": {
       "edition": "2026-W51",
       "manifest": "data/prices/manifest.json",

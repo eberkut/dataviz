@@ -72,7 +72,9 @@ for (const story of [undefined, ...stories]) {
       if (story.slug.endsWith("/still-running/"))
         await page.locator("#still-wait").click();
       const timings = await page
-        .locator("#prime, #rw-step, #race-delay, #still-left, #departure")
+        .locator(
+          "#prime, #rw-step, #race-delay, #still-left, #departure, #ore-year",
+        )
         .evaluate(async (element) => {
           const slider = element as HTMLInputElement;
           const min = Number(slider.min);

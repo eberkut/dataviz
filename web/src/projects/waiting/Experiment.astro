@@ -1,5 +1,6 @@
 ---
 import Page from "../../layouts/Page.astro";
+import ViewTools from "../../components/ViewTools.astro";
 import Snapshot from "../../components/Snapshot.astro";
 import { href, projectById, datasetStem } from "../../lib/registry";
 import supplement from "../../../.prepared/waiting.supplement.json?raw";
@@ -42,18 +43,7 @@ const next = (index + 1) % project.experiments.length;
   </p>
   <Snapshot data={data} sha256={sha256} supplement={supplement} />
   <slot />
-  <p id="view-static">
-    This is the starting example. To use the controls or open a shared view,
-    enable JavaScript and <a href="">reload this page</a>.
-  </p>
-  <div id="view-tools" data-edition={edition} hidden>
-    <button id="view-share">Share view</button>
-    <button id="view-png">Save PNG</button>
-    <button id="view-svg">Save SVG</button>
-    <a id="view-download" hidden></a>
-    <span id="view-notice" role="status"></span>
-    <input id="view-link" aria-label="Link to this view" readonly hidden />
-  </div>
+  <ViewTools {edition} />
   <div class="guide-strip end-links">
     <a download href={href(datasetStem(project, sha256) + ".json")}>
       Core results (JSON)

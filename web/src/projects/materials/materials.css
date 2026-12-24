@@ -1,0 +1,599 @@
+html[data-project="materials"] {
+  --ink: #172f32;
+  --paper: #faf6ea;
+  --red: #a63d1a;
+  --left: #00685e;
+  --rule: #bcb9a9;
+}
+.ore-top,
+.views,
+.settings,
+#ores,
+.year,
+#predict div,
+.actions,
+#view-tools,
+.gap-label,
+.endpoints {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.ore-top,
+.settings,
+.gap-label,
+.endpoints {
+  justify-content: space-between;
+}
+.ore-top {
+  margin: 1.55rem 0 0.85rem;
+}
+.eyebrow {
+  margin: 0;
+}
+button,
+select {
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 2rem;
+  padding: 0.45rem 0.9rem;
+  font-weight: 650;
+  font-size: 0.9rem;
+  min-height: 42px;
+}
+button[aria-pressed="true"],
+#view-share {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+  color: inherit;
+}
+.views button {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  padding-inline: 0.35rem;
+}
+.views button[aria-pressed="true"] {
+  color: var(--left);
+  border-color: currentColor;
+  background: none;
+}
+.views {
+  gap: 1rem;
+}
+.lead,
+.comparison,
+.trend,
+#sources,
+#countries,
+.tables {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: clamp(1.6rem, 4cqi, 3rem);
+}
+.lead {
+  align-items: center;
+}
+h1 {
+  font-size: clamp(2rem, 4cqi, 2.85rem);
+}
+h2 {
+  font-size: clamp(1.52rem, 2.55cqi, 2rem);
+  line-height: 1.1;
+}
+#lead {
+  font-size: 1.07rem;
+}
+#lead strong,
+#finding strong {
+  color: var(--left);
+  font-weight: 650;
+}
+.settings {
+  border-block: 1px solid;
+  padding-block: 0.72rem;
+  margin: 1.35rem 0;
+  gap: 0.8rem;
+}
+.year {
+  min-width: 0;
+  flex: 1 1 19rem;
+  max-width: 26rem;
+}
+.year label {
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.25rem;
+}
+.year button {
+  padding: 0;
+  width: 42px;
+  font-size: 1.25rem;
+}
+.year input {
+  flex: 1;
+  min-width: 3rem;
+  height: 2.5rem;
+  margin: 0;
+}
+#nation select {
+  max-width: 100%;
+  margin-inline-start: 0.35rem;
+}
+#notice,
+#stale,
+#feedback {
+  font-weight: 650;
+  color: var(--red);
+  margin-top: 0.7rem;
+}
+#feedback {
+  margin: 0 0 0.6rem;
+}
+#announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.city {
+  position: relative;
+}
+.city svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.copper-mark {
+  position: absolute;
+  width: 38%;
+  border-top: 2px dashed var(--ink);
+  background: var(--paper);
+  transform: translateY(-50%);
+}
+.pit-labels,
+.inset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  text-align: center;
+  font-weight: 650;
+  color: var(--left);
+  margin-top: 0.65rem;
+}
+.pit-labels div + div,
+.inset > div + div {
+  color: var(--red);
+}
+.pit-labels b,
+.inset b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.35rem, 3cqi, 2.2rem);
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+.scale,
+.trace,
+.coverage,
+.group-note,
+.gap-label,
+.endpoints,
+#detail p,
+caption {
+  font-size: 0.87rem;
+}
+.scale,
+.trace,
+#detail p {
+  text-align: center;
+  margin-top: 0.7rem;
+}
+.trace,
+#detail p,
+#magnify {
+  font-weight: 700;
+}
+#magnify {
+  display: block;
+  text-align: center;
+  padding: 0.65rem;
+  cursor: pointer;
+}
+#zoom {
+  width: 1.1rem;
+  height: 1.1rem;
+  vertical-align: middle;
+}
+#detail {
+  border-block: 1px solid var(--rule);
+  padding-bottom: 1rem;
+}
+.track {
+  height: 8rem;
+  border-top: 2px solid var(--ink);
+  margin: 0 12% 0.5rem;
+  background: #e8e1cd;
+}
+.track i,
+.national-track i {
+  display: block;
+  background: currentColor;
+}
+.group-note,
+#trend-note {
+  margin-top: 0.75rem;
+}
+#predict {
+  margin-top: 1.2rem;
+  padding: 1rem;
+  background: #f3e5bf;
+  font-weight: 700;
+}
+#predict div {
+  margin-top: 0.65rem;
+}
+.whole {
+  margin-top: 1.3rem;
+  font-size: 0.9rem;
+}
+h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+.parts {
+  display: flex;
+  height: 0.85rem;
+  margin: 0.5rem 0;
+}
+.key {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.key strong {
+  margin-left: auto;
+}
+.key i {
+  width: 0.68rem;
+  height: 0.68rem;
+  flex-shrink: 0;
+}
+.parts i,
+.key i {
+  background: #968366;
+}
+.parts i:first-child,
+.key:nth-child(2) i {
+  background: var(--left);
+}
+.parts i:nth-child(2),
+.key:nth-child(3) i {
+  background: var(--red);
+}
+.trend,
+#sources,
+#countries {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+}
+.trend,
+#sources {
+  margin-top: 2.25rem;
+  border-top: 1px solid;
+  padding: 1.6rem 0;
+}
+.gap-plot {
+  display: flex;
+  height: 10rem;
+  gap: 1%;
+  position: relative;
+  background: linear-gradient(
+    transparent calc(50% - 0.5px),
+    var(--ink) calc(50% - 0.5px) calc(50% + 0.5px),
+    transparent calc(50% + 0.5px)
+  );
+}
+.gap-plot div {
+  flex: 1;
+  position: relative;
+}
+.gap-plot .picked {
+  background: #f3bc4f40;
+  outline: 1px solid;
+}
+.gap-plot i {
+  position: absolute;
+  width: 70%;
+  left: 15%;
+  bottom: 50%;
+  background: var(--left);
+}
+.gap-plot .below {
+  top: 50%;
+  bottom: auto;
+  background: var(--red);
+}
+.gap-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  z-index: 1;
+}
+.gap-plot div:has(input:hover) {
+  background: #f3bc4f38;
+}
+.gap-plot div:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.gap-plot .tiny:after,
+.gap-plot .tie:after,
+.national-track i:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: inherit;
+}
+.gap-plot .tie:after {
+  background: var(--ink);
+}
+.gap-plot .below.tiny:after {
+  top: 100%;
+}
+.national-track i {
+  position: relative;
+}
+.national-track i:after {
+  left: 100%;
+  top: 50%;
+  height: 0.65rem;
+  width: 2px;
+  border-radius: 0;
+}
+#finding .manufacturing {
+  color: var(--red);
+}
+.selected-gap {
+  margin-top: 0.5rem;
+  text-align: center;
+}
+.gap-plot .missing:before {
+  content: "×";
+  background: var(--paper);
+}
+.gap-label {
+  color: var(--left);
+  font-weight: 700;
+  margin: 0.5rem 0;
+}
+.gap-plot + .gap-label {
+  color: var(--red);
+}
+.endpoints {
+  border-top: 1px solid var(--rule);
+  padding-top: 0.6rem;
+  flex-wrap: nowrap;
+  text-align: center;
+}
+details {
+  border-block-start: 1px solid var(--rule);
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.85rem 0;
+}
+.tables {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.6rem;
+}
+th {
+  text-align: left;
+  font-weight: 550;
+}
+th,
+td {
+  padding: 0.45rem 0.3rem;
+  border-top: 1px solid var(--rule);
+}
+#country-chart table {
+  table-layout: fixed;
+}
+#country-chart th:first-child {
+  width: 24%;
+}
+#country-chart th:not(:first-child) {
+  text-align: right;
+}
+.selected {
+  background: #f5e3b3;
+}
+#country-chart td {
+  vertical-align: bottom;
+}
+.national-track {
+  background: #dedbcc;
+  height: 0.5rem;
+  margin-top: 0.3rem;
+  color: var(--left);
+}
+td + td .national-track {
+  color: var(--red);
+}
+.national-track i {
+  height: 100%;
+}
+dd {
+  font-weight: 700;
+  font-size: 1.3rem;
+  margin: 0 0 1rem;
+}
+.coverage {
+  margin: 1.25rem 0;
+}
+#view-link {
+  max-width: 100%;
+}
+#sources p {
+  margin-bottom: 1rem;
+}
+#sources details:last-of-type {
+  margin-bottom: 1rem;
+}
+@container (max-width:50rem) {
+  .lead,
+  .comparison,
+  .trend,
+  #sources,
+  #countries,
+  .tables {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.15rem;
+  }
+  .lead {
+    gap: 0.65rem;
+  }
+  .year {
+    max-width: none;
+  }
+  .settings {
+    margin: 0.85rem 0;
+  }
+  .ore-top {
+    margin: 0.75rem 0;
+  }
+}
+@container (max-width:29rem) {
+  #ores {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    width: 100%;
+    gap: 0.2rem;
+  }
+  #ores button,
+  .views button {
+    font-size: 0.83rem;
+    padding: 0.3rem;
+  }
+  .views {
+    gap: 0.35rem;
+  }
+  #country-chart table {
+    font-size: 0.79rem;
+  }
+  th,
+  td {
+    padding: 0.5rem 0.1rem;
+  }
+  #country-chart th:first-child {
+    width: 22%;
+  }
+  #lead {
+    font-size: 1rem;
+  }
+  h1 {
+    font-size: 1.85rem;
+  }
+}
+@container (max-width:17rem) {
+  #ores {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .year label {
+    width: 100%;
+  }
+  #country-chart table,
+  #country-chart tbody,
+  #country-chart tr,
+  #country-chart td,
+  #country-chart th,
+  #country-chart th:first-child {
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+  #country-chart thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  #country-chart td::before {
+    display: block;
+    content: "Mined domestically";
+  }
+  #country-chart td + td::before {
+    content: "Worldwide footprint";
+  }
+  .endpoints {
+    flex-wrap: wrap;
+  }
+}
+#lead {
+  font-variant-numeric: tabular-nums;
+}
+.pit-labels > div,
+.inset > div {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  align-items: end;
+}
+.inset > div {
+  grid-row: span 3;
+}
+@media (scripting: enabled) {
+  .views[hidden],
+  .settings[hidden] {
+    display: flex !important;
+    visibility: hidden;
+  }
+}
+
+.pit-labels {
+  text-wrap: balance;
+}
+#finding {
+  scroll-margin: 1rem;
+}
+@container (max-width:50rem) {
+  #lead {
+    min-height: 3lh;
+  }
+}
+@container (max-width:21rem) {
+  .pit-labels {
+    font-size: 0.92rem;
+  }
+}
+
+#finding .ore-label {
+  display: block;
+  font:
+    700 0.88rem/1.5 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: normal;
+  margin-bottom: 0.3rem;
+}

@@ -12,13 +12,9 @@ The publisher credits [IGN Admin Express](https://geoservices.ign.fr/adminexpres
 authorities of French Polynesia and New Caledonia. See the catalogue for the source of each
 territory. The [rainfall records](../README.md) are a separate dataset.
 
-Verify the archive from the repository root.
-
-```sh
-sha256sum data/weather/locator/regions-100m.geojson.gz
-```
-
-Expected SHA-256: `52ec7200994624753908c9cc1f7dd88d090abddb348c7e757d1eb60190f3bc74`.
+The [weather runbook](../../../docs/runbooks/weather.md#verify-the-regional-outlines) describes
+how to verify the compressed file. Its SHA-256 is
+`52ec7200994624753908c9cc1f7dd88d090abddb348c7e757d1eb60190f3bc74`.
 
 The archive has 26 features. The [locator](../../../web/src/projects/weather/locator.ts) displays
 the 13 metropolitan regions, including Corsica. The 1 km file omits Île-de-Bréhat. The map uses the

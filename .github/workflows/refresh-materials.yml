@@ -1,0 +1,51 @@
+name: Refresh material footprints
+"on":
+  workflow_dispatch:
+  schedule:
+    - cron: '37 7 8 12 *'
+
+permissions: {}
+concurrency:
+  group: refresh-materials
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    name: Compare Eurostat tables
+    if: github.repository == 'eberkut/dataviz' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      UV_LOCKED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          web: 'false'
+      - name: Fetch and compare the annual series
+        id: compare
+        run: |
+          report="$RUNNER_TEMP/comparison.json"
+          uv run --no-default-groups python -m dataviz.pipelines.materials refresh \
+            --output .local/candidate/materials > "$report"
+          jq -e '.changed | type == "boolean"' "$report"
+          jq -r '"changed=\(.changed)"' "$report" >> "$GITHUB_OUTPUT"
+          {
+            echo '```json'
+            jq . "$report"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.compare.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: materials-candidate
+          path: |
+            .local/candidate/materials/manifest.json
+            .local/candidate/materials/materials.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

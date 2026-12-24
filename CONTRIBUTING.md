@@ -20,18 +20,15 @@ uv run python -m dataviz prepare --profile fixtures
 npm --prefix web run dev
 ```
 
-Open [the local collection](http://localhost:4321/dataviz/). A banner identifies each example. Try
-the [June price comparison](docs/methodology/prices.md#reproduce-the-june-example) to check the
-controls against known results. In [Rewind](http://localhost:4321/dataviz/are-we-there-yet/rewind/),
-choose **Show the finish** at step 25. Django #11276 passes at that step and fails at step 31. Stop
-the development server before building.
+Open [the local collection](http://localhost:4321/dataviz/). Expect a demo banner. Change a
+control, share the view and reopen its link. For a numerical check, follow the
+[June price example](docs/methodology/prices.md#reproduce-the-june-example). Stop the development
+server before building or running browser tests.
 
-The small [coding-agent edition](docs/methodology/waiting.md) is bundled in full. Only its
-reproduction command downloads the original recordings. The
-[weather example](http://localhost:4321/dataviz/dehors-quand-meme/) uses six sites in Brittany. At
-Lanvéoc the January example should give 90, 103 and 121 days. The production profile opens at La
-Rochelle and includes commune search. Neither profile needs the
-[weather refresh](docs/runbooks/weather.md) to build.
+The fixture profile uses a smaller price dataset and six weather sites in Brittany. Smaller editions
+use the same files in both profiles. To check a national station search or an opening result that
+depends on the full dataset, [build the production profile](#interface-and-data). Both profiles use
+local files. A normal build never needs a source refresh.
 
 ## Test prerequisites
 
@@ -47,31 +44,26 @@ For the hooks, put
 Workflow tests use Bash, jq, cut and sha256sum. For workflow and Dependabot checks, install
 [Arbitre 3.1.0](https://github.com/jdx/arbitre/releases/tag/v3.1.0).
 
-For a new publication, [sketch the comparison](docs/design.md) before
-[adding the route and dataset](docs/architecture.md#adding-a-publication).
-Keep source rules and calculations in the project directory. Put a reusable behavior in a shared
-module when you can test it independently of the dataset.
-
 ## Checks
 
-Run the unit tests while editing a calculation. Both commands work offline after installation,
-before you prepare a dataset.
+Choose checks by what changed. Run all layers for shared code, lockfiles, data contracts,
+workflows and publication. After setup, local builds and tests run without publisher access.
+Dependency audits and fresh downloads need a network connection.
+
+| Change | Start with | Then check |
+| --- | --- | --- |
+| Documentation | [Markdown and links](#python-and-documentation) | Commands and worked examples against the selected edition |
+| Parser or calculation | [Python unit tests](tests/unit/) or [Vitest](web/vitest.config.ts) | Missing values, ties, flags and rounding against the method |
+| Data or build | [Integration tests](tests/integration/) | Both profiles and the production site check |
+| Page or chart | [Interface and data](#interface-and-data) | [Visual and editorial review](#visual-and-editorial-review) |
+| Automation or dependency | [Workflow lint and audits](#automation-and-dependencies) | Permissions, artifacts, failure paths and affected builds |
+
+The unit tests use local examples and can run before data preparation.
 
 ```bash
 uv run pytest -q tests/unit
 npm --prefix web run test
 ```
-
-| Layer | What it checks |
-| --- | --- |
-| [Python unit tests](tests/unit/) | Check parsers and calculations with small, controlled inputs. |
-| [Vitest](web/vitest.config.ts) | Check navigation, the route registry, chart geometry and the calculations behind each view. |
-| [Integration tests](tests/integration/) | Run the CLI, simulate RNM responses, verify independent editions, interrupt file replacements, check the docs and workflow scripts, and build Astro in temporary directories. |
-| [Playwright](web/tests/) | Use the built site in Chromium, Firefox and WebKit. Compare the displayed counts with the data, follow shared links and inspect SVG contents and PNG pixels. |
-
-Run all layers for changes to shared code, lockfiles, data formats, workflows or publication. Only
-the dependency audits and a fresh RNM download require external services once the tools and browsers
-are installed.
 
 ### Python and documentation
 
@@ -93,21 +85,14 @@ uv run pytest -q tests/integration/test_documentation.py
 uv run pytest --cov=dataviz --cov-branch --cov-report=term-missing
 ```
 
-Inspect coverage of missing observations, ties and malformed exports. Keep the
-[price method](docs/methodology/prices.md), schema and Python and TypeScript examples consistent.
-For performance work, run the separate offline benchmark with
-`uv run pytest tests/benchmarks --benchmark-enable --benchmark-only`.
-
-Replaying cached recordings uses only local files. Downloads use the system proxy settings.
-For a SOCKS proxy, use the
-[optional transport](docs/runbooks/publication.md#refresh-prices-without-publishing)
-when downloading source files.
+The [offline benchmark](tests/benchmarks/) measures price processing. Run it separately when
+changing that pipeline with `uv run pytest tests/benchmarks --benchmark-enable --benchmark-only`.
 
 ### Interface and data
 
-Vitest requires 100% statement, branch, function and line coverage for the modules listed above. The
-Astro build reads the prepared dataset. Playwright checks the browser controls and chart downloads
-separately. It starts a preview server on port 4321.
+Vitest requires 100% statement, branch, function and line coverage of the
+[configured modules](web/vitest.config.ts). Playwright checks the built pages in Chromium,
+Firefox and WebKit, including shared links, SVG contents and PNG pixels. Leave port 4321 free.
 
 ```bash
 uv run python -m dataviz prepare --profile fixtures
@@ -118,14 +103,8 @@ npm --prefix web run build
 npm --prefix web run test:e2e
 ```
 
-Select a week and compare the calendar, weekly table, downloads and shared link. Check that the
-monthly bars follow the matching rule and that the product table uses
-[each product's own weeks](docs/methodology/prices.md#compare-months-and-products).
-For visible changes, [review the rendered page](#visual-and-editorial-review) before accepting
-new screenshot baselines in the pinned Chromium environment.
-
-To compare the fixture with the reviewed screenshots on Ubuntu 24.04, run the focused check after
-building the example.
+On Ubuntu 24.04, compare the price fixture with its reviewed screenshots in the pinned Chromium
+version. Inspect the reference and the new rendering before accepting a new baseline.
 
 ```bash
 SCREENSHOTS=1 npm --prefix web run test:e2e -- --project=chromium -g 'fixture layout'
@@ -151,62 +130,58 @@ missing-page response when changing routes.
 
 ### Visual and editorial review
 
-Use the steps that apply to the change. Start at the sketch for a new publication. For a
-label change, check the affected views at phone and desktop sizes and any exports that use
-the label. See [the design guide](docs/design.md) for examples.
+For a new publication, [sketch the comparison](docs/design.md) before
+[adding a route](docs/architecture.md#adding-a-publication). For a label change, check the
+affected views and exports. Use the parts of this review that apply to the change.
 
-1. **Try the idea.** State a question in the reader’s words. Work through one ordinary case
-   and one that could change the conclusion. Compare sketches using the same data. Keep the
-   one that makes the important difference easiest to see and explain why.
-2. **Try the prototype.** Open it at phone and desktop widths before reading the instructions.
-   Describe what draws your eye, what you expect to be able to change and where you expect
-   the answer to appear. Try a case beyond the default. If someone else can try it, give them
-   the question without naming the controls. For example, “If you waited two more minutes
-   after the first answer, would you have a passing answer in the chess example?” Observe
-   what they try and how they interpret the result.
-   [GOV.UK](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing)
-   gives examples of how to prepare tasks.
-3. **Inspect the built page.** Compare the opening and changed states side by side. Check labels,
-   spacing, number legibility and the relationship between the result and its evidence. Read the
-   entire production page, including its credits and downloads. Open expandable sections together.
-   Try touch, keyboard focus, enlarged text and reduced motion. Check the accessible reading order
-   and the result after a change. Distinguish an accessibility tree inspection from a screen-reader
-   test. Try missing data or a boundary value. Check what remains usable if scripts fail. Follow a
-   shortcut and stop at the last input. Check that the result, sample and any recovery action are
-   visible there. Try two similar-looking states with different meanings. Check what changed in the
-   scale, dates or population. Reload a shared link, use Back and Forward, then inspect the export
-   at full size and phone width.
-4. **After an authorized deployment**,
-   [verify the deployed edition](docs/runbooks/publication.md#live-verification). Repeat the
-   comparison on the public URL and check the shared view and download there.
+1. State the reader’s question. Try an ordinary case and one that changes the conclusion.
+   Compare sketches with the same observations. Which difference is easiest to see in each?
+2. Open the prototype at phone and desktop widths before reading the instructions. Identify what
+   draws the eye, which controls look usable and where the result should appear. If a reader can try
+   it, give them a
+   [task](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing) without
+   naming the controls. Record what they try separately from your own observations.
+3. Compare the opening and changed states in the production build. Check the result against
+   its evidence, including changes in scale, dates and population. Follow a shortcut. Can you see
+   the answer, sample and any recovery action where you finish interacting?
+4. Try touch, keyboard, enlarged text and reduced motion. Check focus, reading order and what
+   assistive technology can learn after a change. Say whether you inspected the accessibility
+   tree or used a screen reader. Open expandable sections together. Try a boundary value,
+   missing data and a page load with scripts blocked.
+5. Reload a shared link, then use Back and Forward. Read the credits. Inspect the export at
+   full size and phone width. After an authorized deployment,
+   [verify the same comparison on the live site](docs/runbooks/publication.md#live-verification).
 
-In the change description, note the most consequential observation and how you checked it.
-For example, “At 320 px the percentage ticks wrapped onto three lines. After the change, each
-tick fits on one line at normal and enlarged text sizes.” A screenshot comparison can detect
-a change to the layout. Inspect the reference image itself before deciding to keep it.
+Report the most consequential observation and how you checked it. For example, “At 390 px the
+year button moved when the introduction wrapped. Two taps at the same coordinates now move
+back two years.”
 
 ### Automation and dependencies
 
-Changes to `main` require an up-to-date pull request. No approving review is required.
-When adding or renaming a check, confirm its name on the pull request and update the
-[required checks](https://github.com/eberkut/dataviz/rules) before merging.
+Changes to `main` require an up-to-date pull request with passing checks. No approving review
+is required. When adding or renaming a check, confirm its name on the pull request and update
+the [required checks](https://github.com/eberkut/dataviz/rules) before merging.
 
-- **Repository** scans for secrets and checks workflows, formatting and lockfile consistency.
-- **Python** and **Frontend** run type checks and tests.
-- **Dependencies** audits the locked Python and npm packages.
-- **Browsers (fixtures)** builds the example and compares screenshots.
-- **Browsers (production)** builds the selected edition and verifies the site.
-- **Lighthouse** builds the selected edition independently of the browser tests. See the job
-  summary for scores by page or download `lighthouse-reports` for the HTML reports.
+The [CI workflow](.github/workflows/ci.yml) runs seven checks on pull requests.
 
-On pull requests, both browser jobs run Playwright in Chromium, Firefox and WebKit. A failure in
-one profile leaves the other running. Look for traces and screenshots in
-`browser-diagnostics-<profile>`. Changes limited to `docs/` and root Markdown files still trigger
-both builds and the production site check. The jobs skip browser installation, Playwright tests
-and Lighthouse measurements.
+| Check | What to inspect |
+| --- | --- |
+| Repository | Secret scan, workflow lint, lockfile consistency, Ruff and Markdown hooks |
+| Python | Type checks, unit and integration tests, branch and statement coverage |
+| Frontend | Unit coverage, Astro diagnostics, lint and formatting |
+| Dependencies | Audit results for the locked Python and npm packages |
+| Browsers (fixtures) | Cross-browser behavior and Chromium screenshot comparisons |
+| Browsers (production) | Cross-browser behavior and verification of the full static site |
+| Lighthouse | Per-page scores in the summary and HTML reports in `lighthouse-reports` |
 
-Weekly and manual runs exercise both profiles in full. After a merge, CI checks the merged revision
-and [publishes the tested production build](docs/runbooks/publication.md#authorize-deployment).
+Both browser jobs finish independently. Download `browser-diagnostics-<profile>` for failure
+traces and screenshots. Pull requests limited to `docs/` and root Markdown still build both
+profiles and verify the production tree. They skip Playwright and Lighthouse measurements.
+
+Weekly and manual runs exercise both profiles. On a push to `main`, CI runs the repository,
+Python and frontend checks and tests production in Chromium. It skips the dependency audit
+and Lighthouse. Only the [publication workflow](docs/runbooks/publication.md#authorize-deployment)
+can deploy the verified artifact.
 
 [Dependabot](.github/dependabot.yml) checks uv, npm, GitHub Actions and pre-commit weekly. Version
 updates have a seven-day cooldown. Minor and patch updates are grouped by ecosystem. All hooks are
@@ -240,7 +215,7 @@ For audits, export the locked dependencies into a temporary file outside the sou
 ```bash
 requirements=$(mktemp)
 uv export --locked --all-groups --no-emit-project --format requirements-txt -o "$requirements" >/dev/null
-uv run pip-audit --no-deps --disable-pip -r "$requirements"
+uv run --only-group audit pip-audit --no-deps --disable-pip -r "$requirements"
 npm --prefix web audit --audit-level=high
 ```
 
@@ -249,12 +224,14 @@ npm --prefix web audit --audit-level=high
 Write technical documentation in English and visitor copy in each publication’s language.
 Keep reusable design advice in [Designing a publication](docs/design.md).
 
-Give each published story one short paragraph in the [collection overview](README.md). Link to the
-live page, its method and the data credits. Keep worked examples with the calculation and its limits
-in the [methodology guides](docs/methodology/). Check examples against the bundled fixtures. Record
-source attribution and reuse terms [with the data](data/). Update the
-[architecture guide](docs/architecture.md) when a data contract or shared component changes. Keep
-approval, recovery and deployment steps in the [runbook](docs/runbooks/publication.md).
+Give each publication one short paragraph in the [collection overview](README.md). Link to the live
+page, its method and the data credits. Keep worked examples with the calculation and its limits in
+the [methodology guides](docs/methodology/). Check examples against the edition they describe.
+Record source attribution and reuse terms [with the data](data/). Update the
+[architecture guide](docs/architecture.md) when a data contract or shared component changes. Put
+source-specific refresh and reproduction steps in `docs/runbooks/<id>.md`. Keep shared approval,
+recovery and deployment steps in the
+[publication runbook](docs/runbooks/publication.md).
 
 ## Review
 

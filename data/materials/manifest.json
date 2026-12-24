@@ -1,0 +1,80 @@
+{
+  "bytes": 28818,
+  "coverage": {
+    "cells": 620,
+    "countriesEnd": 2025,
+    "flags": {
+      "e": 1,
+      "i": 170
+    },
+    "latestCommonYear": 2024,
+    "missing": 10,
+    "productsEnd": 2024,
+    "start": 2010
+  },
+  "edition": "2024",
+  "methodVersion": 1,
+  "path": "materials.json",
+  "pipeline": {
+    "commit": null,
+    "sha256": "978773c22b4e9bc56d49ecc791ba03594de8663512623de5aeee609be3264244"
+  },
+  "publisher": "Eurostat",
+  "retrieved": "2026-12-24",
+  "schemaVersion": 1,
+  "sha256": "56f47f81e19c7cc4280dcd7a26770b56787c575e9b86a553e15a92a964385e4c",
+  "sources": [
+    {
+      "dataset": "env_ac_rmefd",
+      "dimensions": {
+        "cpa08": [
+          "CPA_F",
+          "CPA_C26",
+          "CPA_C27",
+          "CPA_C29",
+          "TOTAL"
+        ],
+        "freq": "A",
+        "geo": "EU27_2020",
+        "indic_env": "RMC",
+        "material": [
+          "MF221",
+          "MF21",
+          "MF227",
+          "MF222"
+        ],
+        "unit": "THS_T"
+      },
+      "tsvSha256": "18af740dd4e091e57fcf70792b74d007aa50ff844e53cf09a2d137b463f85548",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/env_ac_rmefd?format=TSV&compressed=true"
+    },
+    {
+      "dataset": "env_ac_rme",
+      "dimensions": {
+        "freq": "A",
+        "geo": [
+          "BG",
+          "ES",
+          "FR",
+          "IT",
+          "AT",
+          "PL",
+          "PT",
+          "RO",
+          "FI",
+          "SE"
+        ],
+        "indic_env": [
+          "DE",
+          "RMC"
+        ],
+        "material": "MF2",
+        "unit": "THS_T"
+      },
+      "tsvSha256": "09443b5e1d9e40c829479196d666d00a9971c46f330a156d9e087619489f763a",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/env_ac_rme?format=TSV&compressed=true"
+    }
+  ],
+  "terms": "https://ec.europa.eu/eurostat/help/copyright-notice",
+  "unit": "tonnes of gross ore"
+}
