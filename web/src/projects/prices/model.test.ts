@@ -4,6 +4,8 @@ import fixture from "../../../../tests/fixtures/prices.json";
 import {
   type State,
   showKey,
+  individual,
+  seriesCalendar,
   nextThreshold,
   headline,
   seasonalProducts,
@@ -11,7 +13,6 @@ import {
   euro,
   signedGap,
   french,
-  juneYears,
   roundedMean,
   stale,
   initial,
@@ -308,19 +309,36 @@ describe("weekly comparison", () => {
     const list = seasonalProducts(sample, { ...initial, sort: "share" });
     expect(list.map(({ series }) => series.name)).toEqual(["B", "A", "C"]);
   });
-  it("dates the June comparison by the intersection of both formats", () => {
+  it("compares each series independently and opens its best covered month", () => {
     const sample = structuredClone(data);
-    expect(juneYears(sample)).toBe("2021–2026");
-    const net = sample.series.find((s) => s.key === "courgette-filet")!;
-    expect(headline(sample, initial)).toBe(
-      "Courgettes en juin, vrac ou filet ?",
+    const series = sample.series.find((s) => s.key === "courgette-filet")!;
+    series.values = sample.weeks.map((date) =>
+      date.endsWith("-02-04") ? [100, 100] : [null, 110],
     );
-    net.values = sample.weeks.map((date) =>
-      date === "2022-06-02" ? [220, 210] : [null, null],
+    const { annual, byMonth, best } = seriesCalendar(sample, series.key);
+    expect(best).toBe(2);
+    expect(byMonth[0]!.total).toBe(0);
+    expect(byMonth[1]!.count).toBeGreaterThan(0);
+    expect(annual.count).toBe(annual.total);
+    expect(individual(initial, series.key, 2)).toMatchObject({
+      product: "courgette",
+      pack: "filet",
+      matched: false,
+      month: 2,
+    });
+    expect(individual(initial, "fraise", 3)).toMatchObject({
+      product: "fraise",
+      matched: false,
+      pack: "vrac",
+      month: 3,
+    });
+    series.values.fill([null, null]);
+    expect(seriesCalendar(sample, series.key).annual.total).toBe(0);
+  });
+  it("names the selected month in the paired comparison", () => {
+    expect(headline(data, { ...initial, month: 9 })).toBe(
+      "Courgettes en septembre, vrac ou filet ?",
     );
-    expect(juneYears(sample)).toBe("2022");
-    net.values.fill([null, null]);
-    expect(juneYears(sample)).toBe("");
   });
   it("flags a stale quote from day 21", () => {
     const day = 86400000;
@@ -520,11 +538,17 @@ describe("paired Thursdays", () => {
       max: 100,
     });
     expect(result.common).toHaveLength(17);
-    const rows = result.withinBudget(0);
+    const { rows, joined, both } = result.withinBudget(0);
+    expect(both).toBe(3);
+    expect(joined).toEqual(
+      result.common.map(({ loose, net }) => loose <= 0 && net <= 0),
+    );
     expect(rows.map((row) => row.count)).toEqual([16, 3]);
     const june = result.common.findIndex((w) => w.date === "2026-06-04");
     expect(rows.map((row) => row.marks[june])).toEqual([true, false]);
-    expect(result.withinBudget(25).map((row) => row.count)).toEqual([17, 13]);
+    expect(result.withinBudget(25).rows.map((row) => row.count)).toEqual([
+      17, 13,
+    ]);
     expect(result.common).toContainEqual({
       date: "2026-06-04",
       loose: -17,

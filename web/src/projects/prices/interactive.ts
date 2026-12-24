@@ -2,7 +2,7 @@ import { shareView } from "../../lib/download";
 import { pairedWeeks } from "./paired";
 import { createNavigation } from "../../lib/navigation";
 import {
-  courgettePack,
+  individual,
   comparisonCounts,
   latestObservation,
   descriptions,
@@ -60,6 +60,52 @@ let state = initial;
 let exportRequest = 0;
 let rows: Row[] = [];
 const navigation = createNavigation(history);
+const market = element<HTMLSelectElement>("harvest-month");
+const catalogue = element<HTMLDetailsElement>("catalogue-panel");
+const picker = element<HTMLSelectElement>("crop-picker");
+element("choose-crop").onsubmit = (event) => {
+  event.preventDefault();
+  const link = element<HTMLAnchorElement>("crop-" + picker.value);
+  location.assign(link.href);
+};
+const overviewUrl = () =>
+  market.value === "0" ? location.pathname : "?marche=" + market.value;
+
+function showMonth(value: string) {
+  market.value = value;
+  if (!market.value) market.value = "0";
+  const month = Number(market.value);
+  const harvest = element("catalogue");
+  if (month) catalogue.open = true;
+  harvest.classList.toggle("single-month", !!month);
+  for (const link of harvest.querySelectorAll<HTMLAnchorElement>(".crop")) {
+    const target = month || Number(link.dataset.default);
+    const view = individual(initial, link.dataset.key!, target);
+    link.href = queryOf(view, data.edition, digest);
+    link.title = "Voir les prix · " + months[target - 1];
+    const { total, count, result } = totals(observations(data, view, month));
+    link.querySelector(".spoken")!.textContent =
+      (month ? months[month - 1] + " · " : "") + result;
+    link.querySelector(".monthly-count")!.textContent = total
+      ? count + "/" + total
+      : "—";
+    link.style.setProperty(
+      "--share",
+      (total ? (100 * count) / total : 0) + "%",
+    );
+    link.classList.toggle("absent", !total);
+    const note = link.querySelector("small")!;
+    note.hidden = total >= 5;
+    note.textContent = total
+      ? "Moins de cinq semaines"
+      : "Aucune semaine comparable";
+  }
+}
+market.onchange = () => {
+  element("unavailable").hidden = true;
+  showMonth(market.value);
+  navigation.push(overviewUrl(), market.id, market.id);
+};
 function fromUrl(event?: PopStateEvent) {
   navigation.cancel();
   const query = new URLSearchParams(location.search);
@@ -69,13 +115,40 @@ function fromUrl(event?: PopStateEvent) {
     (!edition || edition === data.edition) && (!sha || sha === digest);
   const restoreTimeline = timeline.contains(document.activeElement);
   const restorePanel = document.activeElement?.closest("#pairs, #weeks");
+  const overview = ![
+    "produit",
+    "mois",
+    "format",
+    "jeudi",
+    "commun",
+    "prime",
+    "tri",
+  ].some((key) => query.has(key));
+  document.body.classList.toggle("overview", overview);
+  element("harvest").hidden = !overview;
+  if (overview) {
+    showMonth(query.get("marche") ?? "0");
+    const target = document.getElementById(location.hash.slice(1));
+    const panel = target?.closest("details");
+    if (panel && element("harvest").contains(panel)) panel.open = true;
+    if (
+      !event &&
+      !location.hash &&
+      market.value !== "0" &&
+      element("unavailable").hidden
+    )
+      catalogue.scrollIntoView();
+  }
   state = readState(query, data);
   invalidWeek.hidden = !query.has("jeudi") || !!state.thursday;
   for (const link of corrections)
-    link.href = queryOf(state, data.edition, digest);
-  render();
+    link.href = overview ? overviewUrl() : queryOf(state, data.edition, digest);
+  if (!overview) render();
+  else updateMarket(true);
   if (location.hash === "#sources") sources.open = true;
-  const focusId = event?.state?.focusId;
+  const focusId = event
+    ? event.state?.focusId
+    : overview && history.state?.focusId;
   const target = focusId
     ? document.getElementById(focusId)
     : restoreTimeline
@@ -120,18 +193,25 @@ function inspect(row: Row) {
   ].join(" · ");
 }
 
-function pairedPlot() {
-  const current = pairedWeeks(data, state);
-  const other = state.month === 6 ? 10 : 6;
-  const comparison = pairedWeeks(data, { ...state, month: other });
-  // Keep the linked June and October plots on the same scale.
-  const max =
-    state.month === 6 || state.month === 10
-      ? Math.max(current.max, comparison.max)
-      : current.max;
-  return { ...current, min: -max, max, other, comparison };
-}
-let pair: ReturnType<typeof pairedPlot> | undefined;
+// All supported months share a scale, regardless of the current premium.
+const pairs = months.map((_, i) =>
+  pairedWeeks(data, { ...initial, month: i + 1 }),
+);
+const pairScale = Math.max(...pairs.map(({ max }) => max));
+const pairMenu = element<HTMLSelectElement>("paired-month");
+pairs.forEach(({ common }, i) => {
+  if (common.length)
+    pairMenu.add(new Option(months[i] + " · " + common.length, String(i + 1)));
+});
+element("paired-choice").hidden = pairMenu.length < 2;
+pairMenu.onchange = () =>
+  navigate(
+    { ...state, month: Number(pairMenu.value), thursday: undefined },
+    false,
+    pairMenu.id,
+    pairMenu.id,
+  );
+let pair: ReturnType<typeof pairedWeeks> | undefined;
 function pairedDetail(index: number) {
   const { loose, net } = pair!;
   const a = loose[index]!,
@@ -206,29 +286,23 @@ element("see-gaps").onclick = () => {
 };
 
 function drawPairs() {
-  pair = state.matched ? pairedPlot() : undefined;
+  pair = state.matched ? pairs[state.month - 1] : undefined;
   const panel = element<HTMLDetailsElement>("paired");
   element("budget-pairs").hidden = panel.hidden = !pair?.common.length;
   const plot = element("pairs");
   plot.replaceChildren();
   if (!pair || !pair.common.length) return;
-  const { common, min, max, smaller, opposite, cheaper, comparison, other } =
-    pair;
+  const { common, smaller, opposite, cheaper } = pair;
+  pairMenu.value = String(state.month);
+  const min = -pairScale,
+    max = pairScale;
   const n = common.length;
   element("paired-period").textContent =
     months[state.month - 1] + " · centimes par kilo";
-  element("paired-facts").textContent =
-    n === 1
-      ? "Une seule semaine permet de comparer les quatre prix ce mois-ci."
-      : `Sur ${n} semaines, l’écart avec les importations était plus favorable au vrac ${smaller} fois. ${opposite} fois, les courgettes françaises coûtaient moins cher dans un format et plus cher dans l’autre. Pour les seules courgettes françaises, le filet coûtait moins cher au kilo que le vrac ${cheaper} fois.`;
-  const compare = element<HTMLButtonElement>("compare-month");
-  compare.hidden = !comparison.common.length;
-  compare.onclick = () =>
-    explore(
-      { ...state, month: other, thursday: undefined },
-      compare.id,
-      "paired-period",
-    );
+  element("single-week").hidden = n !== 1;
+  element("paired-facts").querySelector("dl")!.hidden = n === 1;
+  for (const [id, count] of Object.entries({ smaller, opposite, cheaper }))
+    element(id).textContent = count + "/" + n;
   const pos = (n: number) => (100 * (n - min)) / (max - min) + "%";
   plot.style.setProperty("--zero", pos(0));
   const signed = (n: number) => (n > 0 ? "+" + n : String(n));
@@ -296,7 +370,8 @@ function drawPairs() {
 
 function updateLimit() {
   if (!pair?.common.length) return;
-  const { min, max, comparison, other } = pair;
+  const min = -pairScale,
+    max = pairScale;
   const limit = state.premium;
   const style = element("pairs").style;
   style.setProperty("--marker", limit && limit <= max ? "block" : "none");
@@ -312,18 +387,9 @@ function updateLimit() {
           limit +
           " centimes par kilo."
         : "Sans supplément.";
-  const compare = element("compare-month");
-  if (!compare.hidden) {
-    const [loose, net] = comparison.withinBudget(limit);
-    const equal =
-      loose!.count === net!.count &&
-      loose!.marks.some((met, i) => met !== net!.marks[i]);
-    const monthName = months[other - 1];
-    compare.textContent = equal
-      ? `Même total en ${monthName}. Les mêmes semaines ? →`
-      : `Voir les écarts en ${monthName} →`;
-  }
-  const budget = pair.withinBudget(limit);
+  const { rows: budget, joined, both } = pair.withinBudget(limit);
+  element("overlap").querySelector("b")!.textContent =
+    both + "/" + joined.length;
   element("budget-pairs")
     .querySelectorAll(".budget-row")
     .forEach((row, index) => {
@@ -331,9 +397,11 @@ function updateLimit() {
       const strip = row.querySelector("span")!;
       if (strip.childElementCount !== marks.length)
         strip.replaceChildren(...marks.map(() => document.createElement("i")));
-      marks.forEach((met, i) =>
-        strip.children[i]!.classList.toggle("met", met),
-      );
+      marks.forEach((met, i) => {
+        const mark = strip.children[i]!;
+        mark.classList.toggle("met", met);
+        mark.classList.toggle("joined", joined[i]);
+      });
       row.querySelector("b")!.textContent = count + "/" + marks.length;
     });
   const loose = budget[0]!.count;
@@ -341,9 +409,6 @@ function updateLimit() {
   const total = pair.common.length;
   const counts = `Dans le budget · vrac\u00a0${loose}/${total} · filet\u00a0${net}/${total}`;
   element("budget-count").textContent = counts;
-  const both = budget[0]!.marks.filter(
-    (met, i) => met && budget[1]!.marks[i],
-  ).length;
   element("paired-limit").textContent =
     marker + "\n" + counts + "\nLes deux formats · " + both + "/" + total;
 }
@@ -534,9 +599,17 @@ element("annual")
       );
   });
 
+const marketMenu = element<HTMLSelectElement>("season-month");
+marketMenu.onchange = () =>
+  navigate(
+    { ...state, month: Number(marketMenu.value), thursday: undefined },
+    false,
+    marketMenu.id,
+    marketMenu.id,
+  );
 function season() {
   sort.value = state.sort;
-  element("season-month").textContent = months[state.month - 1]!;
+  marketMenu.value = String(state.month);
   const table = element<HTMLTableElement>("products");
   table.caption!.textContent =
     months[state.month - 1] + " · " + euro(state.premium) + " de supplément";
@@ -548,14 +621,7 @@ function season() {
     ...list.map(({ series, average, total, count, period }) => {
       const row = tr(["", gap(roundedMean(average)), count + "/" + total]);
       const link = document.createElement("a");
-      const pack = courgettePack(series.key);
-      const view: State = {
-        ...state,
-        matched: false,
-        thursday: undefined,
-        product: pack ? "courgette" : series.key,
-        pack: pack ?? "vrac",
-      };
+      const view = individual(state, series.key, state.month);
       link.id = "product-" + series.key;
       link.href = queryOf(view, data.edition, digest);
       link.onclick = (event) => {
@@ -577,7 +643,7 @@ function season() {
       row.cells[0]!.append(link);
       const note = document.createElement("small");
       note.textContent = period;
-      if (pack) {
+      if (view.product === "courgette") {
         const basis = document.createElement("small");
         basis.id = link.id + "-basis";
         basis.textContent = "Semaines propres au format";
@@ -654,19 +720,27 @@ function updateCoverage(result: ReturnType<typeof stats>) {
         ".";
 }
 
-function updateMarket() {
-  const { market } = selected(data, state);
-  const latest = latestObservation(data, market);
-  const label = market === "2502" ? "Légumes" : "Fruits";
-  element("stale").hidden = fixture || !stale(data, Date.now(), market);
-  element("delay").textContent =
-    label +
-    " · " +
-    (latest
-      ? "Le dernier relevé remonte à la semaine du " +
-        french(latest) +
-        ", il y a au moins trois semaines."
-      : "Aucun prix disponible.");
+function updateMarket(overview = false) {
+  const markets = overview
+    ? (["2502", "2503"] as const)
+    : [selected(data, state).market];
+  const warnings = markets
+    .filter((m) => stale(data, Date.now(), m))
+    .map((m) => {
+      const latest = latestObservation(data, m);
+      const label = m === "2502" ? "Légumes" : "Fruits";
+      return (
+        label +
+        " · " +
+        (latest
+          ? "Le dernier relevé remonte à la semaine du " +
+            french(latest) +
+            ", il y a au moins trois semaines."
+          : "Aucun prix disponible.")
+      );
+    });
+  element("stale").hidden = fixture || !warnings.length;
+  element("delay").textContent = warnings.join(" ");
 }
 
 function comparisonText(id: string, text: string) {
@@ -789,7 +863,6 @@ function render(prior?: State) {
     const courgette = key === "courgette";
     product.value = key;
     month.value = String(m);
-    element("market-month").textContent = months[m - 1]!;
     radio(pack).checked = true;
     matched.checked = state.matched;
     element("packs").hidden = !courgette;
@@ -821,6 +894,7 @@ function render(prior?: State) {
     key.hidden = !showKey(key.dataset.key!, state);
   updateLimit();
   highlight();
+
   annual(all);
   season();
 }
@@ -866,6 +940,10 @@ for (const correction of corrections)
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
       return;
     event.preventDefault();
+    if (document.body.classList.contains("overview")) {
+      location.href = correction.href;
+      return;
+    }
     navigate(state, true);
     element("story").focus();
   };
@@ -885,7 +963,7 @@ wheel.onclick = (event) => {
 window.onpopstate = fromUrl;
 document
   .querySelectorAll<HTMLAnchorElement>(
-    'a[href$="#sources"], .shortcuts a, .readout a',
+    'a[href$="#sources"], .shortcuts a[href^="#"], .readout a, .change-product, .pair-actions a',
   )
   .forEach((link, index) => {
     link.id = "jump-" + index;
@@ -944,6 +1022,25 @@ for (const format of ["png", "svg"] as const) {
     }
   };
 }
+for (const link of document.querySelectorAll<HTMLAnchorElement>(
+  "#harvest a[data-period]",
+)) {
+  const section = link.classList.contains("example") ? "example" : "period";
+  link.id = `${section}-${link.dataset.key}-${link.dataset.period}`;
+  const view = individual(
+    initial,
+    link.dataset.key!,
+    Number(link.dataset.period),
+  );
+  link.href = queryOf(view, data.edition, digest);
+}
+// A product opens a new document. Back may rebuild the overview from scratch.
+element("harvest").addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const link = (event.target as Element).closest("a[data-key]");
+  if (link) history.replaceState({ focusId: link.id }, "");
+});
 fromUrl();
+element("catalogue-fallback").hidden = true;
 element("fallback").hidden = true;
 performance.mark("chart-ready");

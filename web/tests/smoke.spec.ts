@@ -246,17 +246,17 @@ test("the published price file, answer and selected format agree", async ({
   const counts = [loose!, net!].map(
     (values) => june.filter((i) => values[i]![0]! <= values[i]![1]!).length,
   );
-  await expect(story.locator("b")).toHaveText([
-    counts[0] +
-      (counts[0]! > 1 ? " semaines sur " : " semaine sur ") +
-      june.length,
-    counts[1] + " sur " + june.length,
-  ]);
-  const firstYear = data.weeks[june[0]!]!.slice(0, 4);
-  const lastYear = data.weeks[june.at(-1)!]!.slice(0, 4);
-  const years = firstYear === lastYear ? firstYear : firstYear + "–" + lastYear;
-  await expect(story).toContainText("juin " + years);
+  await expect(story).toContainText(
+    data.weeks[0]!.slice(0, 4) + "–" + data.weeks.at(-1)!.slice(0, 4),
+  );
+  await expect(story.locator(".sources")).toHaveAttribute(
+    "href",
+    new URL(prices.slug, page.url()).pathname + "#sources",
+  );
   await openRevision(page, prices.slug, revision);
+  await waitForPrices(page);
+  await expect(page.locator(".crop")).toHaveCount(data.series.length);
+  await openRevision(page, prices.slug + "?produit=courgette&mois=6", revision);
   await waitForPrices(page);
   await expect(page.locator("#snapshot")).toHaveAttribute(
     "data-sha256",

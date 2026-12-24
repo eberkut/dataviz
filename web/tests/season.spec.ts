@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect } from "@playwright/test";
 import type { Data } from "../src/projects/prices/schema";
-import { openPrices, test } from "./site";
+import { openPrices, test, waitForPrices, prices } from "./site";
 
 const data: Data = JSON.parse(readFileSync(".prepared/prices.json", "utf8"));
 
@@ -56,7 +56,7 @@ for (const [width, scale] of [
       await page.addStyleTag({
         content: `html {font-size:${scale}% !important}`,
       });
-    await page.locator('.shortcuts a[href="#produit"]').click();
+    await page.locator(".mobile-select").click();
     const product = page.locator("#produit");
     const month = page.locator("#mois");
     const coverage = page.locator("#local-basis");
@@ -146,6 +146,14 @@ test("the two opening rows align common weeks and follow the mobile slider", asy
   await expect(page.locator(".legend .within")).toBeHidden();
   for (const premium of [0, 5]) {
     if (premium) await page.locator("#more").click();
+    const overlap = june.filter(
+      ({ loose, net }) =>
+        loose[0]! <= loose[1]! + premium && net[0]! <= net[1]! + premium,
+    ).length;
+    await expect(page.locator("#overlap b")).toHaveText(
+      overlap + "/" + june.length,
+    );
+    await expect(rows.first().locator("i.joined")).toHaveCount(overlap);
     for (const [index, pack] of (["loose", "net"] as const).entries()) {
       const expected = june.map(
         (week) => week[pack][0]! <= week[pack][1]! + premium,
@@ -209,47 +217,50 @@ test("the alternative format keeps the current market order through history", as
   }
 });
 
-test("the seasonal shortcut compares October at the same premium", async ({
+test("the paired view keeps a common scale and budget across observed months", async ({
   page,
 }) => {
   await openPrices(page);
   await page.locator("#paired summary").click();
-  const compare = page.locator("#compare-month");
-  const common = comparisonWeeks("10").filter(
+  const compare = page.locator("#paired-month");
+  const supported = Array.from({ length: 12 }, (_, i) => String(i + 1)).filter(
+    (m) =>
+      comparisonWeeks(m.padStart(2, "0")).some(
+        (w) => !w.loose.includes(null) && !w.net.includes(null),
+      ),
+  );
+  expect(
+    await compare
+      .locator("option")
+      .evaluateAll((options) =>
+        options.map((option) => option.getAttribute("value")),
+      ),
+  ).toEqual(supported);
+  const target = supported.find((m) => m !== "6");
+  if (!target) {
+    await expect(compare).toBeHidden();
+    return;
+  }
+  const common = comparisonWeeks(target.padStart(2, "0")).filter(
     (w) => !w.loose.includes(null) && !w.net.includes(null),
   );
-  test.skip(!common.length, "No shared October weeks");
-  await expect(compare).toBeVisible();
   const axis = page.locator("#pairs .axis b");
   const scale = await axis.allTextContents();
-  const wins = common.map(({ loose, net }) => [
-    loose[0]! <= loose[1]!,
-    net[0]! <= net[1]!,
-  ]);
-  const sameTotal =
-    wins.filter(([a]) => a).length === wins.filter(([, b]) => b).length;
-  if (sameTotal && wins.some(([a, b]) => a !== b)) {
-    await expect(compare).toContainText("Les mêmes semaines ?");
-    await compare.click();
-    await expect(axis).toHaveText(scale);
-    await expect(page.locator("#paired-limit")).toContainText(
-      "Les deux formats · " +
-        wins.filter(([a, b]) => a && b).length +
-        "/" +
-        common.length,
-    );
-    await page.goBack();
-    await expect(compare).toBeFocused();
-  }
   await page.locator("#prime").fill("25");
   await page.locator("#week").selectOption("2026-06-04");
   const marks = page.locator(".budget-row i.chosen");
   await expect(marks).toHaveCount(2);
-  await compare.click();
+  await compare.selectOption(target);
   await expect(marks).toHaveCount(0);
+  const overlap = common.filter(
+    ({ loose, net }) => loose[0]! <= loose[1]! + 25 && net[0]! <= net[1]! + 25,
+  ).length;
+  await expect(page.locator("#overlap b")).toHaveText(
+    overlap + "/" + common.length,
+  );
+  await expect(page.locator(".budget-row i.joined")).toHaveCount(overlap * 2);
   await expect(axis).toHaveText(scale);
-  await expect(page.locator("#paired-period")).toBeFocused();
-  await expect(page.locator("#mois")).toHaveValue("10");
+  await expect(page.locator("#mois")).toHaveValue(target);
   await expect(page.locator("#prime")).toHaveValue("25");
   for (const pack of ["loose", "net"] as const) {
     const count = common.filter((w) => w[pack][0]! <= w[pack][1]! + 25).length;
@@ -281,4 +292,123 @@ test("the next premium includes new weeks and Back restores the original budget"
   await expect(page.locator("#prime")).toHaveValue("0");
   await expect(count).toHaveText("17/18");
   await expect(next).toBeFocused();
+});
+
+test("the catalogue covers every series without pooling packaging or dropping zeroes", async ({
+  page,
+}) => {
+  await page.goto(prices.slug);
+  await waitForPrices(page);
+  await expect(page.locator(".explorer")).toBeHidden();
+  await expect(page.locator(".crop")).toHaveCount(data.series.length);
+  await expect(page.locator("#catalogue")).toBeHidden();
+  await expect(page.locator("#figures")).toBeHidden();
+  const examples = page.locator(".highlights a");
+  expect(await examples.count()).toBeGreaterThanOrEqual(3);
+  expect(await examples.count()).toBeLessThanOrEqual(4);
+  await page.locator("#catalogue-panel summary").click();
+  const expected = (month?: number) =>
+    Object.fromEntries(
+      data.series.map(({ key, values }) => {
+        const quotes = values.filter(
+          (pair, i) =>
+            !pair.includes(null) &&
+            (!month || Number(data.weeks[i]!.slice(5, 7)) === month),
+        );
+        return [
+          key,
+          quotes.length
+            ? quotes.filter(([fr, other]) => fr! <= other!).length +
+              "/" +
+              quotes.length
+            : "—",
+        ];
+      }),
+    );
+  const counts = () =>
+    page
+      .locator(".crop")
+      .evaluateAll((items) =>
+        Object.fromEntries(
+          items.map((item) => [
+            item.getAttribute("data-key"),
+            item.querySelector(".monthly-count")!.textContent,
+          ]),
+        ),
+      );
+  expect(await counts()).toEqual(expected());
+  for (const month of [9, 6]) {
+    await page.locator("#harvest-month").selectOption(String(month));
+    expect(await counts()).toEqual(expected(month));
+  }
+  await page.goBack();
+  await expect(page.locator("#harvest-month")).toHaveValue("9");
+  await page.locator("#crop-framboise").click();
+  await waitForPrices(page);
+  await expect(page.locator("#produit")).toHaveValue("framboise");
+  await expect(page.locator("#mois")).toHaveValue("9");
+  await expect(page.locator("#count")).toHaveText(expected(9).framboise);
+  await page.goBack();
+  await expect(page.locator("#harvest-month")).toHaveValue("9");
+  await page.locator("#harvest-month").selectOption("0");
+  expect(await counts()).toEqual(expected());
+  await page.locator("#figures-panel summary").click();
+  await page
+    .locator(
+      '#figures a[href*="produit=courgette&mois=6"][href*="format=filet"]',
+    )
+    .click();
+  await expect(page.locator("#commun")).not.toBeChecked();
+  await expect(page.locator("#count")).toHaveText(
+    expected(6)["courgette-filet"],
+  );
+  await page.locator("#season-month").selectOption("7");
+  await expect(page.locator("#mois")).toHaveValue("7");
+});
+
+test("Back reopens the annual catalogue or table at the chosen product", async ({
+  page,
+}) => {
+  await page.goto(prices.slug);
+  for (const [panel, selector] of [
+    ["catalogue", "#crop-framboise"],
+    ["figures", '#figures [data-key="framboise"]'],
+  ] as const) {
+    await waitForPrices(page);
+    await page.locator(`#${panel}-panel summary`).click();
+    const link = page.locator(selector).first();
+    await link.click();
+    await expect(page).toHaveURL(/produit=framboise/);
+    await page.goBack();
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport();
+  }
+});
+
+test("the product picker opens any format without first expanding the catalogue", async ({
+  page,
+}) => {
+  await page.goto(prices.slug);
+  await waitForPrices(page);
+  const picker = page.locator("#crop-picker");
+  await expect(picker.locator("optgroup option")).toHaveCount(
+    data.series.length,
+  );
+  await picker.selectOption("courgette-filet");
+  await page.locator("#choose-crop button").click();
+  await waitForPrices(page);
+  await expect(page.locator("#produit")).toHaveValue("courgette");
+  await expect(page.locator("[name=format][value=filet]")).toBeChecked();
+  await expect(page.locator("#commun")).not.toBeChecked();
+  await expect(page).toHaveURL(/sha256=[a-f0-9]{64}/);
+});
+
+test("shared catalogue and table anchors reveal their targets", async ({
+  page,
+}) => {
+  for (const id of ["figures", "catalogue", "fruits"]) {
+    await page.goto(prices.slug + "#" + id);
+    await waitForPrices(page);
+    await expect(page.locator("#" + id)).toBeVisible();
+  }
 });

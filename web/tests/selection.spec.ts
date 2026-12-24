@@ -70,9 +70,11 @@ test("the paired plot and weekly table select the same Thursday", async ({
   await page.locator("#paired summary").click();
   const plot = page.locator("#pairs");
   await expect(plot.locator("button")).toHaveCount(17);
-  await expect(page.locator("#paired-facts")).toContainText(
-    /17 semaines.*17 fois.*13 fois.*4 fois/,
-  );
+  await expect(page.locator("#paired-facts dd")).toHaveText([
+    "17/17",
+    "13/17",
+    "4/17",
+  ]);
   const selected = plot.locator('[data-date="2026-06-04"]');
   await selected.click();
   await expect(selected).toHaveAttribute("aria-pressed", "true");

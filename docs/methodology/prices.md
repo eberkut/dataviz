@@ -45,6 +45,30 @@ not, so the two series remain separate.
 5. For matched courgettes, require both prices for both packs in the same week. In independent mode,
    apply the two-price requirement separately to each pack. An empty denominator gives no estimate.
 
+## Read the catalogue
+
+The opening calendars show one month per season. Each count covers the month at the centre
+of its calendar. If the chosen month has no comparable weeks, the example uses the month
+with the most comparable weeks.
+A product with no comparable weeks appears only in the catalogue. The bundled example only has
+June prices.
+
+Choose a product and press **Voir les prix** to open its weekly detail. Expand **Comparer les
+23 produits** to see every calendar or choose one month for the whole catalogue. The separate
+**Tableau des résultats mois par mois** shows all months together.
+
+Each ring represents one survey year, oldest at the centre. The count pools comparable weeks
+across the displayed years. Weeks with either price missing contribute to neither number.
+The monthly view uses the same rule for a single calendar month. Its bar shows the share of
+comparable weeks when the French price was no higher than the imported price. The counts
+beside each bar show how much evidence supports it.
+
+Each series uses its own weeks. From **Toute l’année**, selecting a product opens its month
+with the most comparable weeks, using the earliest calendar month to break ties. Selecting a
+month first opens that month instead. The table gives direct access to every observed pairing.
+Hatching marks cells with fewer than five comparable weeks.
+The catalogue always compares prices at zero premium. The product view lets you change it.
+
 ## Compare months and products
 
 The month menu counts comparable weeks for the selected product, format and matching rule.
@@ -85,7 +109,9 @@ Start the [local preview](../../CONTRIBUTING.md#local-preview) and choose **Expl
 The [example dataset](../../tests/fixtures/prices.json) contains June prices from 2021 through
 2026, extracted from RNM on 22 December 2026. Other months are deliberately blank.
 
-1. Leave **Comparer les mêmes semaines** checked and switch from **En vrac** to **En filet de
+1. Choose **Courgette en vrac**, then **Voir les prix**. The example opens in June.
+   Check **Comparer les mêmes semaines**, then
+   switch from **En vrac** to **En filet de
    1 kg**. The first row below gives the results at zero premium.
 2. Raise **Supplément accepté** to **0,25 €/kg**. More weeks qualify, but both formats still use
    the same 17 weeks.

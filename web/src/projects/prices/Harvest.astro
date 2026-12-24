@@ -1,0 +1,291 @@
+---
+import { data, start, end } from "./data";
+import { calendar, labelPosition } from "./calendar";
+import { months, seriesCalendar } from "./model";
+import "./harvest.css";
+
+const paths = calendar(data);
+const dates = new Map(paths.map(({ date, path }) => [date, path]));
+const missing = paths
+  .filter(({ date }) => date <= data.weeks.at(-1)!)
+  .map(({ path }) => path)
+  .join("");
+const groups = [
+  ["2502", "Légumes"],
+  ["2503", "Fruits"],
+] as const;
+const labels = [
+  "jan",
+  "fév",
+  "mar",
+  "avr",
+  "mai",
+  "juin",
+  "juil",
+  "aoû",
+  "sep",
+  "oct",
+  "nov",
+  "déc",
+];
+const overview = data.series
+  .map((series) => {
+    const { rows, annual, byMonth, best } = seriesCalendar(data, series.key);
+    const marks = (status: string) =>
+      rows
+        .filter((row) => row.status === status)
+        .map((row) => dates.get(row.date))
+        .join("");
+    return {
+      ...series,
+      annual,
+      byMonth,
+      best,
+      lower: marks("lower"),
+      higher: marks("higher"),
+    };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+// Select one month per season. In the June-only example, use the available month.
+// A product without any matched weeks remains available in the full catalogue.
+const examples = [
+  ["carotte", 4],
+  ["oignon-jaune", 7],
+  ["framboise", 9],
+  ["clementine-bio", 12],
+] as const;
+const featured = examples.flatMap(([key, period]) => {
+  const item = overview.find((item) => item.key === key);
+  if (!item) return [];
+  const month = item.byMonth[period - 1].total ? period : item.best;
+  const { count, total, result } = item.byMonth[month - 1];
+  return total ? [{ item, month, count, total, result, period }] : [];
+});
+const seasonal =
+  featured.length === examples.length &&
+  featured.every(({ month, period }) => month === period);
+const onion = featured.find(({ item }) => item.key === "oignon-jaune");
+const clementine = featured.find(({ item }) => item.key === "clementine-bio");
+---
+
+<section id="harvest" tabindex="-1">
+  <p id="catalogue-fallback">
+    Le calendrier et le tableau restent consultables. Activez JavaScript pour
+    ouvrir le détail par produit, puis <a href="">rechargez la page</a>.
+  </p>
+  <div class="market-intro">
+    <p>
+      {onion && clementine ? (
+        <>
+          De {start.slice(0, 4)} à {end.slice(0, 4)}, le prix français au kilo
+          ne dépassait pas celui du produit importé{" "}
+          <strong>{onion.result}</strong> pour les oignons jaunes en filet en{" "}
+          {months[onion.month - 1]}, contre{" "}
+          <strong>
+            {clementine.count} sur {clementine.total}
+          </strong>{" "}
+          pour les clémentines bio en {months[clementine.month - 1]}.
+        </>
+      ) : (
+        <>
+          En vert, les semaines où le produit français ne coûtait pas plus cher
+          au kilo que son équivalent importé.
+        </>
+      )}
+    </p>
+    <form id="choose-crop" class="enhanced">
+      <label for="crop-picker">Choisir un fruit ou un légume</label>
+      <select id="crop-picker" required>
+        <option value="">Sélectionner un produit…</option>
+        {groups.map(([market, title]) => (
+          <optgroup label={title}>
+            {overview
+              .filter((item) => item.market === market)
+              .map((item) => (
+                <option value={item.key}>{item.name}</option>
+              ))}
+          </optgroup>
+        ))}
+      </select>
+      <button>Voir les prix</button>
+    </form>
+  </div>
+  <div class="market-key">
+    <span>
+      <i class="lower"></i>Prix français inférieur ou égal
+    </span>
+    <span>
+      <i class="higher"></i>Prix supérieur
+    </span>
+    <span>
+      <i class="missing"></i>Comparaison impossible
+    </span>
+    <a href="#sources">Sources ↓</a>
+  </div>
+  <p class="rings-help">
+    {seasonal && <strong>Un mois par saison. </strong>}
+    Une case par semaine, un anneau par an, de {start.slice(0, 4)} au centre à{" "}
+    {end.slice(0, 4)} au bord. Seules les semaines où les deux prix sont connus
+    comptent.
+  </p>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <path id="crop-base" d={missing} fill="#e1dfd0" />
+      <pattern
+        id="crop-stripes"
+        width="10"
+        height="10"
+        patternUnits="userSpaceOnUse"
+        patternTransform="rotate(45)"
+      >
+        <rect width="7" height="10" fill="#b13c23" />
+      </pattern>
+      {overview.map((item) => (
+        <g id={"calendar-" + item.key}>
+          <use href="#crop-base" />
+          <path fill="#156044" d={item.lower} />
+          <path fill="url(#crop-stripes)" d={item.higher} />
+        </g>
+      ))}
+    </defs>
+  </svg>
+  <div class="orchard highlights">
+    {featured.map(({ item, month, count, total, result }) => (
+      <a class="example" data-key={item.key} data-period={month}>
+        <svg viewBox="-260 -243 520 486" aria-hidden="true">
+          <use href={"#calendar-" + item.key} />
+          {labels.map((label, i) => (
+            <text
+              {...labelPosition(i)}
+              class:list={{ active: month === i + 1, tick: true }}
+            >
+              {label}
+            </text>
+          ))}
+          <text class="focus-month" y="-25">
+            {months[month - 1]}
+          </text>
+          <text class="tally" y="16">
+            {count}/{total}
+          </text>
+        </svg>
+        <span>{item.name}</span>
+        <span class="spoken">
+          {months[month - 1]} · {result}
+        </span>
+      </a>
+    ))}
+  </div>
+  <details id="catalogue-panel">
+    <summary>
+      Comparer les {overview.length} produits sur un mois ou sur l’année
+    </summary>
+    <div id="catalogue" tabindex="-1">
+      <div class="catalogue-menu">
+        <label class="enhanced">
+          Période
+          <select id="harvest-month">
+            <option value="0">Toute l’année</option>
+            {months.map((m, i) => (
+              <option value={i + 1}>{m}</option>
+            ))}
+          </select>
+        </label>
+        <a href="#fruits">Fruits ↓</a>
+      </div>
+      <p class="bars-help">
+        En vert, les semaines où le produit français coûtait autant ou moins
+        cher au kilo que le produit importé. Les hachures indiquent un prix
+        supérieur. Un tiret signale qu’aucune semaine n’est comparable.
+      </p>
+      <p class="rings-help">
+        Le total au centre porte sur toutes les semaines comparables de la
+        période.
+      </p>
+      {groups.map(([market, title]) => (
+        <section>
+          <h2 id={market === "2503" ? "fruits" : "legumes"}>{title}</h2>
+          <div class="orchard">
+            {overview
+              .filter((item) => item.market === market)
+              .map((item) => (
+                <a
+                  class="crop"
+                  id={"crop-" + item.key}
+                  data-key={item.key}
+                  data-default={item.best}
+                >
+                  <svg viewBox="-260 -243 520 486" aria-hidden="true">
+                    <use href={"#calendar-" + item.key} />
+                    {months.map((_, i) => (
+                      <text class="tick" {...labelPosition(i)}>
+                        {labels[i]}
+                      </text>
+                    ))}
+                    <text class="tally" y="0">
+                      {item.annual.total
+                        ? item.annual.count + "/" + item.annual.total
+                        : "—"}
+                    </text>
+                  </svg>
+                  <span>{item.name}</span>
+                  <span class="spoken">{item.annual.result}</span>
+                  <span class="monthly-bar" aria-hidden="true"></span>
+                  <b class="monthly-count" aria-hidden="true"></b>
+                  <small hidden></small>
+                </a>
+              ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  </details>
+  <details id="figures-panel">
+    <summary>Tableau des résultats mois par mois</summary>
+    <section id="figures" tabindex="-1">
+      <p>
+        Sur les semaines où les deux prix sont connus, combien de fois le prix
+        français était-il inférieur ou égal à celui du produit importé ? Les
+        cases hachurées reposent sur moins de cinq semaines. Un tiret indique
+        qu’aucune comparaison n’est possible.
+      </p>
+      {groups.map(([market, title]) => (
+        <div>
+          <h3>
+            <strong>{title}</strong>
+            {labels.map((label) => (
+              <span aria-hidden="true">{label}</span>
+            ))}
+          </h3>
+          {overview
+            .filter((item) => item.market === market)
+            .map((item) => (
+              <div class="crop-row">
+                <span>{item.name}</span>
+                {item.byMonth.map(({ count, total }, i) =>
+                  total ? (
+                    <a
+                      data-label={labels[i]}
+                      data-key={item.key}
+                      data-period={i + 1}
+                      class:list={{ sparse: total < 5 }}
+                      style={"--share:" + (100 * count) / total + "%"}
+                    >
+                      <span class="spoken">
+                        {item.name} · {months[i]} ·{" "}
+                      </span>
+                      {count}/{total} <span class="spoken">semaines</span>
+                    </a>
+                  ) : (
+                    <span data-label={labels[i]}>
+                      <span class="spoken">{months[i]} · </span>–
+                    </span>
+                  ),
+                )}
+              </div>
+            ))}
+        </div>
+      ))}
+    </section>
+  </details>
+</section>

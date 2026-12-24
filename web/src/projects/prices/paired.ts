@@ -24,7 +24,7 @@ export function pairedWeeks(data: Data, state: State) {
     net,
     common,
     withinBudget(premium: number) {
-      return (["loose", "net"] as const).map((key) => {
+      const rows = (["loose", "net"] as const).map((key) => {
         const marks = common.map((week) => week[key] <= premium);
         return {
           label: key === "loose" ? "Vrac" : "Filet",
@@ -32,6 +32,9 @@ export function pairedWeeks(data: Data, state: State) {
           count: marks.filter(Boolean).length,
         };
       });
+      const joined = rows[0]!.marks.map((met, i) => met && rows[1]!.marks[i]!);
+      const both = joined.filter(Boolean).length;
+      return { rows, joined, both };
     },
     min: -max,
     max,
