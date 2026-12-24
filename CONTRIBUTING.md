@@ -130,9 +130,10 @@ SCREENSHOTS=1 npm --prefix web run test:e2e -- --project=chromium -g 'fixture la
 ```
 
 For the full selected edition, repeat the build and browser checks. The production guard rejects
-example data and unexpected output. Lighthouse measures each local page three times.
-CI checks the median performance score and median cumulative layout shift for each page.
-Every run must meet the accessibility threshold and have no console errors.
+example data and unexpected output. [Lighthouse](web/lighthouserc.cjs) measures the homepage
+and each active publication and experiment three times. It warns if a page’s median performance
+score falls below 90 or its median cumulative layout shift exceeds 0.1. A single run with an
+accessibility score below 95 or a console error fails the check.
 
 ```bash
 uv run python -m dataviz prepare --profile production --manifest data/snapshots.json
@@ -183,20 +184,23 @@ a change to the layout. Inspect the reference image itself before deciding to ke
 
 ### Automation and dependencies
 
-Changes to `main` require an up-to-date pull request. No approving review is required. Six
-GitHub Actions checks must pass. If you rename one, update the
-[branch ruleset](https://github.com/eberkut/dataviz/rules) with it.
+Changes to `main` require an up-to-date pull request. No approving review is required.
+When adding or renaming a check, confirm its name on the pull request and update the
+[required checks](https://github.com/eberkut/dataviz/rules) before merging.
 
 - **Repository** scans for secrets and checks workflows, formatting and lockfile consistency.
 - **Python** and **Frontend** run type checks and tests.
 - **Dependencies** audits the locked Python and npm packages.
 - **Browsers (fixtures)** builds the example and compares screenshots.
-- **Browsers (production)** builds the selected edition, runs Lighthouse and verifies the site.
+- **Browsers (production)** builds the selected edition and verifies the site.
+- **Lighthouse** builds the selected edition independently of the browser tests. See the job
+  summary for scores by page or download `lighthouse-reports` for the HTML reports.
 
-Both browser jobs run Playwright in Chromium, Firefox and WebKit. A failure in one profile leaves
-the other running. Look for traces and screenshots in `browser-diagnostics-<profile>`. Pull requests
-limited to `docs/` and root Markdown files still build both editions and verify the production tree.
-They skip browser installation, Playwright and Lighthouse.
+On pull requests, both browser jobs run Playwright in Chromium, Firefox and WebKit. A failure in
+one profile leaves the other running. Look for traces and screenshots in
+`browser-diagnostics-<profile>`. Changes limited to `docs/` and root Markdown files still trigger
+both builds and the production site check. The jobs skip browser installation, Playwright tests
+and Lighthouse measurements.
 
 Weekly and manual runs exercise both profiles in full. After a merge, CI checks the merged revision
 and [publishes the tested production build](docs/runbooks/publication.md#authorize-deployment).

@@ -44,7 +44,8 @@ def test_publisher_is_the_only_write_boundary():
 def test_pinned_actions_and_upload_allowlist():
     diagnostics = {"web/test-results/**/*.png", "web/test-results/**/trace.zip"}
     allowed = {
-        ("ci", "browsers"): diagnostics | {"web/.lighthouseci/lhr-*.html"},
+        ("ci", "browsers"): diagnostics,
+        ("ci", "lighthouse"): {"web/.lighthouseci/lhr-*.html"},
         ("verify-live", "smoke"): diagnostics,
         ("weather", "inventory"): {".local/weather/inventory.json"},
         ("weather", "smoke"): {".local/weather/groups/${{ matrix.code }}/"},
@@ -105,19 +106,20 @@ def test_ci_scans_clean_checkout_before_installing_dependencies():
 
 def test_ci_validation_jobs_run_independently():
     jobs = dict(workflows())["ci"]["jobs"]
-    # These names are required by the main branch ruleset.
+    # Keep check names stable for the main branch ruleset.
     for key, name in {
         "repository": "Repository",
         "python": "Python",
         "frontend": "Frontend",
         "dependencies": "Dependencies",
+        "lighthouse": "Lighthouse",
         "browsers": "Browsers (${{ matrix.profile }})",
     }.items():
         job = jobs[key]
         assert job["name"] == name
         assert "needs" not in job
         assert "continue-on-error" not in job
-        if key == "dependencies":
+        if key in {"dependencies", "lighthouse"}:
             assert job["if"] == "github.event_name != 'push'"
         else:
             assert "if" not in job
@@ -139,13 +141,26 @@ def test_ci_browser_profiles():
     assert "--project=chromium" in chromium["run"]
     assert full["if"] == "github.event_name != 'push' && steps.scope.outputs.docs != 'true'"
     assert "--project" not in full["run"]
-    (measure,) = (s for s in steps if s.get("run") == "npm --prefix web run lighthouse")
-    assert measure["if"] == (
-        "github.event_name != 'push' && matrix.profile == 'production' && "
-        "steps.scope.outputs.docs != 'true'"
-    )
+    assert all("run lighthouse" not in s.get("run", "") for s in steps)
     (upload,) = (s for s in steps if s.get("uses", "").startswith("actions/upload-artifact@"))
     assert "${{ matrix.profile }}" in upload["with"]["name"]
+
+
+def test_lighthouse_measures_production_and_skips_documentation_only_changes():
+    jobs = dict(workflows())["ci"]["jobs"]
+    browsers = jobs["browsers"]["steps"]
+    steps = jobs["lighthouse"]["steps"]
+    (scope,) = (s for s in steps if s.get("id") == "scope")
+    assert scope in browsers
+    (setup,) = (s for s in steps if s.get("uses") == "./.github/actions/setup")
+    assert setup["if"] == "steps.scope.outputs.docs != 'true'"
+    browser_commands = {s["run"] for s in browsers if "run" in s}
+    (prepare,) = (cmd for cmd in browser_commands if "prepare --profile production" in cmd)
+    build = "npm --prefix web run build"
+    install = "web/node_modules/.bin/playwright install --with-deps chromium"
+    assert {build, install} <= browser_commands
+    guarded = [s["run"] for s in steps if "run" in s and s.get("if") == setup["if"]]
+    assert guarded == [prepare, build, install, "npm --prefix web run lighthouse"]
 
 
 def test_only_tested_production_build_can_be_uploaded_to_pages():
@@ -179,15 +194,18 @@ def test_triggers_and_publication_queue():
         "queue": "max",
         "cancel-in-progress": False,
     }
-    publish = jobs["ci"]["jobs"]["publish"]["if"]
+    publish = " ".join(jobs["ci"]["jobs"]["publish"]["if"].split())
     assert "github.repository == 'eberkut/dataviz'" in publish
     assert "!cancelled()" in publish
     for job in ("repository", "python", "frontend", "browsers"):
         assert f"needs.{job}.result == 'success'" in publish
-    assert "github.event_name == 'push' && needs.dependencies.result == 'skipped'" in publish
+    assert (
+        "github.event_name == 'push' && needs.dependencies.result == 'skipped' && "
+        "needs.lighthouse.result == 'skipped'" in publish
+    )
     assert (
         "github.event_name == 'workflow_dispatch' && inputs.publish && "
-        "needs.dependencies.result == 'success'" in publish
+        "needs.dependencies.result == 'success' && needs.lighthouse.result == 'success'" in publish
     )
     guard, deploy = jobs["pages"]["jobs"]["deploy"]["steps"]
     assert guard["id"] == "head"
