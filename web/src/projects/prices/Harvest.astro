@@ -69,10 +69,6 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
 ---
 
 <section id="harvest" tabindex="-1">
-  <p id="catalogue-fallback">
-    Le calendrier et le tableau restent consultables. Activez JavaScript pour
-    ouvrir le détail par produit, puis <a href="">rechargez la page</a>.
-  </p>
   <div class="market-intro">
     <p>
       {onion && clementine ? (
@@ -93,22 +89,28 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
         </>
       )}
     </p>
-    <form id="choose-crop" class="enhanced">
-      <label for="crop-picker">Choisir un fruit ou un légume</label>
-      <select id="crop-picker" required>
-        <option value="">Sélectionner un produit…</option>
-        {groups.map(([market, title]) => (
-          <optgroup label={title}>
-            {overview
-              .filter((item) => item.market === market)
-              .map((item) => (
-                <option value={item.key}>{item.name}</option>
-              ))}
-          </optgroup>
-        ))}
-      </select>
-      <button>Voir les prix</button>
-    </form>
+    <div class="crop-choice">
+      <p id="catalogue-fallback">
+        Pour voir les prix par produit, activez JavaScript et{" "}
+        <a href="">rechargez la page</a>.
+      </p>
+      <form id="choose-crop">
+        <label for="crop-picker">Choisir un fruit ou un légume</label>
+        <select id="crop-picker" required>
+          <option value="">Sélectionner un produit…</option>
+          {groups.map(([market, title]) => (
+            <optgroup label={title}>
+              {overview
+                .filter((item) => item.market === market)
+                .map((item) => (
+                  <option value={item.key}>{item.name}</option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+        <button>Voir les prix</button>
+      </form>
+    </div>
   </div>
   <div class="market-key">
     <span>

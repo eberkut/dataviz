@@ -133,6 +133,17 @@
   background: linear-gradient(transparent 62%, var(--pear) 62%);
   white-space: nowrap;
 }
+.crop-choice {
+  display: grid;
+  align-items: center;
+}
+.crop-choice > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+#catalogue-fallback:not([hidden]) + #choose-crop {
+  visibility: hidden;
+}
 #choose-crop {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -247,6 +258,7 @@
     margin-top: 0.8rem;
   }
   .market-intro p {
+    max-width: 22em;
     font-size: 1rem;
     line-height: 1.4;
   }

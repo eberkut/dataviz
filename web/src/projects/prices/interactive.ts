@@ -68,8 +68,12 @@ element("choose-crop").onsubmit = (event) => {
   const link = element<HTMLAnchorElement>("crop-" + picker.value);
   location.assign(link.href);
 };
-const overviewUrl = () =>
-  market.value === "0" ? location.pathname : "?marche=" + market.value;
+function overviewUrl() {
+  const month = Number(market.value);
+  return Number.isInteger(month) && month >= 1 && month <= months.length
+    ? "?marche=" + month
+    : location.pathname;
+}
 
 function showMonth(value: string) {
   market.value = value;
