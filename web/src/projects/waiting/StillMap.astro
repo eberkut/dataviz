@@ -81,6 +81,15 @@ const lines = reversals ? "still-secondary-lines" : "still-lines";
     )}
     <g id={reversals ? "still-opposite" : "still-surface"}></g>
     <rect width="450" height="310" fill={`url(#${lines})`} />
+    {!reversals && (
+      <path
+        id="still-boundary"
+        stroke="#1b2546"
+        stroke-width="2"
+        stroke-linecap="round"
+        fill="none"
+      />
+    )}
     <g
       class="still-cross"
       transform="translate(95 105)"

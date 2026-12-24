@@ -108,10 +108,11 @@ const initial = compare(data[10][9]);
         <span>Wait ahead</span>
       </div>
       <p id="still-bands" hidden>
-        Shades deepen at gaps of 4, 8 and 12 percentage points. Grey means the
-        cell’s 95% interval includes zero. The map counts each run equally.
-        Waiting tends to lead with little time left. With longer deadlines,
-        restarting often catches up.
+        The top row is a tie. Below it, the stepped line marks the edge of the
+        waiting lead. Shades deepen at gaps of 4, 8 and 12 percentage points.
+        Grey means the cell’s 95% interval includes zero. The map counts each
+        run equally. Waiting tends to lead with little time left. With longer
+        deadlines, restarting often catches up.
       </p>
       <p id="still-help">
         Tap the plot or use arrow keys to change the times. Enter or Space takes
@@ -128,13 +129,13 @@ const initial = compare(data[10][9]);
         weight.
       </p>
       <p id="still-meaning">
-        <strong id="still-total"></strong> The same runs appear in many cells.
-        Even a tiny difference can change the sign.
+        <span id="still-total"></span> <strong id="still-direction"></strong>
       </p>
       <p id="still-uncertain"></p>
       <p>
-        We calculated a 95% interval only for the gap that gives each run equal
-        weight.
+        The same runs appear in many cells. Even a tiny difference can change
+        the sign. We calculated a 95% interval only for the gap that gives each
+        run equal weight.
       </p>
     </div>
     <div class="still-map">
@@ -221,6 +222,7 @@ const initial = compare(data[10][9]);
     shade,
     taskEstimate,
     oppositeSigns,
+    disagreementText,
     type StillState,
   } from "./still";
   import { createNavigation } from "../../lib/navigation";
@@ -251,16 +253,27 @@ const initial = compare(data[10][9]);
       marks.set(color, (marks.get(color) ?? "") + path);
     }
     let opposite = "";
-    let flips = 0;
+    let wait = 0;
+    let restart = 0;
+    // The top row always ties. Below it, trace only shared edges where a
+    // waiting lead starts or ends, including gaps and disconnected regions.
+    let boundary = "M0 10H450";
+    const waiting: boolean[] = [];
     let uncertain = 0;
     let stripesPath = "";
     grid.forEach((row, y) =>
       row.forEach((cell, x) => {
         const { gap, direction } = compare(cell);
-        const path = "M" + 10 * x + " " + 10 * y + "h10v10h-10z";
+        const corner = `M${10 * x} ${10 * y}`;
+        const path = corner + "h10v10h-10z";
+        const ahead = direction === "wait";
+        if (x > 0 && waiting[x - 1] !== ahead) boundary += corner + "v10";
+        if (y > 1 && waiting[x] !== ahead) boundary += corner + "h10";
+        waiting[x] = ahead;
         if (y > 0 && oppositeSigns(gap, equalTaskGaps[y][x])) {
           opposite += path;
-          flips++;
+          if (gap > 0) wait++;
+          else restart++;
           if (direction === "unclear") {
             stripesPath += path;
             uncertain++;
@@ -277,11 +290,15 @@ const initial = compare(data[10][9]);
     overlay.setAttribute("fill", "url(#still-unclear)");
     overlay.setAttribute("d", stripesPath);
     el("opposite").replaceChildren(region, overlay);
+    el("boundary").setAttribute("d", boundary);
+    const flips = wait + restart;
     const total = (grid.length - 1) * grid[0].length;
     el("total").textContent =
       `The estimates have opposite signs in ${flips} of ${total.toLocaleString("en-US")} settings after the start.`;
-    el("uncertain").textContent =
-      `In ${uncertain} of those ${flips} cells, the run-weighted interval includes zero.`;
+    el("direction").textContent = disagreementText(wait, restart);
+    el("uncertain").textContent = flips
+      ? `In ${uncertain} of those ${flips}, the run-weighted interval includes zero.`
+      : "";
     // Draw hatching last so every negative band has the same non-colour cue.
     const hatch = "url(#still-hatch)";
     const stripes = marks.get(hatch);
@@ -342,6 +359,7 @@ const initial = compare(data[10][9]);
       readout.setAttribute("y", String(y + (elapsed > 24 ? -18 : 30)));
       readout.textContent = budgetLabel;
       surface.replaceChildren();
+      el("boundary").removeAttribute("d");
       el("opposite").replaceChildren();
       el("result").removeAttribute("data-direction");
       el("result").textContent = "Which strategy gets more passes?";
@@ -352,6 +370,7 @@ const initial = compare(data[10][9]);
         "range",
         "locate",
         "total",
+        "direction",
         "uncertain",
         "interval",
         "difference",
@@ -551,15 +570,17 @@ const initial = compare(data[10][9]);
     decision
       ? `${map(svg, 110, "Equal weight per run")}
   ${map(reversals.querySelector("svg")!, 680, "Where the estimates disagree")}
-  <text x="65" y="506">Left · Green favours waiting, stripes favour restarting. Blue marks ties.</text>
-  <text x="65" y="540">Grey includes zero in the 95% interval. Shading changes at 4, 8 and 12 points.</text>
-  <text x="65" y="596">Right · Navy marks opposite signs. Stripes mean the run interval includes zero.</text>
-  <text x="65" y="630">${el("total").textContent}</text>
-  <text x="65" y="664">${el("uncertain").textContent}</text>`
+  <text x="65" y="506">Left · Top row tied. The stepped edge bounds the green waiting lead.</text>
+  <text x="65" y="540">Stripes favour restarting. Grey means the 95% interval includes zero.</text>
+  <text x="65" y="574">Shading changes at 4, 8 and 12 percentage points.</text>
+  <text x="65" y="630">Right · Navy marks opposite signs. Stripes mean the run interval includes zero.</text>
+  <text x="65" y="664">${el("total").textContent}</text>
+  <text x="65" y="698" font-weight="bold">${el("direction").textContent}</text>
+  <text x="65" y="732">${el("uncertain").textContent}</text>`
       : `${map(svg, 375, "Your time budget")}<text x="65" y="510">Choose wait or restart to reveal the results.</text>`
   }
-  ${result}</g>`,
-      decision ? 975 : 550,
+  <g transform="translate(0 68)">${result}</g></g>`,
+      decision ? 1043 : 550,
     );
   }
   const invalidate = bindTools(url, exportStill);

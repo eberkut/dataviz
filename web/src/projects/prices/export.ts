@@ -169,9 +169,9 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   if (state.matched && result.total) {
     y += 14;
     paragraph("Une colonne par semaine commune · en vert, dans le budget", 25);
-    for (const { label, marks, count } of pairedWeeks(data, state).withinBudget(
-      state.premium,
-    )) {
+    const pair = pairedWeeks(data, state);
+    const column = pair.common.findIndex((w) => w.date === state.thursday);
+    for (const { label, marks, count } of pair.withinBudget(state.premium)) {
       y += 48;
       text(margin, label, 29, { "font-weight": 700 });
       const step = Math.min(50, 795 / marks.length);
@@ -189,6 +189,19 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
           }),
         ),
       );
+      if (column >= 0)
+        root.append(
+          svgElement("rect", {
+            x: margin + 122 + column * step,
+            y: y - 28,
+            width: step + 1,
+            height: 34,
+            rx: 6,
+            stroke: ink,
+            "stroke-width": 2,
+            fill: "none",
+          }),
+        );
       text(width - margin, count + "/" + marks.length, 29, {
         "text-anchor": "end",
         "font-weight": 700,

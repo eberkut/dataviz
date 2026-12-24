@@ -37,6 +37,69 @@ test("the month menu shows sample size before selection and offers a way out of 
   await expect(alternative).toBeFocused();
 });
 
+for (const [width, scale] of [
+  [320, 100],
+  [390, 100],
+  [320, 200],
+] as const) {
+  test(`the product shortcut keeps coverage and recovery in view at ${width}px with ${scale}% text`, async ({
+    page,
+  }) => {
+    const bio = data.series.find((s) => s.key === "courgette-bio")!;
+    const december = data.weeks.filter(
+      (date, i) => date.slice(5, 7) === "12" && !bio.values[i]!.includes(null),
+    );
+    test.skip(!december.length, "Needs December organic courgette prices");
+    await page.setViewportSize({ width, height: 844 });
+    await openPrices(page);
+    if (scale !== 100)
+      await page.addStyleTag({
+        content: `html {font-size:${scale}% !important}`,
+      });
+    await page.locator('.shortcuts a[href="#produit"]').click();
+    const product = page.locator("#produit");
+    const month = page.locator("#mois");
+    const coverage = page.locator("#local-basis");
+    const result = page.locator("#budget-count");
+    const recovery = page.locator("#local-recovery");
+    await expect(product).toBeFocused();
+    await product.selectOption("courgette-bio");
+    await expect(product).toBeFocused();
+    await expect(product).toBeInViewport();
+    await page.keyboard.press("Tab");
+    await expect(month).toBeFocused();
+    await month.selectOption("12");
+    await expect(month).toBeFocused();
+    await expect(result).toContainText("sur " + december.length);
+    await expect(coverage).toHaveText(await page.locator("#basis").innerText());
+    await expect(coverage).toContainText(december.at(-1)!.slice(0, 4));
+    await expect(month).toHaveAccessibleDescription(await coverage.innerText());
+    for (const item of [month, result, coverage])
+      await expect(item).toBeInViewport({ ratio: 0.99 });
+    await month.selectOption("8");
+    if (
+      data.weeks.some(
+        (date, i) =>
+          date.slice(5, 7) === "08" && !bio.values[i]!.includes(null),
+      )
+    )
+      return;
+    await expect(page.locator("#supported-month")).toBeVisible();
+    await expect(month).toBeFocused();
+    await expect(result).toContainText("Aucune semaine");
+    await expect(coverage).toHaveText(await page.locator("#basis").innerText());
+    await expect(recovery).toHaveText(
+      await page.locator("#supported-month").innerText(),
+    );
+    for (const item of [month, result, coverage, recovery])
+      await expect(item).toBeInViewport({ ratio: 0.99 });
+    await recovery.click();
+    await expect(page.locator("#story")).toBeFocused();
+    await page.goBack();
+    await expect(recovery).toBeFocused();
+  });
+}
+
 test("market links explain the independent weeks and restore the common basis on Back", async ({
   page,
 }) => {
@@ -157,9 +220,34 @@ test("the seasonal shortcut compares October at the same premium", async ({
   );
   test.skip(!common.length, "No shared October weeks");
   await expect(compare).toBeVisible();
+  const axis = page.locator("#pairs .axis b");
+  const scale = await axis.allTextContents();
+  const wins = common.map(({ loose, net }) => [
+    loose[0]! <= loose[1]!,
+    net[0]! <= net[1]!,
+  ]);
+  const sameTotal =
+    wins.filter(([a]) => a).length === wins.filter(([, b]) => b).length;
+  if (sameTotal && wins.some(([a, b]) => a !== b)) {
+    await expect(compare).toContainText("Les mêmes semaines ?");
+    await compare.click();
+    await expect(axis).toHaveText(scale);
+    await expect(page.locator("#paired-limit")).toContainText(
+      "Les deux formats · " +
+        wins.filter(([a, b]) => a && b).length +
+        "/" +
+        common.length,
+    );
+    await page.goBack();
+    await expect(compare).toBeFocused();
+  }
   await page.locator("#prime").fill("25");
   await page.locator("#week").selectOption("2026-06-04");
+  const marks = page.locator(".budget-row i.chosen");
+  await expect(marks).toHaveCount(2);
   await compare.click();
+  await expect(marks).toHaveCount(0);
+  await expect(axis).toHaveText(scale);
   await expect(page.locator("#paired-period")).toBeFocused();
   await expect(page.locator("#mois")).toHaveValue("10");
   await expect(page.locator("#prime")).toHaveValue("25");
@@ -173,6 +261,7 @@ test("the seasonal shortcut compares October at the same premium", async ({
   await page.goBack();
   await expect(compare).toBeFocused();
   await expect(page.locator("#week")).toHaveValue("2026-06-04");
+  await expect(marks).toHaveCount(2);
 });
 
 test("the next premium includes new weeks and Back restores the original budget", async ({

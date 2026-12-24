@@ -207,13 +207,13 @@ function missingPrices(rows: Row[]) {
     return "Les relevés des deux origines portent sur des semaines différentes.";
   const count = domestic || imported;
   const origin = domestic ? "français" : "importé";
-  const missing = domestic ? "importé" : "français";
-  return `Le prix du produit ${origin} est connu pour ${count} semaine${count > 1 ? "s" : ""} sur ${rows.length}. Aucun prix pour le produit ${missing}.`;
+  return `Seul le prix du produit ${origin} est connu (${count} semaine${count > 1 ? "s" : ""} sur ${rows.length}).`;
 }
 
 function coverage(data: Data, s: State, rows: Row[], valid: Row[], own: Row[]) {
   let alternative: Pack | undefined;
   let basis: string;
+  let localBasis: string | undefined;
   if (s.product === "courgette" && (!s.matched || !valid.length)) {
     const other = s.pack === "filet" ? "vrac" : "filet";
     const otherWeeks = observations(
@@ -226,6 +226,8 @@ function coverage(data: Data, s: State, rows: Row[], valid: Row[], own: Row[]) {
     if (!own.length) {
       const current = s.pack === "filet" ? "En filet" : "En vrac";
       basis = current + " · " + missingPrices(rows);
+      // The recovery button already gives the other format’s count.
+      if (alternative) localBasis = basis;
       if (otherWeeks.length)
         basis +=
           (other === "filet" ? " En filet, " : " En vrac, ") +
@@ -252,7 +254,7 @@ function coverage(data: Data, s: State, rows: Row[], valid: Row[], own: Row[]) {
     const sample = support(valid, rows.length);
     basis = sample.charAt(0).toUpperCase() + sample.slice(1) + ".";
   }
-  return { basis, alternative };
+  return { basis, localBasis: localBasis ?? basis, alternative };
 }
 
 export function totals(rows: Row[]) {
@@ -283,17 +285,20 @@ export function stats(data: Data, s: State) {
   const own = s.matched ? rows.filter((w) => w.gap !== null) : valid;
   const hasQuote = rows.some((w) => w.fr !== null || w.foreign !== null);
   const support = coverage(data, s, rows, valid, own);
+  const pack = s.product === "courgette" ? formats[s.pack] + ", le " : "Le ";
   let exception = "";
   if (total && !numbers.count) {
     const minimum = Math.min(...valid.map((row) => row.gap!));
     exception =
-      "Le produit français coûtait au moins " +
+      pack +
+      "produit français coûtait au moins " +
       euro(minimum) +
       " de plus que le produit importé.";
   } else if (total - numbers.count === 1) {
     const over = valid.find((row) => row.status === "higher")!;
     exception =
-      "Le seuil n’a été dépassé que la semaine du " +
+      pack +
+      "seuil n’a été dépassé que la semaine du " +
       french(over.date) +
       " (" +
       signedGap(over.gap) +

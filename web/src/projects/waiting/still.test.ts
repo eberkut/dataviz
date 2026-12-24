@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { compare, readStill, shade, signed, taskEstimate } from "./still";
+import {
+  compare,
+  disagreementText,
+  readStill,
+  shade,
+  signed,
+  taskEstimate,
+} from "./still";
 it("defaults to ten plus ten and normalizes time controls", () => {
   expect(readStill(new URLSearchParams("decision=maybe&left=x"))).toEqual({
     elapsed: 10,
@@ -53,4 +60,17 @@ it("keeps small nonzero values distinguishable from a tie", () => {
   expect(signed(-0.0047)).toBe("−0.0047");
   expect(signed(0.0034258)).toBe("+0.0034");
   expect(signed(0)).toBe("0.00");
+});
+
+it("describes both directions of disagreement without assuming this edition’s result", () => {
+  expect(disagreementText(0, 0)).toBe("");
+  expect(disagreementText(0, 1)).toContain(
+    "restarting by run and waiting by task",
+  );
+  expect(disagreementText(2, 0)).toContain(
+    "In all 2, the gap favours waiting by run",
+  );
+  expect(disagreementText(2, 3)).toContain(
+    "2 favour waiting and 3 favour restarting",
+  );
 });
