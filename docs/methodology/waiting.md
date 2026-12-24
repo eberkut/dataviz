@@ -42,6 +42,11 @@ the stop and count only positive differences. Divide the sum by total recorded s
 fraction avoided. A step has no fixed cost or duration. These grades were hidden from the agents
 and would generally be unknown at the time of a stopping decision.
 
+The blocks under the curve compare consecutive steps. Each block marks one run that gained
+or lost a pass since the preceding step. The same run can change grade several times. Between
+steps 41 and 42, one mini-SWE-agent run gained a pass and another lost one. The curve stays at
+130. The table above compares only the grade at the cap with the final grade.
+
 ## Terminal-Bench cohort
 
 Group all 52,104 rows by task, agent and model. Each key must be nonblank. Keep a group only if it
@@ -70,6 +75,9 @@ that two records describe the same execution. The edition retains the original g
 Start all five recorded durations together. For each extra minute from zero through 30, count the
 groups in which a passing attempt finished by the first finish time plus that delay. A finish
 exactly on the deadline counts. The calculation uses the source durations before rounding.
+The ruler measures the time from the first return to the first passing return. Round that
+interval and each clock reading independently to the nearest second. Subtracting the displayed
+times can therefore give a difference of one second.
 
 | Selection | Passed | Denominator |
 |---|---:|---:|
@@ -141,6 +149,12 @@ for that task. Average those fractions across represented tasks and multiply by 
 supplement stores this result in `equalTaskGaps` and the number of represented tasks at each
 elapsed minute in `tasks`. The interval on the map applies only to the original estimate.
 
+The maps share a selection. Move along a row to compare deadlines for the same ongoing runs
+and restarts. Move down a column to keep the time left fixed as the pool of unfinished runs
+shrinks. Solid navy and striped squares on the second map mark opposite signs. Stripes identify
+the subset where the interval for the run-weighted gap includes zero. The two dots share a
+zero-centred scale across all time settings. Only the run-weighted estimate has an interval.
+
 | Elapsed | Left | Ongoing runs | Tasks | Gap per ongoing run | Gap with equal task weights |
 |---|---|---:|---:|---:|---:|
 | 10 min | 10 min | 16,390 | 89 | +9.67 points | +8.77 points |
@@ -150,6 +164,12 @@ elapsed minute in `tasks`. The interval on the map applies only to the original 
 At 30 minutes the ten tasks with the most ongoing attempts account for 48.34% of those runs.
 With ten minutes left, those tasks contribute 5.08 points of the 6.50-point gap. Giving each
 represented task equal weight reverses the sign. Both calculations use the same pairs.
+
+At that same elapsed time, the estimates have opposite signs at every whole-minute deadline
+from 5 through 28 minutes left. The run-weighted interval excludes zero with 5 to 17
+minutes left and includes zero from 18 through 28. No interval was calculated for
+the task-weighted estimate.
+
 The estimates have opposite signs in 486 of the 1,350 settings with positive elapsed time.
 That fraction describes how much of the map changes. Settings reuse the same runs, so we
 cannot interpret it as the probability that a restart would help.

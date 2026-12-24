@@ -13,7 +13,7 @@
   padding-block: 1.5rem;
 }
 .still-settings {
-  align-self: center;
+  align-self: start;
 }
 .still-inputs,
 .still-actions {
@@ -241,6 +241,18 @@ button.still-board {
   #still-bars {
     margin-top: 0.8rem;
   }
+  #still-bars > div {
+    display: inline-flex;
+    margin-right: 1rem;
+    gap: 0.3rem;
+  }
+  .still-bar,
+  #still-bars p {
+    display: none;
+  }
+  #still-compare {
+    display: block;
+  }
 }
 
 .still-map p {
@@ -273,14 +285,6 @@ button.still-board {
   padding-top: 0.5rem;
 }
 @container (width < 24rem) {
-  #still-bars > div {
-    grid-template-columns: 1fr auto;
-    gap: 0.1rem;
-  }
-  .still-bar {
-    grid-row: 2;
-    grid-column: 1/-1;
-  }
   .still-map {
     grid-template-columns: auto minmax(0, 1fr);
     margin-right: 1.25rem;
@@ -336,30 +340,91 @@ button.still-board {
   margin: 0 0 0.45rem;
 }
 
+.still-estimates {
+  container-type: inline-size;
+  font: 0.85rem var(--mono);
+  margin-block: 1.25rem;
+}
 #still-pair {
-  grid-column: 1/-1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.35rem;
-  text-align: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.85rem;
+  align-items: center;
 }
 #still-pair p {
   grid-column: 1/-1;
-  margin: 0;
+  font-weight: 700;
+  margin: 0 0 0.45rem;
 }
-#still-pair div {
-  padding: 0.4rem;
-  background: #ffedbb;
+#still-pair > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.3rem;
 }
 #still-pair strong {
-  display: block;
-  font-size: 1.15rem;
+  display: inline-block;
+  text-align: right;
+  min-width: 8ch;
+}
+#still-gap-plot {
+  grid-column: 2;
+  grid-row: 3/5;
+  width: 100%;
+  height: 5rem;
+  overflow: visible;
+}
+.gap-scale {
+  display: flex;
+  grid-column: 2;
+  justify-content: space-between;
+  margin-block: 0.3rem;
+}
+.gap-scale span:first-child,
+.gap-scale span:last-child {
+  flex: 1;
+}
+.gap-scale span:last-child {
+  text-align: right;
 }
 #still-range {
-  text-align: center;
-  text-wrap: balance;
+  font:
+    0.9rem/1.45 "DM Sans Variable",
+    sans-serif;
+  margin-top: 0.5rem;
 }
-
+@container (width < 24rem) {
+  #still-pair > span {
+    display: block;
+  }
+  #still-pair strong {
+    display: block;
+    text-align: left;
+  }
+  #still-gap-plot {
+    height: 6rem;
+  }
+}
+@container (width < 17rem) {
+  #still-pair {
+    grid-template-columns: 1fr;
+  }
+  #still-pair strong {
+    display: inline;
+  }
+  #still-gap-plot,
+  .gap-scale {
+    grid-column: 1;
+  }
+  #still-gap-plot {
+    grid-row: 3;
+  }
+  .gap-scale:last-child {
+    grid-row: 4;
+  }
+  .gap-scale {
+    font-size: 0.72rem;
+  }
+}
 .still-signs {
   grid-row: 1;
   grid-column: 1 / -1;
@@ -398,11 +463,5 @@ button.still-board {
 @container (width < 24rem) {
   .still-weights .still-y {
     grid-row: 2;
-  }
-}
-
-@container (width < 17rem) {
-  #still-pair {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

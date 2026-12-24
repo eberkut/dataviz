@@ -13,27 +13,49 @@ test("race keeps grades hidden until a choice, supports a different deadline and
   await expect(page.locator("#race-first-choice")).toBeEnabled();
   const selection = page.locator("#race-selection");
   await expect(selection).toBeHidden();
+  await expect(page.locator("#race-first-choice")).toHaveAccessibleName(
+    "Use the first solution",
+  );
+  await expect(page.locator("#race-wait")).toHaveAccessibleName(
+    "Wait 5 more minutes",
+  );
+  await expect(page.locator("#race-interval")).toHaveText("5 min extra");
+  await expect(lanes.locator("[data-milestone]")).toHaveCount(0);
+  await expect(page.locator("#race-reveal")).toHaveAccessibleName(
+    "Show all five results",
+  );
   await expect(lanes.getByText("Running")).toHaveCount(4);
   expect(await lanes.ariaSnapshot()).not.toMatch(/Passed|Failed|6:26/);
   await page.locator("#race-first-choice").click();
   await expect(selection).toBeVisible();
-  await expect(selection).toContainText("857 of 8,197");
-  await expect(outcome).toContainText("No pass");
-  await expect(lanes.getByText("Passed")).toHaveCount(2);
+  await expect(selection).toContainText("5 of 10 · 50.00%");
+  await expect(selection).toContainText("857 of 8,197 · 10.46%");
+  await expect(outcome).toContainText("It failed.");
+  await expect(lanes.getByText("Passed late", { exact: true })).toHaveCount(2);
   await page.locator("#race-wait").click();
-  await expect(outcome).toContainText("B returned a passing answer at 6:26");
+  await expect(outcome).toContainText("B’s passing solution arrived at 6:26");
+  await expect(page.locator("#race-answer")).toHaveAccessibleDescription(
+    "E failed → B passed · +2:37",
+  );
+  await expect(lanes.getByText("Passed", { exact: true })).toHaveCount(1);
+  await expect(lanes.getByText("Passed late")).toHaveCount(1);
+  await expect(lanes.locator("tr[data-milestone] th")).toHaveText(["B", "E"]);
   await expect(page.locator("#race-context")).toContainText("2 of 5");
   await page.reload();
-  await expect(outcome).toContainText("B returned a passing answer at 6:26");
+  await expect(outcome).toContainText("B’s passing solution arrived at 6:26");
   await page.goBack();
-  await expect(outcome).toContainText("No pass");
+  await expect(outcome).toContainText("It failed.");
   const delay = page.locator("#race-delay");
   await delay.press("Home");
+  await expect(page.locator("#race-wait")).toHaveAccessibleName(
+    "Wait 1 more minute",
+  );
   await delay.press("ArrowRight");
-  await expect(lanes.getByText("Passed")).toHaveCount(2);
-  await expect(outcome).toContainText("All five grades revealed");
+  await expect(lanes.getByText("Passed late", { exact: true })).toHaveCount(2);
+  await expect(outcome).toContainText("All five results");
   await expect(selection).toBeVisible();
   await expect(page.locator("#race-cohort-delay")).toHaveValue("2");
+  await expect(selection).toContainText("633 of 8,197 · 7.72%");
   await expect(page.locator("#race-blind")).toHaveText("+0.21");
   await expect(page.locator(".race-cohort")).toContainText("4,459 / 8,197");
   await page.locator("#race-wait").click();
@@ -94,7 +116,7 @@ test("the cohort slider explores revealed deadlines without changing the origina
   await page.locator("#race-wait").click();
   await trial.press("End");
   await expect(cohort).toHaveValue("30");
-  await expect(outcome).toContainText("All five grades revealed.");
+  await expect(outcome).toContainText("All five results.");
   await expect(page).toHaveURL(/delay=30&decision=reveal/);
   await page.reload();
   await expect(cohort).toHaveValue("30");
@@ -140,7 +162,7 @@ test("the decision stays in view and separates a blind pick from a checked answe
 }) => {
   await page.goto(route);
   await expect(page.locator(".race")).toContainText(
-    "At your deadline a perfect checker",
+    "If you wait, you can instantly test every solution",
   );
   const table = page.locator(".race-cohort");
   await expect(table.getByRole("row", { name: /Blind pick/ })).toContainText(
@@ -155,9 +177,9 @@ test("the decision stays in view and separates a blind pick from a checked answe
   ]) {
     await page.setViewportSize({ width, height });
     for (const [id, decision, result] of [
-      ["1", "wait", "B returned a passing answer at 6:26"],
-      ["3", "reveal", "All five answers failed"],
-      ["8", "first-choice", "You took the first at 9:01"],
+      ["1", "wait", "B’s passing solution arrived at 6:26"],
+      ["3", "reveal", "All five solutions failed"],
+      ["8", "first-choice", "You used the first solution at 9:01"],
     ]) {
       await page.locator("#race-case").selectOption(id);
       const button = page.locator("#race-" + decision);
@@ -224,9 +246,9 @@ test("race downloads preserve each decision for the same extra time", async ({
   await page.goto(route + "?case=8&delay=30");
   const images = new Set<string>();
   for (const [id, caption] of [
-    ["first-choice", "You took the first at 9:01."],
+    ["first-choice", "You used the first solution at 9:01."],
     ["wait", "You waited until 39:01."],
-    ["reveal", "All five grades revealed."],
+    ["reveal", "All five results."],
   ]) {
     await page.locator("#race-" + id).click();
     for (const format of ["svg", "png"]) {
@@ -238,6 +260,7 @@ test("race downloads preserve each decision for the same extra time", async ({
       else {
         const svg = decodeURIComponent(link.slice(link.indexOf(",") + 1));
         expect(svg).toContain(caption);
+        expect(svg).toContain("A failed → D passed · +5:06");
         if (id === "first-choice")
           expect(svg).toContain("What if you waited 30 min");
         expect(svg).toContain("Blind pick at +30 min");

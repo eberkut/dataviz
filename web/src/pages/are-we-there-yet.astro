@@ -40,7 +40,7 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       <h2>Rewind</h2>
       <p>
         With a 25-step limit, {passing} of {data.rewind.mini.length} runs would
-        pass. Some of those runs failed later. When would you stop?
+        pass the tests. Some fail again later. When would you stop the agent?
       </p>
       <b aria-hidden="true">→</b>
     </a>
@@ -48,8 +48,8 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       <span>02</span>
       <h2>First Isn’t Always Best</h2>
       <p>
-        Five attempts start together. Is it worth waiting if you can check the
-        answers? What if you pick one at random?
+        The first of five solutions is ready. Is it worth waiting for more? Try
+        choosing with and without a way to test them.
       </p>
       <b aria-hidden="true">→</b>
     </a>
@@ -68,8 +68,9 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
     <p>
       Each experiment replays recorded attempts. A pass means the benchmark
       accepted the result. In Rewind, you can see grades the agent never saw. In
-      the race, you set a deadline before seeing which answers passed. In Still
-      Running? you decide whether to restart before you see the pass rates.
+      the race, you set a deadline before seeing which solutions passed. In
+      Still Running? you decide whether to restart before you see the pass
+      rates.
     </p>
     <p>
       Rewind uses 1,000 Qwen3-Coder runs on SWE-bench Verified from{" "}

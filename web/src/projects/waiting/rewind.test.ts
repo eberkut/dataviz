@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  curves,
-  illustration,
-  params,
-  passCounts,
-  playback,
-  position,
-} from "./rewind";
+import { curves, illustration, params, playback, position } from "./rewind";
 
 // Include an immediate pass, a one-step recovery, a late loss and an unfinished run.
 const mini = [[1, 1], [71, 23, 31], [64, 14, 21, 23, 27, 31, 35, 54], [100]];
@@ -91,7 +84,7 @@ describe("Rewind", () => {
       status: "Pass",
     });
     expect(result.result).toBe(
-      "2 passed at the finish. 2 passed at both points, 1 lost a pass and 0 gained one.",
+      "By the finish, 1 lost a pass and 0 gained one. 2 passed at both points.",
     );
     expect(result.savings).toBe(
       "67.8% of 236 recorded steps avoided. Step length and cost vary.",
@@ -107,12 +100,23 @@ describe("Rewind", () => {
 
   it("aligns the full cohort trace with the playhead through a last-step loss", () => {
     const sample = { ...data, mini: [...mini, [100, 99, 100]] };
-    const series = passCounts(sample.mini);
+    const series = curves(sample).mini.values;
     expect(series[0]).toBe(0);
     for (let step = 1; step <= 100; step++) {
       expect(series[step]).toBe(playback(sample, { ...initial, step }).passing);
     }
     expect(series[99]! - series[100]!).toBe(1);
+  });
+
+  it("retains opposing changes when the total stays flat", () => {
+    const { mini } = curves(data);
+    expect(mini.values[31]).toBe(mini.values[30]);
+    expect(mini.gains[31]).toBe(1);
+    expect(mini.losses[31]).toBe(1);
+    expect(mini.gains[1]).toBe(1);
+    expect(mini.losses[1]).toBe(0);
+    expect(mini.rising.match(/M/g)).toHaveLength(6);
+    expect(mini.falling.match(/M/g)).toHaveLength(4);
   });
 
   it("keeps a common scale and only exports the curve after reveal", () => {
@@ -123,9 +127,13 @@ describe("Rewind", () => {
     expect(openHands.finish).toBe(51);
     const preview = illustration(sample, initial, "2026-12");
     expect(preview).not.toContain(mini.path);
+    expect(preview).not.toContain(mini.rising);
     expect(preview).toContain("4 handpicked examples");
     const image = illustration(sample, { ...initial, reveal: true }, "2026-12");
     expect(image).toContain(mini.path);
+    expect(image).toContain(mini.rising);
+    expect(image).toContain(mini.falling);
+    expect(image).toContain("Step 24 → 25");
     expect(image).toContain("Limit · 3");
     expect(image).toContain("Finish · 2");
   });
@@ -137,7 +145,9 @@ describe("Rewind", () => {
       reveal: true,
       framework: "openHands",
     });
-    expect(final.answer).toBe("2 of 2 would pass with a limit of 100 steps");
+    expect(final.answer).toBe(
+      "2 of 2 pass with a 100-step limit. 2 pass at the finish.",
+    );
     expect(final.savings).toBe(
       "0.0% of 75 recorded steps avoided. Step length and cost vary.",
     );

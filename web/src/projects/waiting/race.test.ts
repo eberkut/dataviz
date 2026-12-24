@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clock, cohort, raceGaps, raceView, readRace } from "./race";
+import { clock, cohort, raceGaps, raceView, readRace, rescues } from "./race";
 import type { RaceData } from "./data";
 
 const initial = readRace(new URLSearchParams(), 3);
@@ -16,6 +16,8 @@ describe("five-way race", () => {
     expect(preview.rows.filter((r) => r.time !== "—")).toHaveLength(1);
     expect(new Set(preview.rows.map((r) => r.width)).size).toBe(1);
     expect(preview.rows.every((r) => !r.late)).toBe(true);
+    expect(preview.rows.every((r) => !r.milestone)).toBe(true);
+    expect(preview.interval).toBe("5 min extra");
     expect(preview.rows.map((r) => r.label).sort()).toEqual([
       "Returned",
       "Running",
@@ -40,14 +42,23 @@ describe("five-way race", () => {
         chess.map(([t]) => [t, 1]),
         { ...initial, decision: "first" },
       ).result,
-    ).toContain("first answer passed");
+    ).toContain("first solution passed");
     expect(first.returned).toBe(1);
-    expect(first.result).toContain("No pass");
+    expect(first.result).toContain("It failed.");
     expect(wait.returned).toBe(2);
     expect(wait.result).toBe(
-      "You waited until 8:50. B returned a passing answer at 6:26.",
+      "You waited until 8:50. B’s passing solution arrived at 6:26, 2:23 early.",
     );
-    expect(wait.context).toBe("2 of 5 finished by 8:50. 1 passed in time.");
+    expect(wait.interval).toBe("E failed → B passed · +2:37");
+    expect(wait.intervalWidth).toBeCloseTo(
+      (100 * (386.42 - 229.687)) / wait.scale,
+    );
+    expect(
+      wait.rows.filter((row) => row.milestone).map((row) => row.letter),
+    ).toEqual(["B", "E"]);
+    expect(wait.context).toBe(
+      "2 of 5 finished by 8:50. 1 passed in time. Testing finds a passing solution. Pick at random and the chance of passing is 1 in 2.",
+    );
     expect(
       wait.rows.filter((r) => r.label === "Passed" && !r.late),
     ).toHaveLength(1);
@@ -63,7 +74,14 @@ describe("five-way race", () => {
     ];
     expect(
       raceView(edge, { ...initial, delay: 1, decision: "reveal" }).result,
-    ).toContain("No pass");
+    ).toContain("under a second late");
+    edge[1][1] = 1;
+    expect(
+      raceView(edge, { ...initial, delay: 1, decision: "wait" }).result,
+    ).toContain("right on the deadline");
+    expect(
+      raceView(chess, { ...initial, delay: 2, decision: "wait" }).result,
+    ).toContain("37 s late");
   });
   it("bounds and validates share parameters", () => {
     expect(
@@ -90,6 +108,41 @@ describe("five-way race", () => {
       ever: 4983,
       cases: [],
     };
+    const race = {
+      task: "example",
+      agent: "codex",
+      model: "gpt-5.2@openai",
+      attempts: chess,
+    } as const;
+    const cases = [
+      race,
+      {
+        ...race,
+        attempts: [
+          [0.1, 0],
+          [120.1, 1],
+          [121, 1],
+          [130, 1],
+          [500, 0],
+        ] as typeof chess,
+      },
+      {
+        ...race,
+        attempts: [
+          [1, 1],
+          [90, 1],
+          [100, 1],
+          [110, 1],
+          [500, 0],
+        ] as typeof chess,
+      },
+    ];
+    const sample = { ...data, cases };
+    expect(rescues(sample, 2)[0].number).toBe("1 of 3");
+    expect(rescues(sample, 5).map((r) => r.number)).toEqual([
+      "2 of 3",
+      "857 of 8,197",
+    ]);
     const blind = [229560, 230246, 230614, 230452, 229848, 229222];
     expect(cohort(data, 5, blind).map((r) => [r.count, r.total])).toEqual([
       [18054, 40985],

@@ -109,9 +109,11 @@ export function playback(data: RewindData, state: Position) {
     total += stop!;
   }
   const limit = `with a limit of ${step} ${step === 1 ? "step" : "steps"}`;
-  const answer = `${passing} of ${cohort.length} would pass ${limit}`;
+  const answer = reveal
+    ? `${passing} of ${cohort.length} pass with a ${step}-step limit. ${final} pass at the finish.`
+    : `${passing} of ${cohort.length} would pass ${limit}`;
   const result = reveal
-    ? `${final} passed at the finish. ${passing - lost} passed at both points, ${lost} lost a pass and ${gained} gained one.`
+    ? `By the finish, ${lost} lost a pass and ${gained} gained one. ${passing - lost} passed at both points.`
     : "";
   const savings = reveal
     ? `${((100 * avoided) / total).toFixed(1)}% of ${total.toLocaleString("en-US")} recorded steps avoided. Step length and cost vary.`
@@ -129,38 +131,70 @@ export function playback(data: RewindData, state: Position) {
 
 const colors = { fail: "#69738b", pass: "#79dcb2", lost: "url(#lost)" };
 
-// A flip contributes one change to the cohort total at that step.
-export function passCounts(cohort: number[][]) {
-  const counts = Array<number>(101).fill(0);
+// Keep each change, including gains and losses that cancel in the total.
+function trace(cohort: number[][]) {
+  const gains = Array<number>(101).fill(0);
+  const losses = Array<number>(101).fill(0);
   for (const [, ...flips] of cohort)
     flips.forEach((step, index) => {
-      counts[step]! += index % 2 ? -1 : 1;
+      const counts = index % 2 ? losses : gains;
+      counts[step]! += 1;
     });
-  for (let step = 1; step <= 100; step++) counts[step]! += counts[step - 1]!;
-  return counts;
+  const values = [0];
+  for (let step = 1; step <= 100; step++)
+    values.push(values[step - 1]! + gains[step]! - losses[step]!);
+  return { values, gains, losses };
 }
 
-// Keep the scale fixed when the reader switches frameworks.
+// One short stroke per change, centred on the same step as the curve.
+function marks(counts: number[], direction: number) {
+  return counts
+    .map((count, step) =>
+      Array.from(
+        { length: count },
+        (_, i) => `M${step} ${direction * (i + 1)}m-.35 0h.7`,
+      ).join(""),
+    )
+    .join("");
+}
+
+// Keep both scales fixed when the reader switches frameworks.
 export function curves(data: RewindData) {
-  const mini = passCounts(data.mini);
-  const openHands = passCounts(data.openHands);
-  const ceiling = Math.ceil(Math.max(1, ...mini, ...openHands) / 50) * 50;
-  function trace(values: number[]) {
+  const mini = trace(data.mini);
+  const openHands = trace(data.openHands);
+  const ceiling =
+    Math.ceil(Math.max(1, ...mini.values, ...openHands.values) / 50) * 50;
+  const above = Math.max(...mini.gains, ...openHands.gains) + 1;
+  const below = Math.max(...mini.losses, ...openHands.losses) + 1;
+  const viewBox = `0 -${above} 100 ${above + below}`;
+  function plot({ values, gains, losses }: ReturnType<typeof trace>) {
     return {
       values,
+      gains,
+      losses,
       finish: values[100]!,
       path: values
         .map((n, i) => (i ? "L" : "M") + i + " " + (ceiling - n))
         .join(""),
+      rising: marks(gains, -1),
+      falling: marks(losses, 1),
     };
   }
-  return { ceiling, mini: trace(mini), openHands: trace(openHands) };
+  return {
+    ceiling,
+    viewBox,
+    above,
+    below,
+    mini: plot(mini),
+    openHands: plot(openHands),
+  };
 }
 
 function exportCurve(data: RewindData, state: Position, x: number) {
   const series = curves(data);
   const { ceiling } = series;
-  const { values, finish, path } = series[state.framework];
+  const { values, finish, path, rising, falling, gains, losses } =
+    series[state.framework];
   const y = (count: number) => 488 - (count * 210) / ceiling;
   const count = values[state.step]!;
   return `<g font-size="21">
@@ -173,9 +207,17 @@ ${[0, ceiling / 2, ceiling].map((n) => `<text x="293" y="${y(n) + 7}" text-ancho
 <path d="${path}V${ceiling}H0Z" fill="#79dcb2" fill-opacity=".52"/>
 <path d="${path}" fill="none" stroke="#1b2546" stroke-width="4" vector-effect="non-scaling-stroke"/>
 </svg>
-<path d="M${x} 256v255" stroke="#1b2546" stroke-width="6"/><path d="M${x} 256v255" stroke="#ffcb47" stroke-width="4"/>
+<path d="M${x} 256v358" stroke="#ffcb47" stroke-width="4"/>
+<svg x="312" y="506" width="800" height="108" viewBox="${series.viewBox}" preserveAspectRatio="none" overflow="visible" stroke-width=".75">
+<path d="M0 0H100" stroke="#69738b" stroke-width=".2"/>
+<path d="${rising}" stroke="#136753"/><path d="${falling}" stroke="#9f3c1a"/>
+</svg>
+<text x="54" y="530" font-weight="bold">Step ${state.step - 1} → ${state.step}</text>
+<text x="54" y="563" fill="#136753">↑ ${gains[state.step]} gained a pass</text>
+<text x="54" y="596" fill="#9f3c1a">↓ ${losses[state.step]} lost a pass</text>
 <circle cx="${x}" cy="${y(count)}" r="8" fill="#ffcb47" stroke="#1b2546" stroke-width="3"/>
-<text x="54" y="497">Examples</text></g>`;
+<text x="54" y="633">Examples</text>
+<text x="1112" y="633" text-anchor="end" font-size="18">Each block above marks a change since the preceding step.</text></g>`;
 }
 
 // Only local labels and numeric values enter the standalone image.
@@ -186,14 +228,14 @@ export function illustration(
 ) {
   const { lanes, answer, result, savings, selected } = playback(data, state);
   const x = 312 + 8 * state.step;
-  const offset = state.reveal ? 255 : 0;
+  const offset = state.reveal ? 392 : 0;
   const height = 940 + offset;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${height}" viewBox="0 0 1200 ${height}" fill="#1b2546" font-family="sans-serif" font-size="24">
 <title>Rewind · ${names[state.framework]} · ${answer}</title>
 <defs><pattern id="lost" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#ffb387"/><path d="M0 8L8 0" stroke="#1b2546" stroke-width="2"/></pattern></defs>
 <rect width="1200" height="${height}" fill="#faf8f1"/>
 <text x="54" y="58" font-family="monospace">ARE WE THERE YET?   /   REWIND   /   ${edition}</text>
-<text x="54" y="126" font-family="serif" font-size="40">${answer}</text>
+<text x="54" y="126" font-family="serif" font-size="34">${answer}</text>
 <text x="54" y="175">${names[state.framework]} · Qwen3-Coder-30B-A3B · SWE-bench Verified · ${lanes.length} handpicked examples</text>
 <text x="54" y="241" font-size="20">Model steps</text>
 ${[0, 25, 50, 75, 100].map((t) => `<text x="${312 + t * 8}" y="241" text-anchor="middle">${t}</text>`).join("")}

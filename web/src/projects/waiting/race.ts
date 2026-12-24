@@ -44,6 +44,12 @@ export function clock(seconds: number) {
 
 type Attempts = RaceData["cases"][number]["attempts"];
 
+function elapsed(seconds: number) {
+  if (seconds < 0.5) return "under a second";
+  if (seconds < 59.5) return Math.round(seconds) + " s";
+  return clock(seconds);
+}
+
 export function raceView(attempts: Attempts, state: RaceState) {
   const { delay, decision } = state;
   const first = attempts[0][0];
@@ -54,32 +60,53 @@ export function raceView(attempts: Attempts, state: RaceState) {
   const byDeadline = attempts.filter(([time]) => time <= deadline);
   const firstPass = attempts.findIndex(([, passed]) => passed);
   const order = lanes(state.index);
-  let result = "One answer is back. Would you take it?";
-  let context = "Choose how long to wait, then see all five grades.";
+  const lane = (rank: number) => String.fromCharCode(65 + order.indexOf(rank));
+  let interval = `${delay} min extra`;
+  let span = deadline - first;
+  let result = "Use the first solution or wait?";
+  let context = "Choose now to see how all five runs finished.";
   if (decision) {
     const cutoff = clock(deadline);
     const choice =
       decision === "first"
-        ? `You took the first at ${cutoff}.`
+        ? `You used the first solution at ${cutoff}.`
         : decision === "wait"
           ? `You waited until ${cutoff}.`
-          : "All five grades revealed.";
-    const letter = String.fromCharCode(65 + order.indexOf(firstPass));
-    let outcome = "All five answers failed.";
-    if (firstPass === 0) outcome = "The first answer passed.";
-    else if (firstPass > 0) {
+          : "All five results.";
+    let outcome = "All five solutions failed.";
+    interval = "No solution passed";
+    span = 0;
+    if (firstPass === 0) {
+      outcome = "The first solution passed.";
+      interval = `${lane(0)} passed first`;
+    } else if (firstPass > 0) {
       const time = attempts[firstPass][0];
-      const arrival = `${letter} returned a passing answer at ${clock(time)}.`;
-      outcome = time <= deadline ? arrival : "No pass in time. " + arrival;
+      span = time - first;
+      interval = `${lane(0)} failed → ${lane(firstPass)} passed · +${elapsed(span)}`;
+      const gap = Math.abs(time - deadline);
+      const margin =
+        gap === 0
+          ? "right on the deadline"
+          : elapsed(gap) + (time > deadline ? " late" : " early");
+      const arrival = `${lane(firstPass)}’s passing solution arrived at ${clock(time)}, ${decision === "first" ? elapsed(span) + " later" : margin}.`;
+      outcome =
+        time <= deadline
+          ? arrival
+          : (decision === "first" ? "It failed. " : "No pass in time. ") +
+            arrival;
     }
     result = choice + " " + outcome;
-    context = `${byDeadline.length} of 5 finished by ${cutoff}. ${byDeadline.filter(([, passed]) => passed).length} passed in time.`;
+    const passes = byDeadline.filter(([, passed]) => passed).length;
+    context = `${byDeadline.length} of 5 finished by ${cutoff}. ${passes} passed in time.`;
+    if (passes && passes < byDeadline.length)
+      context += ` Testing finds a passing solution. Pick at random and the chance of passing is ${passes} in ${byDeadline.length}.`;
   }
   const rows = order.map((rank, i) => {
     const [time, pass] = attempts[rank];
     const visible = decision || rank === 0;
     return {
       letter: String.fromCharCode(65 + i),
+      milestone: !!decision && (rank === 0 || rank === firstPass),
       label: !decision
         ? rank === 0
           ? "Returned"
@@ -96,6 +123,8 @@ export function raceView(attempts: Attempts, state: RaceState) {
     first,
     deadline,
     scale,
+    interval,
+    intervalWidth: (100 * span) / scale,
     result,
     context,
     rows,
@@ -110,7 +139,7 @@ export function cohort(
 ) {
   const rows = [
     ["Random attempt", data.passes, data.groups * 5],
-    ["First back", data.byDelay[0], data.groups],
+    ["First solution", data.byDelay[0], data.groups],
     ["Blind pick at +" + delay + " min", null, data.groups],
     ["Perfect checker at +" + delay + " min", data.byDelay[delay], data.groups],
     ["Perfect checker, no time limit", data.ever, data.groups],
@@ -136,4 +165,27 @@ export function raceGaps(rates: ReturnType<typeof cohort>) {
       })
       .replace("-", "−");
   return { checked: change(rates[3].rate), blind: change(rates[2].rate) };
+}
+
+// A rescue counts once per group, even when several later answers pass.
+export function rescues(data: RaceData, delay: number) {
+  const examples = data.cases.filter(({ attempts }) => {
+    const [first, passed] = attempts[0];
+    return (
+      !passed &&
+      attempts.some(([time, grade]) => grade && time <= first + delay * 60)
+    );
+  }).length;
+  return [
+    { label: "Handpicked races", count: examples, total: data.cases.length },
+    {
+      label: "All qualifying races",
+      count: data.byDelay[delay] - data.byDelay[0],
+      total: data.groups,
+    },
+  ].map(({ label, count, total }) => ({
+    label,
+    share: (100 * count) / total,
+    number: `${count.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`,
+  }));
 }

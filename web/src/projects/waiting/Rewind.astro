@@ -13,8 +13,9 @@ const initial = playback(data, state);
 
 <section class="rewind" aria-label="Choose a stopping step">
   <p class="rw-lede">
-    Set one step limit for all 500 runs. Would more runs pass if you stopped
-    there or let them finish?
+    A coding agent can fix a bug, then break the fix. Choose a step limit for
+    500 tasks. How many solutions would pass the tests if the agent stopped
+    there?
   </p>
   <div class="rw-toolbar">
     <select id="rw-agent" aria-label="Agent framework" disabled>
@@ -56,8 +57,12 @@ const initial = playback(data, state);
     </div>
   </div>
   <p class="rw-caption">
-    Runs that ended before your limit keep their final grade. The agent couldn’t
-    see the grades. We picked eight examples for the timelines below.
+    Each step is one model response. Runs that ended earlier keep their last
+    grade. The agent couldn’t see the test results. The timelines show eight
+    handpicked runs.{" "}
+    <span id="rw-units" hidden>
+      Each block below the curve marks a change since the previous step.
+    </span>
   </p>
   <div class="rw-chart" style="--step:25%">
     <div class="rw-axis">
@@ -125,6 +130,31 @@ const initial = playback(data, state);
           <b id="rw-value"></b>
         </span>
       </div>
+      <div class="rw-changes" aria-hidden="true">
+        <b id="rw-pair"></b>
+        <span>
+          ↑ <b id="rw-gained"></b> gained a pass
+        </span>
+        <span>
+          ↓ <b id="rw-lost"></b> lost a pass
+        </span>
+      </div>
+      <svg
+        id="rw-events"
+        aria-hidden="true"
+        preserveAspectRatio="none"
+        stroke-width=".75"
+      >
+        <path d="M0 0H100" stroke="var(--slate)" stroke-width=".2" />
+        <line
+          id="rw-event-cursor"
+          stroke="var(--gold)"
+          stroke-width="3"
+          vector-effect="non-scaling-stroke"
+        />
+        <path id="rw-rising" stroke="#136753" />
+        <path id="rw-falling" stroke="var(--red)" />
+      </svg>
     </div>
     <div class="rw-rows">
       {initial.lanes.map((lane, index) => (
@@ -208,8 +238,13 @@ const initial = playback(data, state);
       patch can still have bugs.
     </p>
     <p>
-      For all 500 runs we compare the grade at your limit with the submitted
-      result. Only recorded steps beyond your limit count as steps saved.
+      The curve counts passing runs at each step. Each mark below it represents
+      one task that gained or lost a pass since the previous step. A task can
+      change more than once.
+    </p>
+    <p>
+      The summary compares the grade at your limit with the submitted result for
+      all 500 runs. Only recorded steps beyond your limit count as steps saved.
     </p>
     <p>
       This independent replay uses{" "}
@@ -240,6 +275,9 @@ const initial = playback(data, state);
   const totals = curves(data);
   const navigation = createNavigation(history);
   const el = (id: string) => document.getElementById("rw-" + id)!;
+  el("events").setAttribute("viewBox", totals.viewBox);
+  el("event-cursor").setAttribute("y1", String(-totals.above));
+  el("event-cursor").setAttribute("y2", String(totals.below));
   const agent = el("agent") as HTMLSelectElement;
   const step = el("step") as HTMLInputElement;
   const rows = document.querySelectorAll<HTMLButtonElement>(".rw-row");
@@ -253,7 +291,7 @@ const initial = playback(data, state);
     const line = field.parentElement!;
     field.textContent = value;
     line.hidden = !value;
-    if (value && !line.dataset.measure) {
+    if (value) {
       line.dataset.measure = value
         .replace(/\d+(?:[,.]\d+)?/g, (n) =>
           n.includes(",") ? n : n.includes(".") ? "100.0" : "100",
@@ -270,14 +308,29 @@ const initial = playback(data, state);
     step.value = String(state.step);
     el("number").textContent = step.value;
     el("grade").textContent = state.reveal ? "Final" : "At " + step.value;
-    el("trend").hidden = !state.reveal;
+    el("trend").hidden = el("units").hidden = !state.reveal;
     if (state.reveal) {
       const { ceiling } = totals;
-      const { values, path, finish } = totals[state.framework];
+      const { values, path, finish, gains, losses, rising, falling } =
+        totals[state.framework];
+      const pair = `Step ${state.step - 1} → ${state.step}`;
+      el("pair").textContent = pair;
+      el("gained").textContent = String(gains[state.step]);
+      el("lost").textContent = String(losses[state.step]);
+      const events = el("events");
+      if (events.dataset.framework !== state.framework) {
+        events.dataset.framework = state.framework;
+        el("rising").setAttribute("d", rising);
+        el("falling").setAttribute("d", falling);
+      }
+      el("event-cursor").setAttribute("x1", step.value);
+      el("event-cursor").setAttribute("x2", step.value);
       const count = values[state.step]!;
+      const changes = `From step ${state.step - 1} to ${state.step}, ${gains[state.step]} gained a pass and ${losses[state.step]} lost a pass.`;
+      step.setAttribute("aria-valuetext", `Step ${state.step}. ${changes}`);
       el("trend").setAttribute(
         "aria-label",
-        `Passing runs by step limit. At 25 steps, ${values[25]}. At 50, ${values[50]}. At 75, ${values[75]}. At the finish, ${finish}. Use the stopping step slider to inspect each limit.`,
+        `Passing runs by step limit. At 25 steps, ${values[25]}. At 50, ${values[50]}. At 75, ${values[75]}. At the finish, ${finish}. ${changes} Use the stopping step slider to inspect each limit.`,
       );
       el("graph").setAttribute("viewBox", "0 0 100 " + ceiling);
       el("line").setAttribute("d", path);
@@ -294,6 +347,8 @@ const initial = playback(data, state);
       value.classList.toggle("below", count > ceiling / 2);
       value.classList.toggle("before", state.step > 75);
       value.classList.toggle("center", state.step >= 25 && state.step <= 75);
+    } else {
+      step.removeAttribute("aria-valuetext");
     }
     readout("count", answer);
     readout("result", result);
