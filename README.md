@@ -8,6 +8,10 @@ includes the data and the steps to reproduce its calculations.
 
 ## Publications
 
+[**Dehors quand même**](https://eberkut.github.io/dataviz/dehors-quand-meme/) (French) asks how
+often a change of departure time would have let you walk between showers in metropolitan France.
+[Method](docs/methodology/weather.md) · [Data and attribution](data/weather/README.md)
+
 [**Are We There Yet?**](https://eberkut.github.io/dataviz/are-we-there-yet/) (English) lets you
 decide when to stop a coding agent, how long to wait for a passing answer and whether to restart.
 [Method](docs/methodology/waiting.md) · [Data and attribution](data/waiting/README.md)

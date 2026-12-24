@@ -1,7 +1,8 @@
-name: Measure weather coverage
+name: Refresh weather
 "on":
   schedule:
     - cron: '23 7 11 * *'
+    - cron: '23 7 18 2 *'
   workflow_dispatch:
     inputs:
       scope:
@@ -18,7 +19,7 @@ concurrency:
 
 env:
   UV_LOCKED: '1'
-  SCOPE: ${{ inputs.scope || 'inventory' }}
+  SCOPE: ${{ inputs.scope || github.event.schedule == '23 7 18 2 *' && 'national' || 'inventory' }}
 
 jobs:
   inventory:
@@ -30,6 +31,7 @@ jobs:
     outputs:
       # Retried jobs need the inventory's attempt, including previously successful groups.
       batch: ${{ github.run_id }}-${{ github.run_attempt }}
+      scope: ${{ env.SCOPE }}
       remaining: ${{ steps.select.outputs.remaining }}
     steps:
       - &checkout
@@ -43,7 +45,7 @@ jobs:
       - id: select
         name: Freeze inventory and validate the matrix
         run: |
-          uv run --no-default-groups --group research python -m dataviz.pipelines.weather inventory \
+          uv run --no-default-groups --group pipelines python -m dataviz.pipelines.weather inventory \
             --scope "$SCOPE" --output .local/weather/inventory.json
           jq -e '.groups | length <= 256 and all(.[]; test("^[0-9]{2,3}\\z"))' .local/weather/inventory.json
           jq -r '"remaining=" + ((.groups - ["29","75","973"]) | tojson)' .local/weather/inventory.json >> "$GITHUB_OUTPUT"
@@ -60,7 +62,7 @@ jobs:
 
   smoke:
     needs: inventory
-    if: inputs.scope == 'smoke' || inputs.scope == 'national'
+    if: needs.inventory.outputs.scope == 'smoke' || needs.inventory.outputs.scope == 'national'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -81,7 +83,7 @@ jobs:
         env:
           CODE: ${{ matrix.code }}
         run: |
-          uv run --no-default-groups --group research python -m dataviz.pipelines.weather group \
+          uv run --no-default-groups --group pipelines python -m dataviz.pipelines.weather group \
             --inventory .local/weather/inventory.json --code "$CODE" --output ".local/weather/groups/$CODE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -110,23 +112,23 @@ jobs:
           path: .local/weather/groups
       - name: Check the reference stations in Python and Chromium
         run: |
-          uv run --no-default-groups --group research python -m dataviz.pipelines.weather collect \
+          uv run --no-default-groups --group pipelines python -m dataviz.pipelines.weather collect \
             --inventory .local/weather/inventory.json --groups .local/weather/groups \
-            --output .local/weather/report.json --smoke-only
+            --output .local/weather/qualified/report.json --smoke-only
           web/node_modules/.bin/playwright install --with-deps chromium
           node web/tests/weather-reference.ts .local/weather/groups
       - &report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: report-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
-          path: .local/weather/report.json
+          path: .local/weather/qualified/report.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
 
   national:
     needs: [inventory, validate-smoke]
-    if: inputs.scope == 'national'
+    if: needs.inventory.outputs.scope == 'national'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -153,9 +155,28 @@ jobs:
           pattern: group-${{ needs.inventory.outputs.batch }}-*
           merge-multiple: true
           path: .local/weather/groups
-      - name: Check complete inventory coverage
+      - name: Check inventory coverage and qualify dated sites
         run: |
-          uv run --no-default-groups --group research python -m dataviz.pipelines.weather collect \
+          uv run --no-default-groups --group pipelines python -m dataviz.pipelines.weather.qualification \
             --inventory .local/weather/inventory.json --groups .local/weather/groups \
-            --output .local/weather/report.json
+            --metadata data/weather/positions.json --output .local/weather/qualified
       - *report
+      - name: Verify the weather candidate and compare with the active edition
+        run: |
+          uv run --no-default-groups --group pipelines python -m dataviz.pipelines.weather.snapshot pack \
+            --qualified .local/weather/qualified --output .local/candidate/weather > "$RUNNER_TEMP/changes.json"
+          {
+            echo '```json'
+            jq . "$RUNNER_TEMP/changes.json"
+            jq '{stationCount, exclusions}' .local/weather/qualified/qualification.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: weather-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .local/candidate/weather/manifest.json
+            .local/candidate/weather/*.gz
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

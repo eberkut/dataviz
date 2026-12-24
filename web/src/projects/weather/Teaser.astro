@@ -1,0 +1,62 @@
+---
+import { href, type Project } from "../../lib/registry";
+import { initial, site } from "./data";
+import { edition } from "./model";
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const { counts, coverage } = initial;
+---
+
+<article class="feature weather-feature" lang={project.lang}>
+  <div class="illustration">
+    <img src={href(project.image)} alt="" width="640" height="304" />
+  </div>
+  <div class="story">
+    <p class="eyebrow">
+      {project.title} &nbsp; / &nbsp; {project.language}
+    </p>
+    <h2>{project.question}</h2>
+    <p>
+      À la station de {site.name}, on compte{" "}
+      <b>
+        {counts.fixed}&nbsp;jours sur&nbsp;{coverage.complete}
+      </b>{" "}
+      sans pluie de 10&nbsp;h à 13&nbsp;h. En décalant la balade d’une heure au
+      plus, on passe à <b>{counts.flex}&nbsp;jours</b>.
+    </p>
+    <small>
+      Météo-France · 10–16 janvier, <span>{edition.replace("-", "–")}</span>
+    </small>
+    <a class="primary" href={href(project.slug)}>
+      Explorer {project.title} <span>↗</span>
+    </a>
+  </div>
+</article>
+
+<style>
+  .weather-feature {
+    --ink: #123954;
+    --red: #006862;
+    color: var(--ink);
+    background: #e8f4f8;
+  }
+  .illustration {
+    background: #ccedf8;
+  }
+  .illustration img {
+    height: 100%;
+    object-fit: cover;
+  }
+  small span {
+    white-space: nowrap;
+  }
+  small {
+    color: #35566a;
+  }
+  .primary:hover {
+    background: #006862;
+  }
+</style>

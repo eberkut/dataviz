@@ -26,4 +26,7 @@ def reports($job):
  gaps: [$groups[] | select(.conclusion != "success" or .artifact != "present") | .code],
  unexpected: ($history | with_entries(select(.key as $name |
      ($name | test("^(smoke|national) [(]")) and ($groups | map(.name) | index($name) == null)))),
- validation: reports("validate-smoke"), collection: reports("collect")}
+ validation: reports("validate-smoke"),
+ collection: (reports("collect") | map(. + {
+     candidate: evidence("weather-candidate-\($start.run_id)-\(.run_attempt)")
+ }))}

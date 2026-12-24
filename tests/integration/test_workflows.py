@@ -50,8 +50,12 @@ def test_pinned_actions_and_upload_allowlist():
         ("weather", "inventory"): {".local/weather/inventory.json"},
         ("weather", "smoke"): {".local/weather/groups/${{ matrix.code }}/"},
         ("weather", "national"): {".local/weather/groups/${{ matrix.code }}/"},
-        ("weather", "validate-smoke"): {".local/weather/report.json"},
-        ("weather", "collect"): {".local/weather/report.json"},
+        ("weather", "validate-smoke"): {".local/weather/qualified/report.json"},
+        ("weather", "collect"): {
+            ".local/weather/qualified/report.json",
+            ".local/candidate/weather/manifest.json",
+            ".local/candidate/weather/*.gz",
+        },
         ("refresh-prices", "candidate"): {
             ".local/candidate/prices/prices.json",
             ".local/candidate/prices/manifest.json",
@@ -74,8 +78,12 @@ def test_pinned_actions_and_upload_allowlist():
                         assert step["if"] == steps[i - 1]["if"]
                         check_scan(steps[i - 1], "web/dist/")
                     else:
-                        assert set(step["with"]["path"].splitlines()) == allowed.pop((name, key))
-    assert not allowed
+                        paths = set(step["with"]["path"].splitlines())
+                        expected = allowed[name, key]
+                        assert paths
+                        assert paths <= expected
+                        allowed[name, key] = expected - paths
+    assert not any(allowed.values())
 
 
 def check_scan(step, path):

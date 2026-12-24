@@ -1,0 +1,438 @@
+---
+import "./weather.css";
+import Coast from "./Coast.astro";
+import { margins, readState, type Study } from "./model";
+import { siteLabel } from "./stations";
+import type { Site } from "./stations";
+import "./finder.css";
+import "./locator.css";
+import {
+  answer,
+  lead,
+  benefit,
+  curve,
+  period,
+  marginLabel,
+  dayDetail,
+  pickDay,
+  calendar,
+  quality,
+  qualityNote,
+  explainBest,
+  months,
+  weeks,
+} from "./view";
+interface Props {
+  sites: Site[];
+  site: Site;
+  initial: Study;
+  retrieved: string;
+  area: string;
+  expanded: boolean;
+  digest: string;
+}
+const { site, sites, initial, retrieved, area, expanded, digest } = Astro.props;
+const state = readState(new URLSearchParams(), [site.id]);
+const example = pickDay(initial, state);
+const periods = weeks(initial, state);
+---
+
+<div
+  id="weather-root"
+  data-sha256={digest}
+  data-expanded={expanded ? "true" : "false"}
+  data-examples={expanded ? undefined : JSON.stringify(sites)}
+  data-opening={JSON.stringify(site)}
+  data-retrieved={retrieved}
+>
+  <nav aria-label="Dans cette page" class="weather-nav">
+    <a href="#jours">Journées</a>
+    <a href="#comparison" id="compare-link" hidden>
+      Comparer
+    </a>
+    <a href="#sources">Méthode</a>
+  </nav>
+  <div class="opening">
+    <div>
+      <p class="eyebrow">Dehors quand même · {area} · 2006–2025</p>
+      <h1>Et si on décalait la balade&nbsp;?</h1>
+      <p class="intro-line" id="intro">
+        {lead(state, initial)}
+      </p>
+    </div>
+    <Coast />
+  </div>
+  <p id="notice" hidden></p>
+  <details id="find-station" hidden>
+    <summary>
+      {expanded
+        ? "Chercher une commune ou une station"
+        : "Choisir une station sur la carte"}
+    </summary>
+    <div class="finder">
+      <div class="lookup">
+        <label for="query">
+          {expanded
+            ? "Commune, code postal ou station"
+            : "Nom ou numéro de station"}
+        </label>
+        <input
+          id="query"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder={expanded ? "Ex. La Rochelle, 17000" : "Ex. Lanvéoc"}
+        />
+        <a class="finder-jump" href="#locator">
+          Voir la carte
+        </a>
+        <p id="finder-status" role="status"></p>
+        <div id="places"></div>
+        <p id="near"></p>
+        <div id="matches"></div>
+        <div id="unavailable"></div>
+        <button id="more-sites" hidden>
+          Voir la suite
+        </button>
+        <button id="retry-index" hidden>
+          Réessayer
+        </button>
+      </div>
+      <div>
+        <div id="locator" tabindex="-1"></div>
+        <a class="finder-jump" href="#query">
+          Retour à la recherche
+        </a>
+      </div>
+    </div>
+    <p class="scope">
+      {expanded
+        ? "Les distances sont calculées à partir de la position de la station à l’époque des relevés."
+        : "Six emplacements en Bretagne."}{" "}
+      Le relief et le littoral peuvent changer la pluie d’un lieu à l’autre.
+    </p>
+    {expanded && (
+      <p class="scope">
+        Communes et codes postaux ·{" "}
+        <a href="https://geo.api.gouv.fr/decoupage-administratif/communes">
+          API Découpage administratif 2026
+        </a>{" "}
+        · IGN et contributeurs d’OpenStreetMap ·{" "}
+        <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.
+        La recherche reste dans ce navigateur.
+      </p>
+    )}
+  </details>
+  <details id="customize" hidden>
+    <summary>
+      {expanded
+        ? "Changer de date ou de durée"
+        : "Changer de lieu, de date ou de durée"}
+    </summary>
+    <div id="choices">
+      <label hidden={expanded}>
+        Station
+        <select id="station">
+          {(expanded ? [] : sites).map((s) => (
+            <option value={s.id}>{siteLabel(s)}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Jour
+        <select id="date">
+          {Array.from({ length: 31 }, (_, i) => (
+            <option value={i + 1}>{i + 1}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Mois
+        <select id="month">
+          {months.map((m, i) => (
+            <option value={i + 1}>{m}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Période
+        <select id="days">
+          <option value="7">7 jours</option>
+          <option value="1">1 jour</option>
+        </select>
+      </label>
+      <label>
+        Balade
+        <select id="duration">
+          {[1, 2, 3, 4, 5, 6].map((h) => (
+            <option value={h * 60}>{h} h</option>
+          ))}
+        </select>
+      </label>
+      <button id="reset">Réinitialiser</button>
+    </div>
+  </details>
+  <p id="loading" role="status"></p>
+  <div id="problem" hidden>
+    <p role="alert">Les relevés n’ont pas pu être chargés ou vérifiés.</p>
+    <button id="retry">Réessayer</button>
+  </div>
+  <div id="fallback" hidden></div>
+  <div id="results">
+    <div id="period" set:html={period(site, state, initial)} />
+    <p id="position" hidden></p>
+    <h2 id="score-title">Jours au sec selon l’heure de départ</h2>
+    <div
+      id="answer"
+      role="status"
+      aria-labelledby="score-title"
+      aria-atomic="true"
+      set:html={answer(state, initial)}
+    />
+    <div id="sparse" hidden>
+      <button id="broaden">Voir la semaine du 26 février</button>
+    </div>
+    <div id="supported">
+      <p id="benefit">
+        <span id="gain">{benefit(state, initial)}</span>{" "}
+        <button hidden id="see-day"></button>
+      </p>
+      <p id="interpretation">
+        Quand l’heure varie, on choisit le départ après coup, en sachant quand
+        il a plu.{" "}
+        <a id="quality-link" href="#checks">
+          {qualityNote(initial)}
+        </a>
+      </p>
+      <div class="scene">
+        <section aria-labelledby="fixed">
+          <h2 id="fixed">
+            Quelle heure fixe donne le plus de jours au sec&nbsp;?
+          </h2>
+          <p class="axis">
+            Jours au sec en partant toujours à la même heure · un point toutes
+            les six minutes
+          </p>
+          <div id="curve" set:html={curve(state, initial)} />
+          <div id="adjust" hidden>
+            <label for="departure">
+              Départ <b id="time"></b>
+            </label>
+            <div class="scrub">
+              <button id="earlier" aria-label="Six minutes plus tôt">
+                −
+              </button>
+              <input id="departure" type="range" min="540" step="6" />
+              <button id="later-step" aria-label="Six minutes plus tard">
+                +
+              </button>
+            </div>
+          </div>
+        </section>
+        <section class="aside">
+          <div id="freedom" hidden>
+            <label>
+              Marge de départ
+              <select id="flex">
+                {margins.map((m) => (
+                  <option value={m}>{marginLabel(m)}</option>
+                ))}
+              </select>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="later" /> Je peux retarder le départ,
+              mais pas l’avancer
+            </label>
+            <p id="margin-result"></p>
+          </div>
+          <p id="explain" set:html={explainBest(state, initial)} />
+          <button id="best" hidden>
+            Essayer cet horaire
+          </button>
+        </section>
+      </div>
+    </div>
+
+    <div id="tools" hidden>
+      <button id="share">Partager</button>
+      <button id="png">PNG ↓</button>
+      <button id="svg">SVG ↓</button>
+      <a id="download" hidden>
+        Télécharger
+      </a>
+      <span role="status" id="message"></span>
+      <input id="link" aria-label="Lien de cette vue" readonly hidden />
+    </div>
+  </div>
+  <section id="jours" tabindex="-1">
+    <h2>Entre les averses</h2>
+    <p id="day-context">
+      {siteLabel(site)} · Départ souhaité à 10 h (trait noir) · 3 h de marche ·
+      De 9 h à 11 h
+    </p>
+    <div class="explorer">
+      <div>
+        <div id="inspect" hidden>
+          <button id="previous" aria-label="Année précédente">
+            ←
+          </button>
+          <select id="year" aria-label="Année de la période"></select>
+          <button id="next" aria-label="Année suivante">
+            →
+          </button>
+        </div>
+        <div
+          id="calendar"
+          inert
+          set:html={calendar(
+            periods.find((w) => w.rows.includes(example))!.rows,
+            state,
+            example,
+          )}
+        />
+      </div>
+      <div>
+        <div role="status" id="detail" set:html={dayDetail(example, state)} />
+        <ul class="legend">
+          <li>Sans pluie mesurable</li>
+          <li>Pluie</li>
+          <li>Relevé absent ou écarté</li>
+          <li>Balade dans la marge</li>
+          <li id="outside" hidden>
+            Balade hors marge
+          </li>
+        </ul>
+      </div>
+    </div>
+    <details id="history">
+      <summary>Toutes les journées de 2006 à 2025</summary>
+      <div
+        id="chronology"
+        set:html={periods
+          .map((w) => calendar(w.rows, state, null, w.label))
+          .join("")}
+      />
+    </details>
+  </section>
+  <section id="comparison" hidden>
+    <div>
+      <h2>Et ailleurs&nbsp;?</h2>
+      <p id="scenario"></p>
+      <label>
+        <span id="compare-label"></span>
+        <select id="compare" hidden={expanded}>
+          <option value="">Aucune autre station</option>
+          {(expanded ? [] : sites).map((s) => (
+            <option value={s.id}>{siteLabel(s)}</option>
+          ))}
+        </select>
+      </label>
+      <div class="other-actions">
+        <button id="find-other">
+          {expanded ? "Chercher une station" : "Choisir sur la carte"}
+        </button>
+        <button id="clear-other" hidden>
+          Retirer la comparaison
+        </button>
+      </div>
+    </div>
+    <div>
+      <p id="pair-hint">
+        On compare les deux stations aux mêmes dates, avec les mêmes horaires.
+        Si un relevé manque entre 9 h et 18 h à l’une des stations, la journée
+        est écartée pour les deux.
+      </p>
+      <div id="pair" role="status"></div>
+      <button id="retry-pair" hidden>
+        Réessayer la comparaison
+      </button>
+    </div>
+  </section>
+  <noscript>
+    Exemple à {siteLabel(site)}. Activez JavaScript pour changer de station, de
+    date ou d’horaire.
+  </noscript>
+  <section id="sources">
+    <div>
+      <h2>Comment lire ces résultats&nbsp;?</h2>
+      <p>
+        Le pluviomètre mesure la pluie en un point. Sur le reste du trajet, il a
+        pu pleuvoir. Ces résultats décrivent les années 2006 à 2025.
+      </p>
+    </div>
+    <div>
+      <details>
+        <summary>
+          Quand considère-t-on qu’une balade était possible au sec&nbsp;?
+        </summary>
+        <p>
+          Pour marcher de 10 h à 13 h au sec, les 30 relevés de six minutes de
+          10 h 06 à 13 h inclus doivent tous indiquer 0 mm. On teste les départs
+          toutes les six minutes. Chaque journée compte une seule fois.
+        </p>
+        <p>
+          Le cadre plein indique le départ au sec le plus proche dans la marge
+          choisie. À distance égale, on retient le plus tôt. Le cadre en
+          pointillé indique une possibilité hors marge, exclue du décompte avec
+          marge.
+        </p>
+        <p>
+          On choisit le meilleur horaire fixe sur l’ensemble des journées. La
+          balade doit se terminer à 18 h au plus tard. Pour trois heures de
+          marche, le dernier départ est donc à 15 h.
+        </p>
+      </details>
+      <details>
+        <summary>Quelles dates peut-on comparer&nbsp;?</summary>
+        <p>
+          Il faut 90 relevés utilisables entre 9 h et 18 h, heure locale, pour
+          retenir une journée. Il faut aussi au moins 80 % des dates et dix
+          années représentées pour afficher une estimation. Pour deux stations,
+          les dates communes doivent remplir ces mêmes conditions.
+        </p>
+        <p>
+          On ne mélange pas les relevés des différents emplacements d’une
+          station qui a déménagé. La dernière période s’arrête au plus tard le
+          31 décembre 2025.
+        </p>
+      </details>
+      <details id="checks">
+        <summary>Comment les relevés sont-ils contrôlés&nbsp;?</summary>
+        <p id="quality">{quality(initial)}</p>
+        <p>
+          On retient les codes 0, 1 et 9. Une mesure douteuse ou manquante ne
+          compte jamais comme du temps sec.
+        </p>
+      </details>
+    </div>
+    <div class="weather-credits">
+      <div>
+        <p>
+          Météo-France ·{" "}
+          <a href="https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-6-minutes">
+            Pluie en six minutes
+          </a>{" "}
+          ·{" "}
+          <a href="https://www.data.gouv.fr/datasets/informations-sur-les-stations-metadonnees">
+            Historique des stations
+          </a>{" "}
+          ·{" "}
+          <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">
+            Licence Ouverte 2.0
+          </a>
+          . Relevés téléchargés le{" "}
+          {new Date(retrieved).toLocaleDateString("fr-FR", {
+            dateStyle: "long",
+            timeZone: "UTC",
+          })}
+          .
+        </p>
+        <slot />
+      </div>
+      <a href="#main">Revenir au départ ↑</a>
+    </div>
+  </section>
+</div>
+<script>
+  import "./interactive";
+</script>

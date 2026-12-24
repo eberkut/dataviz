@@ -1,0 +1,113 @@
+.locator {
+  min-width: 0;
+  font-size: 0.88rem;
+}
+.locator-actions,
+.locator-neighbours:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-block: 0.5rem;
+}
+.locator select {
+  flex: 1 1 14rem;
+  font-size: inherit;
+}
+.locator > svg {
+  background: #d7eef8;
+  width: 100%;
+  height: clamp(280px, 42vh, 430px);
+  display: block;
+}
+.locator-land {
+  fill: #e6eee8;
+  stroke: #7295a7;
+  stroke-width: 0.8;
+}
+.locator-area {
+  fill: #fffdf5;
+}
+.locator circle {
+  fill: var(--sea);
+  stroke: white;
+  stroke-width: 1;
+}
+.locator .locator-sparse {
+  fill: white;
+  stroke: #476576;
+  stroke-width: 1.4;
+}
+.locator .locator-current,
+.locator-other {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.locator-other {
+  stroke: var(--red);
+}
+.locator-center {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.locator text {
+  fill: var(--ink);
+  stroke: var(--paper);
+  paint-order: stroke;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+  font-weight: 750;
+}
+.locator-key {
+  padding-top: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.8rem;
+  flex-wrap: wrap;
+}
+.locator-key span {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.locator-key span::before {
+  content: "";
+  flex: none;
+  width: 0.68em;
+  height: 0.68em;
+  border: 2px solid;
+}
+.locator-key .locator-compared::before {
+  transform: rotate(45deg);
+  border-color: var(--red);
+  background: white;
+}
+.locator-key .locator-place::before {
+  content: "+";
+  border: none;
+  line-height: 0.68;
+  font-weight: 800;
+}
+.locator-key .locator-available::before,
+.locator-key .locator-incomplete::before {
+  background: var(--sea);
+  border-radius: 50%;
+  border-color: var(--sea);
+}
+.locator-key .locator-incomplete::before {
+  background: white;
+  border-color: #476576;
+}
+.locator-neighbours {
+  max-height: 10rem;
+  overflow: auto;
+  padding: 0.4rem;
+}
+.locator-source {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+}

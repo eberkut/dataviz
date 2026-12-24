@@ -1,9 +1,11 @@
+import fixture from "../../../../tests/fixtures/weather/manifest.json";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { afterEach, expect, it, vi } from "vitest";
-import { loadSite, sites, siteLabel, validateGrid } from "./stations";
+import { loadSite, siteLabel, validateGrid } from "./stations";
 
+const { sites } = fixture;
 const signal = new AbortController().signal;
 const station = sites[0];
 function payload(bytes: Uint8Array<ArrayBuffer>) {
@@ -22,7 +24,7 @@ it("distinguishes dated sites that share a station number", () => {
 it.each(sites)(
   "verifies and decompresses $id against the offline grid",
   async (site) => {
-    const bytes = readFileSync("../data/weather/study/" + site.file);
+    const bytes = readFileSync("../tests/fixtures/weather/" + site.file);
     payload(new Uint8Array(bytes));
     const grid = await loadSite(site, signal);
     expect(fetch).toHaveBeenCalledWith("/stations/" + site.file, {
@@ -36,6 +38,17 @@ it.each(sites)(
 
 it.each([
   { id: "../other" },
+  { station: "00000000" },
+  { name: null as unknown as string },
+  { name: "  " },
+  { altitude: 0.5 },
+  { latitude: NaN },
+  { latitude: 91 },
+  { longitude: NaN },
+  { longitude: -181 },
+  { start: "" },
+  { end: "" },
+  { start: "2030-01-01" },
   { sha256: "bad" },
   { file: "/other" },
   { bytes: NaN },

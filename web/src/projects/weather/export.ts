@@ -1,7 +1,8 @@
-import manifest from "../../../../data/weather/study/manifest.json";
 import {
   clock,
+  edition,
   comparison,
+  departureModes,
   departures,
   hour,
   startRanges,
@@ -24,6 +25,23 @@ const date = (iso: string) =>
     year: "numeric",
   });
 
+// Keep names intact in standalone SVGs, including hyphenated communes and site dates.
+function stationLines(site: Site, limit: number) {
+  let label = siteLabel(site);
+  const lines = [];
+  while (label.length > limit) {
+    const cut =
+      Math.max(
+        label.lastIndexOf(" ", limit),
+        label.lastIndexOf("-", limit - 1) + 1,
+      ) || limit;
+    lines.push(label.slice(0, cut));
+    label = label.slice(cut).trimStart();
+  }
+  lines.push(label);
+  return lines.map(escape);
+}
+
 function comparisonPanel(
   a: Site,
   b: Site,
@@ -31,40 +49,52 @@ function comparisonPanel(
   second: Study,
   labels: string[],
 ) {
-  const { coverage, a: left, b: right } = comparison(first, second);
+  const {
+    coverage,
+    a: left,
+    b: right,
+    provisional,
+    slots,
+  } = comparison(first, second);
   const title = `<text x="60" y="38" font-size="29" font-weight="bold">Dates communes · ${coverage.complete} sur ${coverage.total} · années couvertes · ${coverage.years}</text>`;
-  const names = [a, b]
-    .map((s, i) => {
-      const own = [first, second][i].coverage;
-      const support = coverage.eligible
-        ? ""
-        : ` · ${own.complete} dates complètes sur ${own.total}`;
-      return `<text x="60" y="${125 + i * 40}">${escape(siteLabel(s))}${support}</text>`;
-    })
-    .join("");
-  if (!coverage.eligible)
-    return (
-      title +
-      names +
-      `<text x="60" y="80" fill="${orange}">Comparaison impossible · il faut 80 % de dates complètes et au moins 10 années.</text>`
-    );
-  return (
-    title +
-    names +
-    (["fixed", "flex", "any"] as const)
+  const columns = (values: (string | number)[], y: number) =>
+    values
       .map(
-        (field, i) => `
-  <g text-anchor="end" transform="translate(${675 + 220 * i} 0)">
-    <text y="83" font-size="21">${labels[i]}</text>
-    <text y="125" font-weight="bold">${left[field]}</text>
-    <text y="165" font-weight="bold">${right[field]}</text>
-  </g>`,
+        (value, i) =>
+          `<text x="${675 + 220 * i}" y="${y}" text-anchor="end">${value}</text>`,
       )
-      .join("")
-  );
+      .join("");
+  const heading = coverage.eligible
+    ? `<g font-size="21">${columns(departureModes, 75)}${columns(labels, 101)}</g>`
+    : `<text x="60" y="80" fill="${orange}">Comparaison impossible · il faut 80 % de dates complètes et au moins 10 années.</text>`;
+  let y = 142;
+  const rows = (
+    [
+      [a, first, left],
+      [b, second, right],
+    ] as const
+  ).map(([site, result, counts], i) => {
+    const values = coverage.eligible
+      ? `<g font-weight="bold">${columns([counts.fixed, counts.flex, counts.any], y)}</g>`
+      : "";
+    const lines = stationLines(site, 26);
+    const names = lines
+      .map((line, j) => `<text x="60" y="${y + 30 * j}">${line}</text>`)
+      .join("");
+    y += 30 * lines.length;
+    const own = result.coverage;
+    const support = coverage.eligible
+      ? ` · Mesures de code 9 · ${provisional[i]} sur ${slots}`
+      : ` · Dates complètes · ${own.complete} sur ${own.total}`;
+    const detail = `<text x="60" y="${y}" font-size="21">Station ${escape(site.station)}${support}</text>`;
+    y += 42;
+    return names + values + detail;
+  });
+  return { height: y, svg: title + heading + rows.join("") };
 }
 
 export function weatherImage(
+  retrieved: string,
   site: Site,
   state: State,
   result: Study,
@@ -73,7 +103,8 @@ export function weatherImage(
 ): string {
   const { coverage, counts, best, curve, strict, provisional } = result;
   if (!coverage.eligible) throw Error("Insufficient weather coverage");
-  const name = escape(siteLabel(site));
+  const heading = stationLines(site, 36);
+  const extra = (heading.length - 1) * 44;
   const { duration, departure } = state;
   const labels = departures(state);
   const start = new Date("2008-" + state.date).toLocaleDateString("fr-FR", {
@@ -97,6 +128,7 @@ export function weatherImage(
     .map(
       ([label, count, color], i) => `
     <g transform="translate(60 ${299 + 52 * i})">
+      <text y="-25" font-size="19">${departureModes[i]}</text>
       <text>${label}</text>
       <rect x="305" y="-21" width="600" height="22" fill="#dbeaf2"/>
       <rect x="305" y="-21" width="${(600 * count) / total}" height="22" fill="${color}"/>
@@ -149,20 +181,24 @@ export function weatherImage(
     );
   }
   const offset = lines.length * 34;
-  const footer = (other ? 1320 : 1120) + offset;
-  const height = footer + 196;
+  const panel =
+    other && comparisonPanel(site, other.site, result, other.result, labels);
+  const panelTop = 1108 + offset;
+  const footer = panelTop + (panel?.height ?? 12);
+  const height = extra + footer + 196;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${height}" viewBox="0 0 1200 ${height}" fill="${navy}" font-family="Arial, sans-serif" font-size="25">
-  <title>Dehors quand même · ${name} · ${manifest.edition}</title>
+  <title>Dehors quand même · ${escape(siteLabel(site))} · ${edition}</title>
   <defs><pattern id="absent" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M0 8L8 0" stroke="${navy}" stroke-width="2"/></pattern></defs>
   <rect width="1200" height="${height}" fill="white"/>
-  <rect width="1200" height="178" fill="${navy}"/>
+  <rect width="1200" height="${178 + extra}" fill="${navy}"/>
   <g fill="white">
-    <text x="60" y="49" fill="#f8c451" font-weight="bold">DEHORS QUAND MÊME · ${manifest.edition}</text>
+    <text x="60" y="49" fill="#f8c451" font-weight="bold">DEHORS QUAND MÊME · ${edition}</text>
     <text x="1140" y="49" text-anchor="end">Station ${escape(site.station)} · ${site.altitude} m</text>
-    <text x="60" y="108" font-size="46" font-weight="bold">${name} · Balade de ${duration / 60} h</text>
-    <text x="60" y="150" font-size="22">${period} chaque année · 9 h–18 h locales${cutoff}</text>
+    ${heading.map((line, i) => `<text x="60" y="${108 + i * 44}" font-size="${heading.length === 1 ? 40 : 36}" font-weight="bold">${line}</text>`).join("")}
+    <text x="60" y="${150 + extra}" font-size="22">${period} chaque année · 9 h–18 h locales${cutoff}</text>
   </g>
-  <text x="60" y="234" font-size="32" font-weight="bold">Jours au sec selon les heures de départ possibles</text>
+  <g transform="translate(0 ${extra})">
+  <text x="60" y="234" font-size="32" font-weight="bold">Balade de ${duration / 60} h · Jours au sec selon le choix du départ</text>
   ${bars}
   <text x="60" y="440" font-size="22">${total} dates complètes sur ${coverage.total} · ${coverage.years} années · 0 mm pendant toute la balade</text>
   <text x="60" y="468" font-size="22">Dans chaque plage horaire, on choisit le départ après coup, en sachant quand il a plu.</text>
@@ -185,13 +221,14 @@ export function weatherImage(
   ${walk === null ? "" : `<rect x="${60 + 2 * (walk - 540)}" y="954" width="${2 * duration}" height="56" stroke="${navy}" stroke-width="5" fill="none"${day.flex === null ? ' stroke-dasharray="12 7"' : ""}/>`}
   <text x="60" y="1086">0 mm en jaune · Pluie en bleu · Données manquantes hachurées · Pas de 6 min</text>
   ${lines.join("")}
-  ${other ? `<g transform="translate(0 ${1108 + offset})">${comparisonPanel(site, other.site, result, other.result, labels)}</g>` : ""}
+  ${panel ? `<g transform="translate(0 ${panelTop})">${panel.svg}</g>` : ""}
   <g transform="translate(0 ${footer})" font-size="22">
     <rect width="1200" height="196" fill="#eaf5fa"/>
-    <text x="60" y="40">${name} · ${provisional} mesures sur ${90 * total} avec contrôle de premier niveau (code 9).</text>
+    <text x="60" y="40">Station ${escape(site.station)} · Mesures avec contrôle de premier niveau (code 9) · ${provisional} sur ${90 * total}.</text>
     <text x="60" y="78">Dates complètes sans le code 9 · ${strict.complete} sur ${coverage.total}. Mesures à la station, pas de prévision.</text>
-    <text x="60" y="119">Météo-France · précipitations en 6 minutes · Licence Ouverte 2.0 · extraction du ${date(manifest.retrieved)}</text>
-    <text x="60" y="159" font-weight="bold">Étude locale · Bretagne</text>
+    <text x="60" y="119">Météo-France · précipitations en 6 minutes · Licence Ouverte 2.0 · extraction du ${date(retrieved)}</text>
+    <text x="60" y="159" font-weight="bold">Dehors quand même · eberkut.github.io/dataviz/dehors-quand-meme/</text>
+  </g>
   </g>
 </svg>`;
 }

@@ -144,7 +144,7 @@ footer.wrap {
 }
 .collection {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.75rem;
 }
 .feature {
@@ -171,11 +171,11 @@ footer.wrap {
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: clamp(1.2rem, 3vw, 2.4rem);
+  padding: clamp(1.2rem, 2.3cqi, 1.65rem);
   align-items: flex-start;
 }
 .story h2 {
-  font-size: clamp(1.8rem, 3.3vw, 2.9rem);
+  font-size: clamp(1.8rem, 3.2cqi, 2.35rem);
   margin-bottom: 1rem;
 }
 .story small {
@@ -183,8 +183,30 @@ footer.wrap {
 }
 .story .primary {
   margin-top: auto;
-  gap: 1rem;
+  gap: 0.6rem;
+  padding-inline: 1rem;
   align-items: center;
+}
+
+@container (width >= 44rem) {
+  .collection {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (44rem <= width < 61rem) {
+  .feature:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+  }
+  .feature:first-child:nth-last-child(odd) .illustration {
+    width: 46%;
+    aspect-ratio: auto;
+  }
+}
+@container (width >= 61rem) {
+  .collection:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 small {
@@ -250,6 +272,13 @@ small {
   }
   footer a {
     font-size: 0.8rem;
+  }
+}
+@container (width < 21rem) {
+  .story .primary {
+    font-size: 0.9rem;
+    padding-inline: 0.6rem;
+    gap: 0.4rem;
   }
 }
 @container (width < 18rem) {

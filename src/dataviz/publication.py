@@ -94,10 +94,13 @@ def _check_dataset(page: BeautifulSoup, key: str, data: catalog.Dataset) -> str:
     payload = f"{key}-{data.sha256}.json"
     if storage.read(DIST / payload) != data.raw:
         raise ValueError("Download differs from selected production edition")
+    if not page.select_one(f'a[download][href="/dataviz/{payload}"]'):
+        raise ValueError("Missing edition download")
+    if key == "weather":
+        return payload
     embedded = page.select('script#snapshot[type="application/json"]:not([src])')
     if (
         len(embedded) != 1
-        or not page.select_one(f'a[download][href="/dataviz/{payload}"]')
         or embedded[0].get("data-sha256") != data.sha256
         or embedded[0].get("data-supplement")
         != (data.supplement.decode() if data.supplement is not None else None)
@@ -106,6 +109,41 @@ def _check_dataset(page: BeautifulSoup, key: str, data: catalog.Dataset) -> str:
     ):
         raise ValueError("Embedded edition mismatch")
     return payload
+
+
+def _check_files(datasets: dict[str, catalog.Dataset], files: set[str], expected: set[str]) -> None:
+    # Inventory membership excludes absolute paths, traversal and symlinks before any read.
+    for data in datasets.values():
+        for path, raw in data.files.items():
+            if path not in files or path in expected or path.startswith("_astro/"):
+                raise ValueError("Missing or conflicting dataset asset")
+            if storage.read(DIST / path) != raw:
+                raise ValueError("Dataset asset differs from selected production edition")
+            expected.add(path)
+
+
+def _opening_grid(page: BeautifulSoup, data: catalog.Dataset) -> str:
+    roots = page.select("#weather-root")
+    if (
+        len(roots) != 1
+        or roots[0].get("data-sha256") != data.sha256
+        or roots[0].get("data-expanded") != "true"
+        or roots[0].has_attr("data-examples")
+        or roots[0].get("data-retrieved") != json.loads(data.raw)["retrieved"]
+    ):
+        raise ValueError("Weather edition mismatch")
+    expected = json.loads(data.files["directory.json"])["sites"][0]
+    opening = json.loads(str(roots[0].get("data-opening", "null")))
+    if not isinstance(opening, dict) or any(
+        opening.get(field) != value
+        for field, value in expected.items()
+        if field not in {"days", "name", "sourceName"}
+    ):
+        raise ValueError("Opening station mismatch")
+    grid = f"stations/{expected['file']}"
+    if grid not in data.files:
+        raise ValueError("Missing opening grid")
+    return grid
 
 
 def _metadata(
@@ -225,7 +263,7 @@ def _transfer(route: str, assets: set[str]) -> dict[str, int]:
     sizes_by_file = {}
     for f in assets | {filename(route)}:
         data = storage.read(DIST / f)
-        sizes_by_file[f] = len(data if f.endswith(".woff2") else gzip.compress(data))
+        sizes_by_file[f] = len(data if f.endswith((".woff2", ".bin")) else gzip.compress(data))
     size = sum(sizes_by_file.values())
     js = sum(v for k, v in sizes_by_file.items() if k.endswith(".js"))
     if js >= JS_LIMIT or size >= (PAGE_LIMIT if route else HOME_LIMIT):
@@ -240,7 +278,7 @@ def check(*, require_commit: bool = False) -> dict:
         for project in registry.values()
         for part in ["", *project["experiments"]]
     }
-    embedded = {
+    editions = {
         project["slug"] + part: key
         for key, project in registry.items()
         for part in project["experiments"] or [""]
@@ -266,7 +304,7 @@ def check(*, require_commit: bool = False) -> dict:
     pages = {
         p: BeautifulSoup(storage.read(DIST / filename(p)).decode(), "html.parser") for p in routes
     }
-    downloads = {_check_dataset(pages[path], key, datasets[key]) for path, key in embedded.items()}
+    downloads = {_check_dataset(pages[path], key, datasets[key]) for path, key in editions.items()}
     for key, data in datasets.items():
         if data.supplement is not None:
             payload = f"{key}-{storage.digest(data.supplement)}.json"
@@ -275,12 +313,18 @@ def check(*, require_commit: bool = False) -> dict:
             downloads.add(payload)
     expected = static | downloads | {"build.json", "sitemap.xml"} | {filename(p) for p in routes}
     files = inventory(DIST)
+    _check_files(datasets, files, expected)
     imports = _imports(files)
     sizes = {}
     targets = routes | static | downloads
     for route, page in pages.items():
-        _metadata(page, route, stories.get(route), build["revision"], embed=route in embedded)
+        key = editions.get(route)
+        _metadata(
+            page, route, stories.get(route), build["revision"], embed=key not in {None, "weather"}
+        )
         assets = _assets(route, pages, targets)
+        if key == "weather":
+            assets.add(_opening_grid(page, datasets[key]))
         assets.update(_modules(assets, imports))
         expected.update(assets)
         sizes[filename(route)] = _transfer(route, assets)

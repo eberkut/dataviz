@@ -1,10 +1,12 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
-import { expect, type Page } from "@playwright/test";
+import { gunzipSync } from "node:zlib";
+import { expect, type Page, type Response } from "@playwright/test";
 import { beginVisit, waitForPrices, test, projects, prices } from "./site";
 import type { Data } from "../src/projects/prices/schema";
 
 const live = process.env.LIVE === "1";
+const weather = projects.find((project) => project.id === "weather")!;
 
 async function openRevision(page: Page, path: string, revision: string) {
   let attempts = 0;
@@ -87,9 +89,19 @@ function supplement() {
 }
 
 function payload(id: string) {
-  const bytes = readFileSync(
-    live ? `../data/${id}/${id}.json` : `.prepared/${id}.json`,
-  );
+  let file = `.prepared/${id}.json`;
+  if (live) {
+    file = `../data/${id}/${id}.json`;
+    if (id === weather.id) {
+      const { manifest, sha256 } = JSON.parse(
+        readFileSync("../data/snapshots.json", "utf8"),
+      ).active.weather;
+      expect(sha256).toMatch(/^[a-f0-9]{64}$/);
+      expect(manifest).toBe(`data/weather/snapshot/${sha256}.json`);
+      file = "../" + manifest;
+    }
+  }
+  const bytes = readFileSync(file);
   return { bytes, sha256: createHash("sha256").update(bytes).digest("hex") };
 }
 
@@ -112,6 +124,7 @@ test("the build index and downloads match all active editions", async ({
   > = {};
   for (const { id } of projects) {
     const { bytes, sha256 } = payload(id);
+    if (id === weather.id) expect(sha256).toBe(editions[id].sha256);
     datasets[id] = { edition: editions[id].edition, sha256 };
     const path = `${id}-${sha256}.json`;
     const response = await request.get(path);
@@ -140,7 +153,7 @@ test("the build index and downloads match all active editions", async ({
 });
 
 for (const project of projects) {
-  if (project === prices) continue;
+  if (project === prices || project === weather) continue;
   test("published HTML revision for " + project.id, async ({ page }) => {
     if (live) test.setTimeout(120000);
     await openRevision(page, project.slug, expectedRevision());
@@ -307,4 +320,72 @@ test("the published wait comparison changes with the remaining budget", async ({
   await expect(page.locator("#still-result")).toContainText(
     "No clear advantage",
   );
+});
+
+test("the published walk uses the selected station grid and a change of departure", async ({
+  page,
+}) => {
+  if (live) test.setTimeout(240000);
+  const { bytes, sha256 } = payload(weather.id);
+  const manifest = JSON.parse(bytes.toString());
+  const revision = expectedRevision();
+  const production =
+    live ||
+    JSON.parse(readFileSync(".prepared/build.json", "utf8")).profile ===
+      "production";
+  const id = production ? "17300009" : "29120001";
+  const site = manifest.sites.find((row: { id: string }) => row.id === id);
+  expect(site).toBeDefined();
+  const grids: Response[] = [];
+  page.on("response", (response) => {
+    if (response.url().endsWith("/stations/" + site.file) && response.ok())
+      grids.push(response);
+  });
+  await openRevision(page, weather.slug, revision);
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
+  await expect(page.locator("#weather-root")).toHaveAttribute(
+    "data-sha256",
+    sha256,
+  );
+  expect(grids.length).toBeGreaterThan(0);
+  const grid = await grids.at(-1)!.body();
+  expect(createHash("sha256").update(grid).digest("hex")).toBe(site.sha256);
+  const slots = gunzipSync(grid);
+  const [first, last] = manifest.edition.split("-").map(Number);
+  const days: boolean[][] = [];
+  for (let year = first; year <= last; year++) {
+    for (let day = 10; day <= 16; day++) {
+      const offset =
+        ((Date.UTC(year, 0, day) - Date.UTC(first, 0, 1)) / 86400000) * 90;
+      const readings = slots.subarray(offset, offset + 90);
+      expect(readings.length).toBe(90);
+      if (readings.includes(0)) continue;
+      days.push(
+        Array.from({ length: 61 }, (_, i) =>
+          readings.subarray(i, i + 30).every((v) => v === 1 || v === 3),
+        ),
+      );
+    }
+  }
+  const counts = (start: number) => [
+    days.filter((day) => day[start]).length,
+    days.filter((day) =>
+      day.slice(Math.max(0, start - 10), start + 11).some(Boolean),
+    ).length,
+    days.filter((day) => day.some(Boolean)).length,
+  ];
+  const answer = page.locator("#answer strong");
+  await expect(answer).toHaveText(counts(10).map(String));
+  await page.locator("#departure").press("ArrowRight");
+  await expect(page.locator("#departure")).toHaveValue("606");
+  await expect(answer).toHaveText(counts(11).map(String));
+  await openRevision(page, "./", revision);
+  const story = page.locator(
+    `article:has(a[href="${new URL(weather.slug, page.url()).pathname}"])`,
+  );
+  const [fixed, flex] = counts(10);
+  await expect(story.locator("b")).toHaveText([
+    `${fixed} jours sur ${days.length}`,
+    `${flex} jours`,
+  ]);
 });

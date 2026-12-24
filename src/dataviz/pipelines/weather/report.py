@@ -1,10 +1,8 @@
 """Reconcile downloaded groups with the same inventory before measuring national coverage."""
 
-import gzip
 import json
 import re
 from collections import Counter
-from datetime import date
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -15,27 +13,6 @@ from dataviz.pipelines.weather import observations as obs
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-
-def _yearly(grids: dict[str, np.ndarray]) -> list[int]:
-    """Estimate independent group-year chunks including the station keys."""
-    sizes = []
-    for year in range(obs.START.year, obs.END.year):
-        first, stop = YEAR_BOUNDS[year]
-        chunk = bytearray()
-        for station, values in sorted(grids.items()):
-            segment = values[first:stop]
-            if segment.any():
-                chunk.extend(station.encode("ascii"))
-                chunk.extend(segment.tobytes())
-        sizes.append(len(gzip.compress(chunk, compresslevel=6, mtime=0)))
-    return sizes
-
-
-YEAR_BOUNDS = {
-    year: ((date(year, 1, 1) - obs.START).days * 240, (date(year + 1, 1, 1) - obs.START).days * 240)
-    for year in range(obs.START.year, obs.END.year)
-}
 
 
 def _verify(group: dict, directory: Path) -> dict[str, np.ndarray]:
@@ -102,7 +79,6 @@ def collect(inventory: Path, groups: Path, *, smoke_only: bool) -> dict:
             statuses[key] = np.bincount(
                 grids[key][obs.DAYTIME[obs.JANUARY]].ravel(), minlength=batch.MAX_STATUS + 1
             ).tolist()
-        group["annualBytes"] = _yearly(grids)
         group["eligibleCount"] = sum(s["eligible"] for s in group["stations"])
         group["support"] = obs.support(group["stations"])
         results.append(group)
@@ -114,7 +90,6 @@ def collect(inventory: Path, groups: Path, *, smoke_only: bool) -> dict:
     common = np.logical_and.reduce([pair[0] for pair in samples.values()])
     sizes = [item["bytes"] for item in stations.values()]
     p50, p95 = np.percentile(sizes, [50, 95], method="higher")
-    annual = np.sum([group["annualBytes"] for group in results], axis=0)
     return {
         "groups": results,
         "groupCount": len(results),
@@ -143,12 +118,4 @@ def collect(inventory: Path, groups: Path, *, smoke_only: bool) -> dict:
             s["id"] for g in results for s in g["sources"] if s["binding"] == "unverified"
         ],
         "processingMinutes": sum(g["seconds"] for g in results) / 60,
-        "snapshotBytes": int(annual.sum()),
-        "annualBytes": annual.tolist(),
-        "rollover": {
-            "from": "2006-2024",
-            "to": "2007-2025",
-            "reusedBytes": int(annual[1:-1].sum()),
-            "addedBytes": int(annual[-1]),
-        },
     }

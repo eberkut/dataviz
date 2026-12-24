@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import manifest from "../../../../data/weather/study/manifest.json";
+import manifest from "../../../../tests/fixtures/weather/manifest.json";
 import {
   clock,
   comparison,
@@ -19,7 +19,7 @@ function grid(id: string) {
   const { file } = manifest.sites.find((s) => s.id === id)!;
   return gunzipSync(
     readFileSync(
-      new URL("../../../../data/weather/study/" + file, import.meta.url),
+      new URL("../../../../tests/fixtures/weather/" + file, import.meta.url),
     ),
   );
 }

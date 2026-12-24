@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="304" viewBox="0 0 640 304">
+  <title>Un phare entre l’averse et le soleil</title>
+  <defs>
+    <pattern id="rain" width="14" height="27" patternUnits="userSpaceOnUse" patternTransform="rotate(23)">
+      <path d="M1 0v16" stroke="#347da2" stroke-width="3"/>
+    </pattern>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#4a9ea9"/>
+      <stop offset="1" stop-color="#176487"/>
+    </linearGradient>
+  </defs>
+  <path fill="#ccedf8" d="M0 0h640v304H0z"/>
+  <circle cx="466" cy="140" r="104" fill="#ffda75"/>
+  <path fill="#8fbdc6" d="M0 164q83-26 142-5l106-13 107 20 57-3 71 7 110-22 47-3v45H0Z"/>
+  <path fill="url(#sea)" d="M0 173h640v131H0z"/>
+  <path stroke="#ffe7ad" stroke-width="4" d="M371 180h168m-154 9h118m-144 8h74m27 0h86m-143 9h106m-92 10h47m-24 10h53m-77 11h34m21 0h12m-75 11h31"/>
+  <path fill="#5b97b4" d="M0 62q35-27 79-19c39-61 126-40 140 20 37-6 63 8 77 35H0Z"/>
+  <path fill="#255d84" d="M0 72q47-20 66 8c28-45 89-35 104 8q34-4 55 25H0Z"/>
+  <path fill="url(#rain)" d="M0 113h225V98h71l-40 100H0Z"/>
+  <path fill="#123954" d="M0 304v-46l65 2 38-20 90-20 39-22 58-10 45-30 61 24 22 17-70 6-20 14-99 17-40 28-37 5-18 35zM328 304l60-31 86-9 85-54 81-24v118z"/>
+  <path fill="#007774" d="M126 241l104-45 56-10 48-31 42 13 42 31-87-21-26 18-61 12-46 23zM456 280l99-72 85-28v38l-64 8z"/>
+  <path fill="#fffbeb" d="M306 174l8-89h24l10 78-14-5z"/>
+  <path fill="#be481f" d="M311 128l2-20h28l2 20zM303 74l23-18 23 18Z"/>
+  <path d="M315 74v13h22V74zM304 89h44M326 56V43m0 118v-13" fill="#ffda75" stroke="#123954" stroke-width="5"/>
+  <path stroke="#123954" stroke-width="5" fill="none" stroke-linecap="round" d="M474 82q21-4 32 12 10-19 31-21m-158 34q13-2 22 10 5-13 20-16"/>
+</svg>

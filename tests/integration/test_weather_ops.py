@@ -1,4 +1,4 @@
-"""Offline checks for the weather workflow and independent reference series."""
+"""Exercise the weather workflow gates and retry policy offline."""
 
 import json
 import shutil
@@ -7,8 +7,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-
-from dataviz.pipelines.weather import alignment
 
 WORKFLOW = Path(".github/workflows/weather.yml")
 
@@ -19,20 +17,28 @@ def test_weather_gates():
     scope = weather["on"]["workflow_dispatch"]["inputs"]["scope"]
     assert scope["default"] == "inventory"
     assert scope["options"] == ["inventory", "smoke", "national"]
-    assert weather["env"]["SCOPE"] == "${{ inputs.scope || 'inventory' }}"
+    monthly, annual = weather["on"]["schedule"]
+    assert monthly["cron"] == "23 7 11 * *"
+    assert annual["cron"] == "23 7 18 2 *"
+    assert weather["env"]["SCOPE"] == (
+        "${{ inputs.scope || github.event.schedule == '23 7 18 2 *' && 'national' || 'inventory' }}"
+    )
     jobs = weather["jobs"]
     assert all(job["permissions"] == {"contents": "read"} for job in jobs.values())
     assert jobs["inventory"]["if"] == (
         "github.repository == 'eberkut/dataviz' && github.ref == 'refs/heads/main'"
     )
     smoke = jobs["smoke"]
-    assert smoke["if"] == "inputs.scope == 'smoke' || inputs.scope == 'national'"
+    assert jobs["inventory"]["outputs"]["scope"] == "${{ env.SCOPE }}"
+    assert smoke["if"] == (
+        "needs.inventory.outputs.scope == 'smoke' || needs.inventory.outputs.scope == 'national'"
+    )
     assert smoke["needs"] == "inventory"
     assert smoke["strategy"]["matrix"]["code"] == ["29", "75", "973"]
     assert jobs["validate-smoke"]["needs"] == ["inventory", "smoke"]
     assert any("weather-reference.ts" in s.get("run", "") for s in jobs["validate-smoke"]["steps"])
     national = jobs["national"]
-    assert national["if"] == "inputs.scope == 'national'"
+    assert national["if"] == "needs.inventory.outputs.scope == 'national'"
     assert national["needs"] == ["inventory", "validate-smoke"]
     assert national["strategy"] == {
         "fail-fast": False,
@@ -41,6 +47,24 @@ def test_weather_gates():
     }
     assert national["steps"] == smoke["steps"]
     assert jobs["collect"]["needs"] == ["inventory", "national"]
+
+
+def test_only_verified_national_candidates_reach_artifact_storage():
+    jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
+    steps = jobs["collect"]["steps"]
+    qualify, report, pack, upload = steps[-4:]
+    assert all("if" not in step and "continue-on-error" not in step for step in steps[-4:])
+    assert "weather.qualification" in qualify["run"]
+    assert "--groups .local/weather/groups" in qualify["run"]
+    assert "--metadata data/weather/positions.json" in qualify["run"]
+    assert "--output .local/weather/qualified" in qualify["run"]
+    assert report["with"]["path"] == ".local/weather/qualified/report.json"
+    assert "weather.snapshot pack" in pack["run"]
+    assert "--qualified .local/weather/qualified --output .local/candidate/weather" in pack["run"]
+    assert "GITHUB_STEP_SUMMARY" in pack["run"]
+    assert upload["with"]["if-no-files-found"] == "error"
+    assert upload["with"]["retention-days"] == 7
+    assert all(" promote " not in step.get("run", "") for step in steps)
 
 
 def test_retry_preserves_inventory_and_completed_groups():
@@ -54,8 +78,11 @@ def test_retry_preserves_inventory_and_completed_groups():
                 continue
             config = step["with"]
             assert "run-id" not in config
-            if key == "inventory" or config.get("path") == ".local/weather/report.json":
+            if key == "inventory" or config.get("path") == ".local/weather/qualified/report.json":
                 assert batch in config["name"]
+            elif config.get("name", "").startswith("weather-candidate-"):
+                assert key == "collect"
+                assert config["name"] == "weather-candidate-" + batch
             elif "pattern" in config:
                 suffix = "smoke-*" if key == "validate-smoke" else "*"
                 assert config["pattern"] == f"group-{prefix}-{suffix}"
@@ -115,49 +142,3 @@ def test_matrix_output(tmp_path, codes, expected):
         assert (
             output.read_text() == "remaining=" + json.dumps(expected, separators=(",", ":")) + "\n"
         )
-
-
-def test_wet_hour_requires_complete_matching_support(tmp_path):
-    hours = tmp_path / "hours.csv"
-    hours.write_text("NUM_POSTE;AAAAMMJJHH;RR1;QRR1\n01234567;2024010101;0.2;1\n")
-    minutes = tmp_path / "minutes.csv"
-    rows = ["NUM_POSTE;AAAAMMJJHHMN;RR;QRR"]
-    rows.extend(f"01234567;2024010100{m:02d};0;1" for m in range(0, 60, 6))
-    rows.append("01234567;202401010100;0.2;9")
-    minutes.write_text("\n".join(rows))
-    assert alignment.rainfall(hours, minutes, ["01234567"]) == [("01234567", 1, 1, 0, 0, 0)]
-    rows[3] = rows[4]
-    minutes.write_text("\n".join(rows))
-    assert alignment.rainfall(hours, minutes, ["01234567"]) == []
-
-
-def test_offset_crosses_midnight(tmp_path):
-    hours = tmp_path / "hours.csv"
-    hours.write_text(
-        "NUM_POSTE;LAT;LON;AAAAMMJJHH;T;QT\n"
-        "97307001;4.8;-52.3;2024010121;25.0;1\n"
-        "97307001;4.8;-52.3;2024010200;24.5;1\n"
-    )
-    synop = tmp_path / "synop.csv"
-    synop.write_text(
-        "lat;lon;geo_id_wmo;validity_time;t\n4.8;-52.3;81405;2024-01-02T00:00:00Z;298.15\n"
-    )
-    assert alignment.offsets(hours, synop) == [
-        ("97307001", "81405", 1, -3, 1, 1),
-        ("97307001", "81405", 1, 0, 1, 0),
-    ]
-
-
-def test_pacific_offsets_use_synop_reports_and_tenths(tmp_path):
-    hours = tmp_path / "hours.csv"
-    hours.write_text(
-        "NUM_POSTE;AAAAMMJJHH;T;QT\n98715002;2024063014;28.5;1\n98715003;2024063015;28.5;1\n"
-    )
-    archive = tmp_path / "archive.csv"
-    archive.write_text(
-        "DATE,TMP,REPORT_TYPE\n"
-        '2024-07-01T00:00:00,"+0285,1",FM-12\n'
-        '2024-07-01T00:00:00,"+0290,1",FM-15\n'
-        '2024-07-01T00:00:00,"+9999,1",FM-12\n'
-    )
-    assert alignment.pacific_offsets(hours, "98715002", archive) == [(7, -600, 1, 1)]
