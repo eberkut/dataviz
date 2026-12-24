@@ -128,11 +128,13 @@ jobs:
       matrix:
         profile: ${{ fromJSON(github.event_name == 'push' && '["production"]' || '["fixtures","production"]') }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &browser-checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: Skip browsers only for documentation-only pull requests
+      - &browser-scope
+        name: Detect documentation-only pull requests
         id: scope
         if: github.event_name == 'pull_request'
         run: |
@@ -145,23 +147,24 @@ jobs:
         run: uv run --no-default-groups python -m dataviz prepare --profile fixtures
       - name: Prepare the selected edition
         if: matrix.profile == 'production'
-        run: uv run --no-default-groups python -m dataviz prepare --profile production --manifest data/snapshots.json
-      - run: npm --prefix web run build
+        run: &prepare-production >-
+          uv run --no-default-groups python -m dataviz prepare
+          --profile production --manifest data/snapshots.json
+      - run: &build-site npm --prefix web run build
+      - name: Install Chromium
+        if: github.event_name == 'push'
+        run: &install-chromium web/node_modules/.bin/playwright install --with-deps chromium
       - name: Exercise production in Chromium
         if: github.event_name == 'push'
-        run: |
-          web/node_modules/.bin/playwright install --with-deps chromium
-          npm --prefix web run test:e2e -- --project=chromium
+        run: npm --prefix web run test:e2e -- --project=chromium
+      - name: Install all browsers
+        if: &cross-browser github.event_name != 'push' && steps.scope.outputs.docs != 'true'
+        run: web/node_modules/.bin/playwright install --with-deps chromium firefox webkit
       - name: Exercise the built site in all browsers
-        if: github.event_name != 'push' && steps.scope.outputs.docs != 'true'
+        if: *cross-browser
         env:
           SCREENSHOTS: ${{ matrix.profile == 'fixtures' && '1' || '0' }}
-        run: |
-          web/node_modules/.bin/playwright install --with-deps chromium firefox webkit
-          npm --prefix web run test:e2e
-      - name: Measure the production build
-        if: github.event_name != 'push' && matrix.profile == 'production' && steps.scope.outputs.docs != 'true'
-        run: npm --prefix web run lighthouse
+        run: npm --prefix web run test:e2e
       - name: Verify the publication tree
         if: matrix.profile == 'production'
         run: |
@@ -190,6 +193,40 @@ jobs:
         with:
           path: web/dist/
           retention-days: 1
+      - name: Preserve browser diagnostics
+        if: always() && steps.scope.outputs.docs != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-diagnostics-${{ matrix.profile }}
+          path: |
+            web/test-results/**/*.png
+            web/test-results/**/trace.zip
+          retention-days: 3
+          if-no-files-found: ignore
+
+  lighthouse:
+    name: Lighthouse
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - *browser-checkout
+      - *browser-scope
+      - uses: ./.github/actions/setup
+        if: &measure steps.scope.outputs.docs != 'true'
+      - name: Prepare the selected edition
+        if: *measure
+        run: *prepare-production
+      - run: *build-site
+        if: *measure
+      - name: Install Chromium
+        if: *measure
+        run: *install-chromium
+      - name: Measure the selected edition
+        if: *measure
+        run: npm --prefix web run lighthouse
       - name: Report local Lighthouse results
         if: always() && hashFiles('web/.lighthouseci/assertion-results.json') != ''
         run: |
@@ -204,28 +241,27 @@ jobs:
               (.["cumulative-layout-shift"].actual | shift) as $cls |
               "| \($url) | \(.performance.actual | score) | \($cls) | \(.accessibility.actual | score) |")
           ' web/.lighthouseci/assertion-results.json >> "$GITHUB_STEP_SUMMARY"
-      - name: Preserve browser diagnostics
+      - name: Preserve Lighthouse reports
         if: always() && steps.scope.outputs.docs != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-diagnostics-${{ matrix.profile }}
-          path: |
-            web/test-results/**/*.png
-            web/test-results/**/trace.zip
-            web/.lighthouseci/lhr-*.html
+          name: lighthouse-reports
+          path: web/.lighthouseci/lhr-*.html
           include-hidden-files: true
           retention-days: 3
           if-no-files-found: ignore
 
   publish:
-    needs: [repository, python, frontend, dependencies, browsers]
-    # Pushes intentionally skip the audit. Every other prerequisite must pass.
+    needs: [repository, python, frontend, dependencies, browsers, lighthouse]
+    # Only pushes may publish with the dependency audit and Lighthouse skipped.
     if: >-
       !cancelled() &&
       needs.repository.result == 'success' && needs.python.result == 'success' &&
       needs.frontend.result == 'success' && needs.browsers.result == 'success' &&
-      ((github.event_name == 'push' && needs.dependencies.result == 'skipped') ||
-       (github.event_name == 'workflow_dispatch' && inputs.publish && needs.dependencies.result == 'success')) &&
+      ((github.event_name == 'push' && needs.dependencies.result == 'skipped' &&
+        needs.lighthouse.result == 'skipped') ||
+       (github.event_name == 'workflow_dispatch' && inputs.publish &&
+        needs.dependencies.result == 'success' && needs.lighthouse.result == 'success')) &&
       github.repository == 'eberkut/dataviz' && github.ref == 'refs/heads/main' &&
       vars.PAGES_ENABLED == 'true'
     permissions:
