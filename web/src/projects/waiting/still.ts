@@ -51,6 +51,18 @@ export function taskEstimate(gap: number, equal: number) {
   return { reversed, text };
 }
 
+// Count by the sign of the run-weighted estimate, even if its interval spans zero.
+export function disagreementText(wait: number, restart: number) {
+  if (!wait && !restart) return "";
+  if (wait && restart)
+    return `By run, ${wait} favour waiting and ${restart} favour restarting. By task, each flips.`;
+  const count = wait + restart;
+  const scope = count === 1 ? "In that cell" : `In all ${count}`;
+  return wait
+    ? `${scope}, the gap favours waiting by run and restarting by task.`
+    : `${scope}, the gap favours restarting by run and waiting by task.`;
+}
+
 // Grey cells include zero in the interval.
 export function shade(gap: number, direction: string) {
   if (direction === "unclear") return "#e0e1e2";

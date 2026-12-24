@@ -136,7 +136,15 @@ Use a count alongside a percentage when a small sample can look decisive. Give t
 way to inspect the dates behind it. In the monthly bars, zero means that no comparable week
 met the budget. A dash means there were no comparable weeks.
 
+Find two equal totals made up of different observations. Can the reader see which ones overlap?
+Keep scales fixed across views when comparing distances matters. If you rescale to show detail,
+make the new range visible beside the marks.
+
 ### Check what catches the eye
+
+Read the graphic before the surrounding text. What does each mark represent? When a label
+shows a change, can you identify the starting value and the result without doing arithmetic?
+Put missing context beside the mark. Try the same test on the exported image, away from the page.
 
 Cover the caption and describe the strongest feature of the chart. Now read the caption alone. If
 they tell different stories, try moving the label to the relevant mark, changing the visual emphasis
@@ -185,6 +193,10 @@ a label at the end of a line or replacing a wide legend with labelled rows. Keep
 intact when reflowing the page. [Hoffswell, Li and Liu](https://idl.uw.edu/papers/responsive-vis)
 illustrate how to reposition labels and change marks for a smaller display.
 
+Follow a shortcut and stop scrolling after the last input. Can you see what changed and which
+observations count? Try a selection with no answer. Keep the reason and a way to recover near
+the control. Repeat with enlarged text. Opening a link at the top tests a different journey.
+
 Try rapid changes, then reverse direction. Keep focus stable and check that the chart, link
 and download all reflect the last input, even if an earlier request finishes later.
 [Experiments on response time](https://idl.uw.edu/papers/latency) found that delays reduced
@@ -226,6 +238,8 @@ terms in the chart, the accessible description and the download.
 Finally, open the export on its own. Can someone tell what was selected, what the marks mean,
 which observations count and where the numbers came from? Keep the date or edition, units,
 source and any qualification that changes the conclusion legible at the intended viewing size.
+Then shrink it to the width of a message on a phone. If the labels require zooming, share a
+link to the interactive view alongside the full-size image.
 
 ## Study a design decision
 

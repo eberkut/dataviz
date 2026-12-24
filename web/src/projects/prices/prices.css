@@ -90,6 +90,10 @@
   border: 1px solid var(--ink);
   border-radius: 0.15rem;
 }
+.budget-row .chosen {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
 .budget-row .met {
   background: #156044;
 }
@@ -100,6 +104,8 @@
   font-size: 0.85rem;
 }
 #see-gaps span,
+#local-basis,
+#local-recovery,
 #budget-count {
   display: none;
 }
@@ -319,6 +325,7 @@ path.chosen {
 }
 .guide,
 #basis,
+#local-basis,
 #exception,
 #gain,
 #week-context,
@@ -337,6 +344,7 @@ path.chosen {
   font-weight: 680;
   margin-bottom: 0.4rem;
 }
+#local-recovery,
 #independent {
   color: var(--red);
   text-decoration: underline;
@@ -648,6 +656,15 @@ body:has(#fallback:not([hidden])) .enhanced {
   }
   .filters:has(#packs[hidden], #pack-basis:not([hidden])) > #basis {
     margin-bottom: 0.75rem;
+  }
+  #local-recovery:not([hidden]),
+  .filters:has(
+      #packs[hidden],
+      #pack-basis:not([hidden]),
+      #local-recovery:not([hidden])
+    )
+    #local-basis {
+    display: block;
   }
   #budget-count:not(:empty) {
     display: block;
@@ -963,6 +980,28 @@ body:has(#fallback:not([hidden])) .enhanced {
 #season,
 #produit {
   scroll-margin-top: 1.5rem;
+}
+@media (max-width: 950px) {
+  /* Leave room for the pack controls to disappear after a product change. */
+  #produit {
+    scroll-margin-top: min(25vh, 14rem);
+  }
+}
+@container (width < 18rem) {
+  #choices {
+    display: flex;
+    flex-direction: column;
+  }
+  #choices .premium,
+  #choices .slider {
+    order: 1;
+  }
+  #budget-count {
+    margin-top: 0.5rem;
+  }
+  #produit {
+    scroll-margin-top: 1.5rem;
+  }
 }
 #weeks button {
   min-height: 44px;

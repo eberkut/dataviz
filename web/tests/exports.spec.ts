@@ -53,6 +53,15 @@ test("the plot, weekly detail and SVG agree with the approved June prices", asyn
   expect(new URL(page.url()).searchParams.get("jeudi")).toBe(date);
   const card = await readCard(page);
   expect(card.selected).toBe(date);
+  const exception = (await page.locator("#exception").innerText()).replaceAll(
+    "\u00a0",
+    " ",
+  );
+  if (exception) {
+    expect(exception).toMatch(/^En vrac, /);
+    expect(card.labels).toContain(exception);
+    expect(card.description).toContain(exception);
+  }
   expect(card.labels).toContain("Une colonne par semaine commune");
   for (const count of await page.locator(".budget-row b").allTextContents())
     expect(card.labels).toContain(count);

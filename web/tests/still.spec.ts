@@ -337,4 +337,41 @@ test("a reversal does not establish a lead when the run interval includes zero",
     "Equal task weights: −12.75 points. No interval calculated.",
   );
   expect(svg).toContain("247 of those 486");
+  expect(svg).toContain(
+    "In all 486, the gap favours waiting by run and restarting by task.",
+  );
+  expect(svg).toContain(
+    await page.locator("#still-boundary").getAttribute("d"),
+  );
+});
+
+test("the stepped edge separates a waiting lead from an unclear result below the tie row", async ({
+  page,
+}) => {
+  await page.goto(route + "?elapsed=10&left=17");
+  const edge = page.locator("#still-boundary");
+  await expect(edge).not.toHaveAttribute("d");
+  await page.locator("#still-wait").click();
+  await expect(page.locator("#still-direction")).toContainText(
+    "In all 486, the gap favours waiting by run and restarting by task.",
+  );
+  await expect(page.locator("#still-result")).toContainText("Waiting leads");
+  await expect(page.locator("#still-difference")).toContainText("+2.93");
+  expect(
+    await edge.evaluate((path: SVGPathElement) =>
+      [
+        [170, 105],
+        [155, 10],
+        [160, 105],
+      ].map(([x, y]) => path.isPointInStroke(new DOMPoint(x, y))),
+    ),
+  ).toEqual([true, true, false]);
+  await page.locator("#still-grid").press("ArrowRight");
+  await expect(page.locator("#still-difference")).toContainText("+2.42");
+  await expect(page.locator("#still-result")).toContainText(
+    "No clear advantage",
+  );
+  await page.locator("#still-reset").click();
+  await expect(edge).not.toHaveAttribute("d");
+  await expect(page.locator("#still-direction")).toBeEmpty();
 });
