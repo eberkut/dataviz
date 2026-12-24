@@ -22,10 +22,24 @@ fixed and what the records let them conclude. Try answering with a sentence and 
 Sketch the view that would make something else apparent. What pattern is hard to see in the
 table? What could the reader investigate by changing the example?
 
+Read the question and the control labels aloud without the surrounding text. Can someone
+name the things being compared and say what each choice would do? Spell out what a category
+includes before using a shorter label. Keep the same names in the result and the download.
+
 Try a second case where the answer changes or the evidence runs out. If the proposed headline
 only works for the opening example, give it a narrower scope. For a decision the reader makes
 before a reveal, make the stakes and the available information clear without giving away the
 outcome.
+
+Read the opening without touching a control. What can you already tell from the marks?
+Show the screen to someone without explaining your intent. Ask what they noticed, what
+they would try next and where they hesitated. Record what they actually said. A simulated
+review can uncover a confusing label, but only a reader can tell you how they used the page.
+
+Double the number of items in a sketch. Does the first comparison still fit? Can a reader
+find a particular item without passing everything else? Keep the opening small enough to
+read as a whole and give the rest of the collection a clear way in. Check that the examples
+still tell an honest story when you bring the omitted observations back.
 
 Separate the finding you can explain from the question the reader can pursue.
 [Alberto Cairo](https://www.peachpit.com/articles/article.aspx?p=1928560) describes both
@@ -48,14 +62,52 @@ markers. How would you find the same step on the curve and on an individual run?
 with your own sketch to see which details give the story its character and which help
 readers make a comparison. Some do both.
 
-Try a different composition before settling on the first sketch. For a story about seasonal
-prices, lead one sketch with a year of observations and another with a single week’s shopping.
-Which invites a reader to look for a pattern? Which makes the price difference easier to
-understand? Decide which question deserves the opening and how to reach the other view.
+### Sketch the discovery
+
+What image would you draw from memory the next day? In
+[Population Mountains](https://pudding.cool/2018/12/3d-cities-story/), Matt Daniels builds a
+landscape from population counts. The shape of a city changes with the distribution of its
+people. Imagine redistributing the same population evenly. If the picture barely changes,
+what else could the observations determine?
+
+Bring a reference to the sketch review. Pick a specific decision you admire and try it with
+your own observations. Change the composition enough to test a different idea. For a story
+about seasonal prices, fill one screen with the whole year and another with a single week’s
+shopping. A third might pair the same weeks in two places. Use the same records in each.
+Which version invites a question that the others leave hidden?
+
+Render the strongest alternatives at reading size. Put the opening and one revealing change
+side by side for each. Give a reviewer a chance to describe the pictures before explaining
+the intent. Ask where they looked twice, which comparison surprised them and what they would
+show someone else. If they remember the illustration but have to hunt for the difference,
+try making the difference part of the drawing.
+
+### Compose the sequence
+
+Decide which parts of the picture stay in place as the story progresses. In
+[Seven Days of Unwrapping the King](https://www.informationisbeautifulawards.com/showcase/6087-seven-days-of-unwrapping-the-king),
+National Geographic follows the sequence in the excavation journals. Sketch your own sequence
+as a row of stills. Where does a new observation change the reader’s interpretation of the
+previous one? Keep the earlier mark visible there, or leave a reference at its old position.
+
+Try one comparison at two distances. From across the room, look for a distinctive silhouette
+and a clear direction of change. At the desk, look for a detail that rewards close reading.
+[Giorgia Lupi and Stefanie Posavec’s postcards](https://giorgialupi.com/dear-data) invite
+readers to decode the individual marks with a key on the reverse. On a screen, try placing
+one worked example directly on the drawing. Keep the rest of the key within reach.
+
+Use type to set the pace. Print the opening at half size. Read only the largest words and
+numbers, in the order they catch your eye. A headline about a total followed by two big
+numbers can imply that the two add up to the total. Show what remains before inviting
+readers to move on. Reserve the smallest type for details they can safely skip.
 
 Lay out the opening at phone and desktop sizes using real labels and values. Decide where
 the eye should land first and what it should find next. Try the following edits on the sketch.
 
+- **Cover the second graphic.** What can you no longer tell? If it explains a particular
+  observation, try placing it beside that observation. If nothing is lost, leave the space open.
+- **Shuffle the marks.** If the order is arbitrary, rearrange it. Do apparent clusters come
+  and go? Give position a meaning or choose a form that makes the total easier to read.
 - **Remove the frames.** Use alignment and space to show which control, result and graphic
   belong together. Restore a boundary where it helps distinguish separate comparisons.
 - **Look at the page in greyscale.** Check which marks dominate. If the decoration or grid
@@ -101,6 +153,19 @@ discusses small multiples in
 | See when two strategies diverge | Draw both against the same clock. Label the reference and mark the selected time. | A change of scale between selections can look like a change in the data. |
 | Find a seasonal pattern | Align recurring dates and give missing observations a distinct mark. | Empty space can mean zero, missing data or a date outside the survey. |
 | Find a place or compare places | Try a map for a spatial pattern and an ordered list for rank. | A large shaded area can dominate a small one with a more extreme value. |
+
+### Show scale and precision together
+
+Try a proportional symbol when the sheer size of a difference matters. Compare the effect
+of grouping many amounts in one image, as in the
+[Billion Dollar-o-Gram](https://informationisbeautiful.net/visualizations/the-billion-dollar-o-gram-2009/),
+with a pair of marks on a common axis. Can someone see a hundredfold disparity? Can they
+also tell which of two nearly equal values is larger?
+
+For circles, make area proportional to the quantity. Four times the amount should double
+the radius. If the smaller circle disappears at phone width, give it a pair of fine
+registration lines and a direct label. A minimum radius can turn zero into a visible
+quantity. Use aligned positions or a labelled close-up for the finer comparison.
 
 ### Choose what each mark means
 
@@ -205,8 +270,11 @@ Try rapid changes, then reverse direction. Keep focus stable and check that the 
 and download all reflect the last input, even if an earlier request finishes later.
 [Experiments on response time](https://idl.uw.edu/papers/latency) found that delays reduced
 how much of a dataset people explored. Test repeated comparisons as well as the first load.
-Use motion to explain a change of position or state. Preserve the same information with
-reduced motion.
+In
+[Bartosz Ciechanowski’s Earth and Sun](https://ciechanow.ski/earth-and-sun/), manipulating a
+model lets a reader inspect one relationship at a time. Try stopping your transition halfway.
+Can the reader follow the same object from its old position to its new one? Preserve the same
+information with reduced motion.
 
 Delay a response until someone has started pressing a result. Does the same item
 remain under their finger and keep keyboard focus as the new results arrive?

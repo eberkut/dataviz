@@ -156,9 +156,11 @@ rules, calculation, visual design and refresh schedule.
    candidate.
 3. Add the slug, language, title, question, image, preview and fixture notice to the
    [route registry](../web/src/lib/projects.json). Put the model, controls, styles and teaser in
-   `web/src/projects/<id>/`. The [homepage](../web/src/pages/index.astro) loads `Teaser.astro`
-   for each active ID in registry order. The registry also drives the sitemap, footer, downloads,
-   cold-load tests and Lighthouse URLs.
+   `web/src/projects/<id>/`. The [homepage](../web/src/pages/index.astro) loads `Teaser.astro` for
+   each active ID in registry order. Include
+   [ProjectLinks](../web/src/components/ProjectLinks.astro) in the teaser so readers can open the
+   story or go straight to its sources. The registry also drives the sitemap, downloads, cold-load
+   tests and Lighthouse URLs.
 4. Compose `web/src/pages/<slug>.astro` with [Page](../web/src/layouts/Page.astro) and Snapshot.
    Use [the URL helper](../web/src/lib/registry.ts) for internal links. Render the initial answer
    from the same model the browser uses. Include a download link and a `#sources` section. Keep
