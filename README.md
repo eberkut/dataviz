@@ -8,6 +8,10 @@ includes the data and the steps to reproduce its calculations.
 
 ## Publications
 
+[**What We Unearth**](https://eberkut.github.io/dataviz/what-we-unearth/) (English) compares
+the ore mined worldwide to meet EU demand for construction, electronics and vehicles.
+[Method](docs/methodology/materials.md) · [Data and attribution](data/materials/README.md)
+
 [**Dehors quand même**](https://eberkut.github.io/dataviz/dehors-quand-meme/) (French) asks how
 often a change of departure time would have let you walk between showers in metropolitan France.
 [Method](docs/methodology/weather.md) · [Data and attribution](data/weather/README.md)

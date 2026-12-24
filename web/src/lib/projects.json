@@ -1,5 +1,20 @@
 [
   {
+    "id": "materials",
+    "slug": "what-we-unearth/",
+    "experiments": [],
+    "preview": "previews/materials.png",
+    "previewAlt": "EU copper ore footprint in 2024. Construction accounted for 57.0 million tonnes and three manufacturing groups for 43.6 million.",
+    "title": "What We Unearth",
+    "lang": "en",
+    "language": "English",
+    "image": "materials.svg",
+    "alt": "A yellow excavator in front of a city skyline",
+    "active": true,
+    "fixtureNotice": "Eurostat material footprints",
+    "question": "How much ore is mined around the world to meet EU demand?"
+  },
+  {
     "id": "weather",
     "slug": "dehors-quand-meme/",
     "experiments": [],

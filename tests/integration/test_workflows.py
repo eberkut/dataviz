@@ -56,6 +56,10 @@ def test_pinned_actions_and_upload_allowlist():
             ".local/candidate/weather/manifest.json",
             ".local/candidate/weather/*.gz",
         },
+        ("refresh-materials", "candidate"): {
+            ".local/candidate/materials/manifest.json",
+            ".local/candidate/materials/materials.json",
+        },
         ("refresh-prices", "candidate"): {
             ".local/candidate/prices/prices.json",
             ".local/candidate/prices/manifest.json",

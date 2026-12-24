@@ -2,31 +2,16 @@
 
 The station finder uses the 2026 edition of
 [API Découpage administratif](https://www.data.gouv.fr/dataservices/api-decoupage-administratif-api-geo).
-One national download supplies the index. The browser can search it without sending a place name
-or postcode to the API.
+The [builder](../../../src/dataviz/pipelines/weather/places.py) uses a single national response
+retrieved on 24 December 2026. Its SHA-256 is
+`1360c23593d231ef14f27421490ac0a3f8e60db04b01d1dd6b2ac58c08ee0f90`.
+The browser searches the index without sending a place name or postcode to the API.
 
 ## Rebuild the index
 
-Run these commands from the repository root with the
-[project tools](../../../CONTRIBUTING.md#local-preview) and curl. Keep the downloaded response
-for offline replays. Only the first two commands prepare and download the source.
-
-```sh
-mkdir -p .local/weather
-curl --fail --max-filesize 5000000 --output .local/weather/all-places-source.json \
-  'https://geo.api.gouv.fr/2026/communes?type=commune-actuelle,arrondissement-municipal&fields=nom,code,codesPostaux,centre,codeParent'
-uv run --locked python -m dataviz.pipelines.weather.places
-sha256sum .local/weather/places.json
-```
-
-The [builder](../../../src/dataviz/pipelines/weather/places.py) checks the source SHA-256
-against the response retrieved on 24 December 2026. A mismatch leaves the existing index in
-place. Compare the identifiers, names, postcodes and centres against the retained response
-before updating the digest. The reviewed index contains 1,754,096 bytes and has SHA-256
+The [weather runbook](../../../docs/runbooks/weather.md#rebuild-the-commune-index) describes
+how to reproduce or update the index. The reviewed index contains 1,754,096 bytes and has SHA-256
 `2e5b26e735ac3c026656f504363fa2c996d2f63b9c509acb76573fbf7df84fca`.
-
-For an approved update, replace `data/weather/places/places.json` with the reviewed output
-and update its digest in [assets.py](../../../src/dataviz/pipelines/weather/assets.py).
 
 ## Interpret a match
 

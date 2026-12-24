@@ -12,6 +12,8 @@ export default defineConfig({
         "**/*.test.ts",
         // The build loads prepared data. Playwright exercises DOM and canvas.
         "src/lib/download.ts",
+        "src/lib/view-tools.ts",
+        "src/projects/materials/{data,interactive}.ts",
         "src/projects/weather/{data,grid,interactive,locator,finder,view}.ts",
         "src/projects/waiting/data.ts",
         "src/projects/waiting/tools.ts",

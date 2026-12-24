@@ -1,0 +1,109 @@
+{
+  "$defs": {
+    "Cell": {
+      "additionalProperties": false,
+      "properties": {
+        "flags": {
+          "enum": [
+            "",
+            "e",
+            "i",
+            "ei"
+          ],
+          "title": "Flags",
+          "type": "string"
+        },
+        "t": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000,
+              "minimum": -1000000000000,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "T"
+        }
+      },
+      "required": [
+        "t",
+        "flags"
+      ],
+      "title": "Cell",
+      "type": "object"
+    },
+    "Digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "Row": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Cell"
+      },
+      "type": "object"
+    },
+    "Table": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "$ref": "#/$defs/Row"
+        },
+        "type": "object"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/Year"
+      },
+      "type": "object"
+    },
+    "Year": {
+      "pattern": "^[0-9]{4}$",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "countries": {
+      "$ref": "#/$defs/Table"
+    },
+    "edition": {
+      "$ref": "#/$defs/Year"
+    },
+    "latestCommonYear": {
+      "minimum": 2010,
+      "title": "Latestcommonyear",
+      "type": "integer"
+    },
+    "products": {
+      "$ref": "#/$defs/Table"
+    },
+    "retrieved": {
+      "format": "date",
+      "title": "Retrieved",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "sha256": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Digest"
+      },
+      "title": "Sha256",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "edition",
+    "retrieved",
+    "sha256",
+    "latestCommonYear",
+    "products",
+    "countries"
+  ],
+  "title": "Materials",
+  "type": "object"
+}

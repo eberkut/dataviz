@@ -396,9 +396,11 @@ def test_shared_navigation_counted_once_per_route(dist):
     assets = dist / "_astro"
     (shared,) = assets.glob("navigation.*.js")
     (tools,) = assets.glob("tools.*.js")
+    (views,) = assets.glob("view-tools.*.js")
     for route, script, dependencies in (
         ("a-prix-mur", "a-prix-mur", [shared]),
-        ("are-we-there-yet/rewind", "Rewind", [shared, tools]),
+        ("are-we-there-yet/rewind", "Rewind", [shared, tools, views]),
+        ("what-we-unearth", "what-we-unearth", [shared, views]),
     ):
         (entry,) = assets.glob(f"{script}.astro*.js")
         assert report["routes"][route + "/index.html"]["javascript"] == sum(

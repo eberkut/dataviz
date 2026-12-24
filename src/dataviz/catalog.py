@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from . import storage
+from .pipelines.materials import snapshot as materials
 from .pipelines.prices import snapshot as prices
 from .pipelines.waiting import snapshot as waiting
 from .pipelines.weather import assets as weather
@@ -25,6 +26,10 @@ class Dataset:
     @property
     def sha256(self) -> str:
         return storage.digest(self.raw)
+
+
+def _materials(_profile: Profile) -> Dataset:
+    return Dataset(*materials.load())
 
 
 def _prices(profile: Profile) -> Dataset:
@@ -49,6 +54,7 @@ LOADERS: dict[str, Callable[[Profile], Dataset]] = {
     "prices": _prices,
     "waiting": _waiting,
     "weather": _weather,
+    "materials": _materials,
 }
 
 

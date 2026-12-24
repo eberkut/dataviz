@@ -3,12 +3,16 @@
 The [weather workflow](../../.github/workflows/weather.yml) checks for revisions to the
 2006–2025 edition. A complete national run produces a candidate for review. The workflow
 has read access to the repository and cannot change the active edition or deploy the site.
-Neither a regular site build nor a price refresh downloads weather observations.
+Regular site builds use the [selected files](../../data/weather/README.md) offline.
 
 For a routine update, [review the candidate](#review-a-candidate) from a successful
 national run. Rebuild it locally if you need to inspect individual site records or
 resolve a change in the station roster. Run local commands from the repository root
 with the [locked toolchain](../../CONTRIBUTING.md#local-preview).
+
+The station finder uses two geographic files alongside the station directory. You can
+[rebuild the commune index](#rebuild-the-commune-index) or
+[verify the regional outlines](#verify-the-regional-outlines) without downloading observations.
 
 ## Choose a run
 
@@ -75,7 +79,8 @@ Check for a clock shift, a location change or a reducer error before accepting a
 Use the combined station history for the smoke check and dated sites for the publication.
 
 For a confirmed correction, record the old and new counts and the evidence for the
-change. Review the [Python check](../../src/dataviz/pipelines/weather/report.py),
+change. Review the [reference counts](../../src/dataviz/pipelines/weather/batch.py),
+[Python check](../../src/dataviz/pipelines/weather/report.py),
 [browser reference](../../web/tests/weather-reference.ts), affected examples and tests
 together. Keep the checks enabled. Repeat smoke validation and national collection
 with the reviewed expectations before considering promotion.
@@ -153,8 +158,8 @@ cannot reproduce the grids.
 The [station history](../../data/weather/positions.json) contains the names and dated positions
 needed for the edition. The
 [qualification command](../../src/dataviz/pipelines/weather/qualification.py) checks its SHA-256
-digest and the station IDs for the requested groups. A null record means the reviewed catalogues
-contained no entry for that ID. A new or missing station stops the refresh pending review.
+digest and the station IDs for the requested groups. A change in the station roster stops the
+refresh pending review.
 
 Replace the example run ID with the name of the input directory under `.local/weather/`.
 Choose an output directory that does not yet exist.
@@ -174,14 +179,11 @@ For a national inventory with only the three smoke groups extracted, add `--smok
 
 ### Update the station history
 
-Météo-France supplies `fiches.json` and `fiches_type5.json` in the
+Preserve both files from the
 [station catalogue](https://www.data.gouv.fr/datasets/informations-sur-les-stations-metadonnees)
-under the [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
-The reviewed files were retrieved on 23 December 2026. Preserve both originals outside Git.
-To rebuild the extract, put them in `$dir/stations/` and repeat national qualification with
-`--metadata "$dir/stations" --output "$dir/replay"`. Compare `$dir/replay/positions.json`
-with `data/weather/positions.json`. The extract retains position dates clipped to the
-edition, latitude, longitude and elevation. The site build uses only the approved snapshot.
+outside Git. Put `fiches.json` and `fiches_type5.json` in `$dir/stations/` and repeat national
+qualification with `--metadata "$dir/stations" --output "$dir/replay"`. Compare
+`$dir/replay/positions.json` with the [reviewed extract](../../data/weather/README.md#files).
 
 If either source digest has changed, verify the publisher and inspect the new records before
 revising `METADATA` in the qualification module. Review the resulting changes to locations,
@@ -251,6 +253,50 @@ uv run --locked python -m dataviz.pipelines.weather collect \
   --inventory "$base/inventory.json" --groups "$base/groups" --output "$base/report.json"
 node web/tests/weather-reference.ts "$base/groups"
 ```
+
+## Rebuild the commune index
+
+The [builder](../../src/dataviz/pipelines/weather/places.py) reads
+`.local/weather/all-places-source.json`. To replay the reviewed response offline, place it there
+and skip the download. For a fresh response, preserve the previous file elsewhere first.
+The following command requires curl and downloads the national list of communes and districts.
+
+```sh
+mkdir -p .local/weather
+curl --fail --max-filesize 5000000 --output .local/weather/all-places-source.json \
+  'https://geo.api.gouv.fr/2026/communes?type=commune-actuelle,arrondissement-municipal&fields=nom,code,codesPostaux,centre,codeParent'
+```
+
+Compare the output of `sha256sum .local/weather/all-places-source.json` with the
+[reviewed digest](../../data/weather/places/README.md).
+If it has changed, compare the identifiers, names, postcodes and centres with the retained
+response before updating `SOURCE_SHA256` in the builder. The builder rejects a digest mismatch
+and leaves any previous output in place. Only inspect the output after a successful run.
+
+```sh
+uv run --locked python -m dataviz.pipelines.weather.places &&
+  sha256sum .local/weather/places.json
+```
+
+For a replay, the result must match the
+[index digest](../../data/weather/places/README.md#rebuild-the-index). For an approved update,
+replace `data/weather/places/places.json` with the reviewed output, update the expected digest in
+[assets.py](../../src/dataviz/pipelines/weather/assets.py) and revise the source and index credits.
+[Check commune and postcode search](#check-the-selected-edition-locally) in the production build.
+
+## Verify the regional outlines
+
+Run the following command on the compressed archive. Compare the result with the
+[reviewed digest and source edition](../../data/weather/locator/README.md).
+
+```sh
+sha256sum data/weather/locator/regions-100m.geojson.gz
+```
+
+If the digest differs, check the source, edition and resolution before accepting the change.
+Both build profiles check this file against the digest in
+[assets.py](../../src/dataviz/pipelines/weather/assets.py). Review the map at island and
+coastal stations before updating the archive, digest and source credits together.
 
 ## Check the selected edition locally
 

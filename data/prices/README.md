@@ -8,6 +8,9 @@ nouvelles des marchés (RNM), Détail GMS. The surveys cover
 Each pair gives the French price first and the price for other origins second, in euro cents per
 kilogram including VAT. A null value means the survey has no quote for that origin. The
 [manifest](manifest.json) records the survey period, retrieval date, pair counts and file digest.
+Each series uses the same Thursday calendar. The `sources` records identify the market, URL, cutoff
+Monday and SHA-256 of each response. Follow the [price runbook](../../docs/runbooks/prices.md) to
+check a new survey or a correction.
 
 ## Attribution and reuse
 

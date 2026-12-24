@@ -1,0 +1,227 @@
+---
+import Page from "../layouts/Page.astro";
+import Snapshot from "../components/Snapshot.astro";
+import ViewTools from "../components/ViewTools.astro";
+import { projectById, datasetStem, href, repository } from "../lib/registry";
+import build from "../../.prepared/build.json";
+import { data, edition, initial, sha256 } from "../projects/materials/data";
+import {
+  metals,
+  countries,
+  product,
+  firstYear,
+} from "../projects/materials/model";
+import {
+  headline,
+  introduction,
+  excavation,
+  finding,
+  breakdown,
+  historyPlot,
+  productTable,
+} from "../projects/materials/view";
+import "../projects/materials/materials.css";
+const project = projectById("materials");
+const latest = data.latestCommonYear;
+const method =
+  repository +
+  "/blob/" +
+  (/^[a-f0-9]{40}$/.test(build.revision) ? build.revision : "main") +
+  "/docs/methodology/materials.md";
+const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
+  dateStyle: "long",
+  timeZone: "UTC",
+});
+---
+
+<Page path={project.slug} title={project.title} description={project.question}>
+  <Snapshot data={data} sha256={sha256} />
+  <div class="ore-top">
+    <p class="eyebrow">{project.title}</p>
+    <div class="enhance views" role="group" aria-label="Compare by" hidden>
+      <button data-view="products">EU products</button>
+      <button data-view="countries">By country</button>
+    </div>
+  </div>
+  <div class="lead">
+    <h1 id="question">{headline(initial)}</h1>
+    <p id="lead" set:html={introduction(data, initial)} />
+  </div>
+  <div id="announce" role="status"></div>
+  <p id="notice" role="status" hidden></p>
+  <p id="stale" hidden>
+    These figures were last downloaded on {retrieved}. A newer release may be
+    available from Eurostat.{" "}
+    <a href={href(datasetStem(project, sha256) + ".json")}>
+      Download the figures shown here
+    </a>
+    .
+  </p>
+  <div class="enhance settings" hidden>
+    <div id="ores" role="group" aria-label="Metal">
+      {Object.entries(metals).map(([key, label]) => (
+        <button data-metal={key}>{label}</button>
+      ))}
+    </div>
+    <label id="nation" hidden>
+      Country
+      <select id="country">
+        {Object.entries(countries).map(([key, label]) => (
+          <option value={key}>{label}</option>
+        ))}
+      </select>
+    </label>
+    <div class="year">
+      <label for="ore-year">
+        Year <b id="year-value">{latest}</b>
+      </label>
+      <button id="earlier-year" aria-label="Previous year">
+        −
+      </button>
+      <input
+        id="ore-year"
+        type="range"
+        min={firstYear}
+        max={latest}
+        value={latest}
+      />
+      <button id="later-year" aria-label="Next year">
+        +
+      </button>
+    </div>
+  </div>
+  <div id="products">
+    <div class="comparison">
+      <div>
+        <div id="chart" set:html={excavation(data, initial)} />
+        <label id="magnify" hidden>
+          <input type="checkbox" id="zoom" /> Show both pits at a larger scale
+        </label>
+        <div id="detail" hidden></div>
+      </div>
+      <div class="reading">
+        <p id="feedback" hidden></p>
+        <h2 id="finding" tabindex="-1" set:html={finding(data, initial)} />
+        <p id="comparison-note" class="group-note" hidden></p>
+        <p class="group-note">
+          The three groups cover computers, electronics and optical products,
+          electrical equipment, and motor vehicles including trailers and
+          semi-trailers.
+        </p>
+        <div id="predict" class="enhance" hidden>
+          <p>Which side do you think needs more iron ore?</p>
+          <div>
+            <button data-guess="construction">Construction</button>
+            <button data-guess="groups">Three groups</button>
+          </div>
+        </div>
+        <div class="whole">
+          <h3 id="share-title">Share of the EU copper ore footprint</h3>
+          <div id="breakdown" set:html={breakdown(product(data, initial))} />
+        </div>
+      </div>
+    </div>
+    <section class="trend">
+      <div>
+        <h2>How has the gap changed?</h2>
+        <p id="trend-note">
+          Each bar shows the difference between the two estimates that year. The
+          centre line marks a tie. The scale adjusts to each ore.{" "}
+          <span class="enhance" hidden>
+            Select a bar to change the year.
+          </span>
+        </p>
+      </div>
+      <div id="history" set:html={historyPlot(data, initial)} />
+    </section>
+    <details id="numbers">
+      <summary>Exact figures and yearly differences</summary>
+      <div
+        class="tables"
+        id="product-table"
+        set:html={productTable(data, initial)}
+      />
+    </details>
+  </div>
+  <section id="countries" hidden>
+    <div>
+      <div id="country-summary"></div>
+      <p class="group-note">
+        Eurostat fills gaps in the source data by imputation. Values marked
+        “imputed” include those adjustments.
+      </p>
+    </div>
+    <div id="country-chart"></div>
+  </section>
+  <p class="coverage">
+    {latest} is the latest year with complete figures for all four ores and ten
+    countries. <a href="#sources">Sources and methods</a>
+  </p>
+  <div class="actions">
+    <ViewTools {edition} />
+    <button class="enhance" id="reset" hidden>
+      Reset
+    </button>
+  </div>
+  <section id="sources">
+    <h2>Sources and methods</h2>
+    <div>
+      <p>
+        Eurostat estimates how much raw material is extracted worldwide to meet
+        final demand, including consumption and investment. The figures count
+        gross ore before processing, not the weight of the refined metal.
+      </p>
+      <details>
+        <summary>What does the city represent?</summary>
+        <p>
+          The left pit represents construction work across the EU, including
+          buildings and civil engineering. The right pit combines three
+          manufacturing groups. The rest of the footprint covers every other
+          final use. The drawing shows neither mine locations nor the materials
+          in an actual city.
+        </p>
+        <p>
+          For aluminium, the figures cover bauxite and other aluminium ores.
+          Excavation depths represent tonnes, not waste rock or the volume of a
+          mine. The amounts include ore used at earlier stages of production.
+        </p>
+      </details>
+      <details>
+        <summary>How do the two country measures differ?</summary>
+        <p>
+          Domestic extraction counts ore mined in a country, even if the country
+          exports it. Its material footprint counts ore mined anywhere to meet
+          its final demand. Both include all metal ores. The breakdown by
+          product is available here only for the EU as a whole.
+        </p>
+        <p>
+          A missing value stays unavailable. The comparison ends in the last
+          year with all the inputs for both views. The data file retains later
+          partial records.
+        </p>
+      </details>
+      <p>
+        Source: Eurostat,{" "}
+        <a href="https://doi.org/10.2908/env_ac_rmefd">
+          material footprints by final product
+        </a>{" "}
+        and <a href="https://doi.org/10.2908/env_ac_rme">main indicators</a>,
+        accessed {retrieved}. We converted units and calculated sums,
+        differences, shares and ratios. Eurostat is not responsible for these
+        calculations or their interpretation.
+      </p>
+      <p>
+        <a download href={href(datasetStem(project, sha256) + ".json")}>
+          Download data (JSON)
+        </a>{" "}
+        · <a href={method}>Detailed method</a> ·{" "}
+        <a href="https://ec.europa.eu/eurostat/help/copyright-notice">
+          Reuse terms
+        </a>
+      </p>
+    </div>
+  </section>
+</Page>
+<script>
+  import "../projects/materials/interactive";
+</script>
