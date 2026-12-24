@@ -161,7 +161,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
           <div class="inputs">
             <label>
               Produit
-              <select id="produit">
+              <select id="produit" aria-describedby="basis">
                 {Object.entries({ "2502": "Légumes", "2503": "Fruits" }).map(
                   ([market, label]) => (
                     <optgroup label={label}>
@@ -182,7 +182,11 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
             </label>
             <label>
               Mois (sem.)
-              <select id="mois" title="Nombre de semaines comparables par mois">
+              <select
+                id="mois"
+                aria-describedby="basis"
+                title="Nombre de semaines comparables par mois"
+              >
                 {months.map((m, i) => (
                   <option value={i + 1} selected={i === 5}>
                     {m}
@@ -213,9 +217,11 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
               +
             </button>
           </div>
+          <p id="budget-count" aria-hidden="true"></p>
+          <p id="local-basis" aria-hidden="true"></p>
+          <button type="button" id="local-recovery" hidden></button>
         </form>
       </div>
-      <p id="budget-count" aria-hidden="true"></p>
       <p id="gain" hidden></p>
       <p id="basis">{result.basis}</p>
       <p id="exception">{result.exception.replace(" €/kg", "\u00a0€/kg")}</p>

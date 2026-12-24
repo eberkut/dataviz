@@ -120,7 +120,18 @@ function inspect(row: Row) {
   ].join(" · ");
 }
 
-let pair: ReturnType<typeof pairedWeeks> | undefined;
+function pairedPlot() {
+  const current = pairedWeeks(data, state);
+  const other = state.month === 6 ? 10 : 6;
+  const comparison = pairedWeeks(data, { ...state, month: other });
+  // Keep the linked June and October plots on the same scale.
+  const max =
+    state.month === 6 || state.month === 10
+      ? Math.max(current.max, comparison.max)
+      : current.max;
+  return { ...current, min: -max, max, other, comparison };
+}
+let pair: ReturnType<typeof pairedPlot> | undefined;
 function pairedDetail(index: number) {
   const { loose, net } = pair!;
   const a = loose[index]!,
@@ -195,13 +206,14 @@ element("see-gaps").onclick = () => {
 };
 
 function drawPairs() {
-  pair = state.matched ? pairedWeeks(data, state) : undefined;
+  pair = state.matched ? pairedPlot() : undefined;
   const panel = element<HTMLDetailsElement>("paired");
   element("budget-pairs").hidden = panel.hidden = !pair?.common.length;
   const plot = element("pairs");
   plot.replaceChildren();
   if (!pair || !pair.common.length) return;
-  const { common, min, max, smaller, opposite, cheaper } = pair;
+  const { common, min, max, smaller, opposite, cheaper, comparison, other } =
+    pair;
   const n = common.length;
   element("paired-period").textContent =
     months[state.month - 1] + " · centimes par kilo";
@@ -210,10 +222,7 @@ function drawPairs() {
       ? "Une seule semaine permet de comparer les quatre prix ce mois-ci."
       : `Sur ${n} semaines, l’écart avec les importations était plus favorable au vrac ${smaller} fois. ${opposite} fois, les courgettes françaises coûtaient moins cher dans un format et plus cher dans l’autre. Pour les seules courgettes françaises, le filet coûtait moins cher au kilo que le vrac ${cheaper} fois.`;
   const compare = element<HTMLButtonElement>("compare-month");
-  const other = state.month === 6 ? 10 : 6;
-  compare.hidden = !pairedWeeks(data, { ...state, month: other }).common.length;
-  compare.textContent =
-    other === 10 ? "Voir les écarts en octobre →" : "Voir les écarts en juin →";
+  compare.hidden = !comparison.common.length;
   compare.onclick = () =>
     explore(
       { ...state, month: other, thursday: undefined },
@@ -287,7 +296,7 @@ function drawPairs() {
 
 function updateLimit() {
   if (!pair?.common.length) return;
-  const { min, max } = pair;
+  const { min, max, comparison, other } = pair;
   const limit = state.premium;
   const style = element("pairs").style;
   style.setProperty("--marker", limit && limit <= max ? "block" : "none");
@@ -303,6 +312,17 @@ function updateLimit() {
           limit +
           " centimes par kilo."
         : "Sans supplément.";
+  const compare = element("compare-month");
+  if (!compare.hidden) {
+    const [loose, net] = comparison.withinBudget(limit);
+    const equal =
+      loose!.count === net!.count &&
+      loose!.marks.some((met, i) => met !== net!.marks[i]);
+    const monthName = months[other - 1];
+    compare.textContent = equal
+      ? `Même total en ${monthName}. Les mêmes semaines ? →`
+      : `Voir les écarts en ${monthName} →`;
+  }
   const budget = pair.withinBudget(limit);
   element("budget-pairs")
     .querySelectorAll(".budget-row")
@@ -321,7 +341,11 @@ function updateLimit() {
   const total = pair.common.length;
   const counts = `Dans le budget · vrac\u00a0${loose}/${total} · filet\u00a0${net}/${total}`;
   element("budget-count").textContent = counts;
-  element("paired-limit").textContent = marker + "\n" + counts;
+  const both = budget[0]!.marks.filter(
+    (met, i) => met && budget[1]!.marks[i],
+  ).length;
+  element("paired-limit").textContent =
+    marker + "\n" + counts + "\nLes deux formats · " + both + "/" + total;
 }
 
 function highlight() {
@@ -346,6 +370,12 @@ function highlight() {
     '[data-date="' + row.date + '"]',
   ))
     if (state.thursday || timeline.contains(node)) node.classList.add("chosen");
+  if (pair) {
+    const column = pair.common.findIndex((w) => w.date === state.thursday);
+    if (column >= 0)
+      for (const strip of document.querySelectorAll(".budget-row span"))
+        strip.children[column]?.classList.add("chosen");
+  }
   for (const button of element("pairs").querySelectorAll("button"))
     button.setAttribute(
       "aria-pressed",
@@ -435,6 +465,15 @@ function explore(view: State, origin: string, destination = "story") {
   target.scrollIntoView({ block: "start" });
 }
 
+function offerRecovery(button: HTMLButtonElement, change: Partial<State>) {
+  const local = element<HTMLButtonElement>("local-recovery");
+  local.hidden = false;
+  local.textContent = button.textContent;
+  for (const action of [button, local])
+    action.onclick = () =>
+      explore({ ...state, ...change, thursday: undefined }, action.id);
+}
+
 function annual(all: Row[]) {
   const product = selected(data, state);
   element("annual-context").textContent =
@@ -477,11 +516,7 @@ function annual(all: Row[]) {
   suggestion.hidden = !!selectedTotal || !bestTotal || !independent.hidden;
   if (!suggestion.hidden) {
     suggestion.textContent = `Voir ${months[bestMonth - 1]} · ${bestTotal} semaine${bestTotal === 1 ? "" : "s"}`;
-    suggestion.onclick = () =>
-      explore(
-        { ...state, month: bestMonth, thursday: undefined },
-        suggestion.id,
-      );
+    offerRecovery(suggestion, { month: bestMonth });
   }
 }
 element("annual")
@@ -557,29 +592,28 @@ function season() {
 function updateCoverage(result: ReturnType<typeof stats>) {
   element("pack-basis").hidden = state.matched;
   element("basis").textContent = result.basis;
+  element("local-basis").textContent = result.localBasis;
   element("exception").textContent = result.exception.replace(
     " €/kg",
     "\u00a0€/kg",
   );
   const { alternative, additional, total } = result;
+  element("local-recovery").hidden = true;
   independent.hidden = !alternative;
   if (alternative) {
-    const alternativeView = (): State => ({
-      ...state,
-      pack: alternative,
-      matched: false,
-      thursday: undefined,
-    });
-    const count = stats(data, alternativeView()).total;
+    const change = { pack: alternative, matched: false };
+    const count = stats(data, { ...state, ...change }).total;
     independent.textContent =
       "Voir " +
       (count === 1 ? "la semaine" : "les " + count + " semaines") +
       (alternative === "filet" ? " en filet" : " en vrac");
-    independent.onclick = () => explore(alternativeView(), independent.id);
+    offerRecovery(independent, change);
   }
   element("budget-count").textContent = total
     ? `Dans le budget · ${result.result}`
-    : "";
+    : state.matched
+      ? "Aucune semaine commune"
+      : result.result;
   const nextBudget = element("next-budget");
   const next = nextThreshold(result.rows);
   nextBudget.hidden = state.matched || !next;
@@ -785,18 +819,25 @@ function render(prior?: State) {
     ".legend [data-key]",
   ))
     key.hidden = !showKey(key.dataset.key!, state);
-  highlight();
   updateLimit();
+  highlight();
   annual(all);
   season();
 }
-product.onchange = () =>
+product.onchange = () => {
   navigate({
     ...state,
     product: product.value,
     pack: "vrac",
     matched: product.value === "courgette",
   });
+  // Enlarged pack controls can collapse above the focused selector in Firefox.
+  if (document.activeElement === product) {
+    const { top, bottom } = product.getBoundingClientRect();
+    if (bottom <= 0 || top >= window.innerHeight)
+      product.scrollIntoView({ block: "nearest" });
+  }
+};
 month.onchange = () =>
   navigate({ ...state, month: Number(month.value), thursday: undefined });
 for (const pack of ["vrac", "filet"] as const)

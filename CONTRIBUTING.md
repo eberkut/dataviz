@@ -62,8 +62,8 @@ npm --prefix web run test
 
 | Layer | What it checks |
 | --- | --- |
-| [Python unit tests](tests/unit/) | Parse synthetic exports, check cohort selection and compare rainfall windows and paired counts. |
-| [Vitest](web/vitest.config.ts) | Check history updates, the registry, calendar geometry, price comparisons and decisions in all three coding-agent experiments. |
+| [Python unit tests](tests/unit/) | Check parsers and calculations with small, controlled inputs. |
+| [Vitest](web/vitest.config.ts) | Check navigation, the route registry, chart geometry and the calculations behind each view. |
 | [Integration tests](tests/integration/) | Run the CLI, simulate RNM responses, verify independent editions, interrupt file replacements, check the docs and workflow scripts, and build Astro in temporary directories. |
 | [Playwright](web/tests/) | Use the built site in Chromium, Firefox and WebKit. Compare the displayed counts with the data, follow shared links and inspect SVG contents and PNG pixels. |
 
@@ -168,8 +168,10 @@ the label. See [the design guide](docs/design.md) for examples.
    Try touch, keyboard focus, enlarged text and reduced motion. Check the accessible reading
    order and the result after a change. Distinguish an accessibility tree inspection from a
    screen-reader test. Try missing data or a boundary value. Check what
-   remains usable if scripts fail. Reload a shared link, use Back and Forward, then inspect
-   the exported image away from the page.
+   remains usable if scripts fail. Follow a shortcut and stop at the last input. Check that the
+   result, sample and any recovery action are visible there. Try two similar-looking states
+   with different meanings. Check what changed in the scale, dates or population. Reload a
+   shared link, use Back and Forward, then inspect the export at full size and phone width.
 4. **After an authorized deployment**,
    [verify the deployed edition](docs/runbooks/publication.md#live-verification). Repeat the
    comparison on the public URL and check the shared view and download there.

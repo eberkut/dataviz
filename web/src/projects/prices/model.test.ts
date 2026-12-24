@@ -146,16 +146,13 @@ describe("weekly comparison", () => {
     series.values[0] = [130, null];
     series.values[1] = [125, null];
     expect(stats(sample, view).basis).toContain(
-      `Le prix du produit français est connu pour 2 semaines sur ${january.length}. Aucun prix pour le produit importé`,
+      `Seul le prix du produit français est connu (2 semaines sur ${january.length})`,
     );
     series.values[0] = [null, 100];
     expect(stats(sample, view).basis).toContain("semaines différentes");
     series.values[1] = [null, null];
     expect(stats(sample, view).basis).toContain(
-      "Le prix du produit importé est connu pour 1 semaine sur",
-    );
-    expect(stats(sample, view).basis).toContain(
-      "Aucun prix pour le produit français",
+      "Seul le prix du produit importé est connu (1 semaine sur",
     );
   });
   it("distinguishes an unreachable premium from a single week above budget", () => {
@@ -178,7 +175,14 @@ describe("weekly comparison", () => {
       period: "2 années · dernière comparaison · semaine du 06/06/2024",
       exception: expect.stringContaining("3,49 €/kg"),
     });
-    expect(stats(data, initial).exception).toContain("15/06/2023 (+0,02 €/kg");
+    expect(stats(data, initial).exception).toContain(
+      "En vrac, le seuil n’a été dépassé que la semaine du 15/06/2023 (+0,02 €/kg",
+    );
+    const net = sample.series.find((s) => s.key === "courgette-filet")!;
+    net.values = sample.weeks.map(() => [109, 100]);
+    expect(stats(sample, { ...initial, pack: "filet" }).exception).toContain(
+      "En filet de 1 kg, le produit français coûtait au moins 0,09 €/kg",
+    );
     expect(stats(data, { ...initial, premium: 5 }).exception).not.toContain(
       "dépassé",
     );
