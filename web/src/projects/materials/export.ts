@@ -1,175 +1,153 @@
-import { city } from "./city";
+import { comparison } from "./history";
+import { share } from "./view";
+import { countryGroup, countryRows } from "./national";
 import { flags, footprintRatio } from "./format";
 import {
   type Cell,
-  type Country,
   type Data,
-  type Product,
   type State,
+  categories,
   countries,
   country,
   countryScale,
-  detailScale,
   firstYear,
-  fullScale,
-  gapScale,
   metals,
   product,
+  ranked,
   ratio,
-  years,
 } from "./model";
 
 const ink = "#172f32";
 const teal = "#00685e";
-const clay = "#b34520";
+const clay = "#a63d1a";
 const paper = "#faf6ea";
-const million = 1_000_000;
+const gold = "#efdbab";
 const number = (v: number) => v.toLocaleString("en-GB");
 const value = (c: Cell) => (c.t === null ? "Unavailable" : number(c.t));
 const suffix = (c: Cell) => (c.flags ? " · " + flags[c.flags] : "");
+const xml = (label: string) =>
+  label.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
-function bar(
-  x: number,
-  y: number,
-  width: number,
-  t: number | null,
-  max: number,
-  colour: string,
-) {
-  return t === null
-    ? ""
-    : `<rect x="${x}" y="${y}" width="${width}" height="15" fill="${ink}" opacity=".07"/>
-      <rect x="${x}" y="${y}" width="${(width * t) / max}" height="15" fill="${colour}"/>`;
-}
-
-function breakdown({ CPA_F, groups, other, TOTAL }: Product) {
-  const construction = ratio(CPA_F, TOTAL);
-  const uses = ratio(other, TOTAL);
-  const manufacturing = ratio(groups, TOTAL);
-  const title = `<text x="60" y="0" font-weight="bold" font-size="32">Total EU footprint in tonnes</text>
-    <text x="1140" y="0" text-anchor="end">${value(TOTAL)}${suffix(TOTAL)}</text>`;
-  if (construction === null || uses === null || manufacturing === null)
-    return title + '<text x="60" y="48">Shares unavailable</text>';
-  const share = (v: number) => (v * 100).toFixed(1) + "%";
-  return (
-    title +
-    `
-    <rect x="60" y="22" width="1080" height="32" fill="#746544"/>
-    <rect x="60" y="22" width="${1080 * construction}" height="32" fill="${teal}"/>
-    <rect x="${60 + 1080 * construction}" y="22" width="${1080 * manufacturing}" height="32" fill="${clay}"/>
-    <path d="M${60 + 1080 * construction} 22v32m${1080 * manufacturing} -32v32" stroke="${paper}" stroke-width="2"/>
-    <g font-size="24" font-weight="bold">
-      <text x="60" y="90" fill="${teal}">Construction · ${share(construction)}</text>
-      <text x="480" y="90" text-anchor="middle" fill="${clay}">Three groups · ${share(manufacturing)}</text>
-      <text x="1140" y="90" text-anchor="end" fill="#655539">Other final uses · ${share(uses)}</text>
-    </g>
-    <text x="1140" y="121" text-anchor="end" font-size="22">${value(other)}${suffix(other)}</text>`
-  );
+// Keep the origin inside the chart when a final use has a negative adjustment.
+function scale(cells: Cell[], length: number) {
+  const values = cells.map((cell) => cell.t ?? 0);
+  const low = Math.min(0, ...values);
+  const high = Math.max(0, ...values);
+  const position = (t: number) => ((t - low) * length) / (high - low || 1);
+  return { low, high, position };
 }
 
 function history(data: Data, s: State) {
-  const maximum = gapScale(data, s.metal);
-  const calendar = years(data);
-  const step = 900 / calendar.length;
-  const bars = calendar
-    .map((year, i) => {
-      const { gap } = product(data, { metal: s.metal, year });
+  const { other, ticks: shares, plot, selected, series } = comparison(data, s);
+  const selectedCell = selected.cell;
+  const step = 900 / series.length;
+  const { low, high, position } = scale(
+    series.map(({ cell }) => cell),
+    198,
+  );
+  const origin = position(0);
+  const bars = series
+    .map(({ year, cell }, i) => {
       const selected = year === s.year;
-      const h = (70 * (gap.t ?? 0)) / maximum;
-      const colour = h > 0 ? teal : clay;
-      // Label tiny gaps without imposing a minimum bar height.
-      const pointer =
-        gap.t && Math.abs(h) < 3
-          ? `<path d="M0 ${-h}v${-17 * Math.sign(h)}" stroke="${colour}" stroke-width="2"/>
-          <text y="${h > 0 ? -26 : 36}" fill="${colour}" font-size="${Math.min(17, step / 3.6)}">${number(Math.abs(gap.t))} t</text>`
-          : "";
+      const h = position(cell.t ?? 0) - origin;
       const mark =
-        gap.t === null
-          ? '<text y="-10">?</text>'
-          : h === 0
+        cell.t === null
+          ? '<text y="-10">—</text>'
+          : cell.t === 0
             ? '<circle r="4"/>'
-            : `<rect x="${-step / 3}" y="${Math.min(-h, 0)}" width="${(2 * step) / 3}" height="${Math.abs(h)}" fill="${colour}"/>`;
+            : `<rect x="${-step / 3}" y="${Math.min(-h, 0)}" width="${(2 * step) / 3}" height="${Math.abs(h)}" fill="${h < 0 ? clay : teal}"/>`;
       return `<g transform="translate(${240 + step * (i + 0.5)} 0)">
-      <title>${year} · ${value(gap)}${suffix(gap)}</title>
-      ${selected ? `<rect x="${-step / 2}" y="-76" width="${step}" height="152" fill="#efdbab"/>` : ""}
-      ${mark}${pointer}
-      <text y="102" font-weight="${selected ? "bold" : "normal"}">${year}</text>
-    </g>`;
+        <title>${year} · ${value(cell)}${suffix(cell)}</title>
+        ${selected ? `<rect x="${-step / 2}" y="-210" width="${step}" height="266" fill="${gold}"/>` : ""}
+        <g transform="translate(0 ${-origin})">${mark}</g>
+        <text y="28" font-weight="${selected ? "bold" : "normal"}">${year}</text>
+        <text y="50">${cell.flags}</text>
+      </g>`;
     })
     .join("");
-  return `<text x="60" y="-106" font-size="30" font-weight="bold">Construction minus the three groups</text>
-    <text x="1140" y="-106" text-anchor="end" font-size="22">Scale −${maximum / million} to +${maximum / million} million tonnes</text>
-    <g font-size="22">
-      <text x="60" y="-42" fill="${teal}">Construction</text><text x="60" y="-14" fill="${teal}">higher</text>
-      <text x="60" y="32" fill="${clay}">Three groups</text><text x="60" y="60" fill="${clay}">higher</text>
+  const ticks = [...new Set([high, 0, low])].filter(
+    (t) => t === 0 || Math.abs(position(t) - origin) >= 26,
+  );
+  return `<text x="60" y="-636" font-size="29" font-weight="bold">Share of the EU footprint each year</text>
+    <g font-size="23" font-weight="bold">
+      <text x="60" y="-597" fill="${teal}">● ${xml(categories[s.category])} · ${share(selected.a)}</text>
+      <text x="60" y="-563" fill="${clay}">■ ${xml(categories[other])} · ${share(selected.b)}</text>
     </g>
+    <text x="60" y="-530" font-size="21">Shares for ${s.year}. The squares show the largest other use in ${data.latestCommonYear}.</text>
+    <g transform="translate(240 -500)">
+      ${shares.map((tick, i) => `<text x="-18" y="${7 + 90 * i}" text-anchor="end" font-size="22">${Math.round(tick * 100)}%</text>`).join("")}
+      ${plot}
+    </g>
+    <text x="60" y="-279" font-size="25" font-weight="bold">${xml(categories[s.category])}</text>
+    <text x="60" y="-242">Gross tonnes by year</text>
+    <text x="1140" y="-242" text-anchor="end" font-weight="bold">${s.year} · ${value(selectedCell)}${suffix(selectedCell)}</text>
     <g text-anchor="middle" font-size="${Math.min(20, step / 2.5)}">${bars}</g>
-    <path d="M240 0H1140" stroke="${ink}"/>`;
+    ${ticks
+      .map(
+        (tick) => `<g transform="translate(0 ${-position(tick)})">
+      <text x="222" y="7" text-anchor="end" font-size="22">${number(tick)}</text>
+      <path d="M240 0H1140" stroke="${ink}" opacity="${tick === 0 ? 1 : 0.25}"/></g>`,
+      )
+      .join("")}
+    <text x="60" y="86" font-size="21">Tonnage bars · — unavailable · dot = zero · e = estimated · i = imputed</text>
+    <text x="60" y="120" font-size="21">Inventory changes and transactions in valuables can give a final use a negative contribution.</text>`;
 }
 
 function products(data: Data, s: State) {
-  const row = product(data, s);
-  const { CPA_F, groups, gap } = row;
-  const ore =
-    s.metal === "aluminium"
-      ? "Bauxite and other aluminium ores"
-      : metals[s.metal] + " ore";
-  const maximum = fullScale(data);
-  const detail = detailScale(data, s.metal);
-  const ref = product(data, { year: s.year, metal: "copper" });
-  const copper =
-    s.metal === "iron" && ref.CPA_F.t !== null && ref.groups.t !== null;
-  const lines = copper
-    ? [ref.CPA_F, ref.groups]
-        .map(
-          ({ t }, i) =>
-            `<path d="M${60 + 500 * i} ${200 + (240 * t!) / maximum}h380" stroke="${ink}" stroke-width="4" stroke-dasharray="14 8"/>`,
-        )
-        .join("")
-    : "";
-  const offset = s.zoom ? 114 : 0;
-  const closeUp = s.zoom
-    ? `<g transform="translate(0 812)" font-size="24">
-    <text x="60">Construction</text>
-    <text x="60" y="34">Three groups</text>
-    <text x="1140" text-anchor="end">Close-up</text>
-    <text x="1140" y="34" text-anchor="end">0–${detail / million} million t</text>
-    ${bar(250, -15, 660, CPA_F.t, detail, teal)}
-    ${bar(250, 19, 660, groups.t, detail, clay)}
-  </g>`
-    : "";
-  const difference =
-    gap.t === null
-      ? "Comparison unavailable"
-      : gap.t === 0
-        ? "The estimates are equal"
-        : `${gap.t > 0 ? "The construction estimate" : "The estimate for the three groups"} is ${number(Math.abs(gap.t))} tonnes higher`;
-  const skyline = city(CPA_F.t, groups.t, maximum, s.metal);
-  return {
-    height: 1420 + offset,
-    title: ore,
-    dataset: "ENV_AC_RMEFD",
-    content: `<text x="60" y="153">Tonnes of gross ore mined worldwide for EU final demand, including capital formation.</text>
-    <g text-anchor="middle" font-weight="bold" font-size="27">
-      <g fill="${teal}"><text x="350" y="202">Construction${suffix(CPA_F)}</text>
-        <text x="350" y="258" font-size="46">${value(CPA_F)}</text></g>
-      <g fill="${clay}"><text x="850" y="202">Three manufacturing groups${suffix(groups)}</text>
-        <text x="850" y="258" font-size="46">${value(groups)}</text></g>
-    </g>
-    <svg x="100" y="275" width="1000" height="440">${skyline}${lines}</svg>
-    <text x="60" y="755" font-size="23">Depth runs from 0 to ${maximum / million} million tonnes, in steps of 10 million. The city is symbolic.</text>
-    ${closeUp}
-    <g transform="translate(0 ${817 + offset})">
-      <text x="60" font-weight="bold" font-size="30">${difference}${suffix(gap)}</text>
-      ${s.metal === "nickel" ? '<text x="60" y="37">Eurostat gives no uncertainty range to judge whether the difference is meaningful.</text>' : ""}
-      ${copper ? `<text x="60" y="37" font-size="23">Dashed lines · Copper ore in ${s.year} · Left ${value(ref.CPA_F)} t${suffix(ref.CPA_F)} · Right ${value(ref.groups)} t${suffix(ref.groups)}</text>` : ""}
-      <g font-size="23">
-        <text x="60" y="79">The three groups cover computers, electronics and optical products, electrical equipment,</text>
-        <text x="60" y="108">and motor vehicles, trailers and semi-trailers.</text>
+  const { TOTAL } = product(data, s);
+  const all = ranked(data, s);
+  const title =
+    all.at(-1)!.cell.t === null
+      ? "Highest reported final uses (incomplete data)"
+      : "Top eight final uses";
+  const rows = all.filter(({ code }, i) => i < 8 || code === s.category);
+  const { position } = scale(
+    rows.map(({ cell }) => cell),
+    348,
+  );
+  const zero = position(0);
+  const ranking = rows
+    .map(({ code, cell }, i) => {
+      const selected = code === s.category;
+      const percentage = xml(share(ratio(cell, TOTAL)));
+      const end = position(cell.t ?? 0);
+      const label = categories[code];
+      const split = label.lastIndexOf(" ", 29);
+      const lines =
+        label.length > 29
+          ? [label.slice(0, split), label.slice(split + 1)]
+          : [label];
+      return `<g transform="translate(0 ${345 + i * 66})">
+      ${selected ? `<rect x="42" y="-32" width="1116" height="64" fill="${gold}"/>` : ""}
+      <g font-size="23" font-weight="${selected ? "bold" : "normal"}">${lines.map((line, j) => `<text x="60" y="${lines.length === 1 ? 8 : j * 25 - 5}">${xml(line)}</text>`).join("")}</g>
+      <g transform="translate(472 0)">
+        <path d="M${zero} -32v64" stroke="${ink}" opacity=".5"/>
+        <rect x="${Math.min(zero, end)}" y="-11" width="${Math.abs(end - zero)}" height="22" fill="${end < zero ? clay : teal}"/>
       </g>
-      <g transform="translate(0 170)">${breakdown(row)}</g>
-      <g transform="translate(0 470)">${history(data, s)}</g>
-    </g>`,
+      <g text-anchor="end" font-size="24">
+        <text x="1008" y="${cell.flags ? -2 : 8}">${value(cell)}</text>
+        <text x="1008" y="22" font-size="18">${flags[cell.flags]}</text>
+        <text x="1140" y="8" font-weight="bold">${percentage}</text>
+      </g>
+    </g>`;
+    })
+    .join("");
+  const bottom = 345 + rows.length * 66;
+  return {
+    height: bottom + 834,
+    title: "What do we mine for?",
+    dataset: "ENV_AC_RMEFD",
+    content: `<text x="60" y="158">Gross ore mined worldwide to meet EU demand, including investment.</text>
+    <text x="60" y="221" font-size="32" font-weight="bold" fill="${teal}">${xml(metals[s.metal])}</text>
+    <text x="1140" y="221" text-anchor="end">EU total · ${value(TOTAL)}${TOTAL.t === null ? "" : " t"}${suffix(TOTAL)}</text>
+    <g font-size="22" font-weight="bold">
+      <text x="60" y="286">${title}${rows.length > 8 ? " and selected use" : ""}</text>
+      <text x="1008" y="286" text-anchor="end">Tonnes</text>
+      <text x="1140" y="286" text-anchor="end">Share</text>
+    </g>
+    <path d="M60 305H1140M60 ${bottom - 14}H1140" stroke="${ink}"/>
+    ${ranking}
+    <g transform="translate(0 ${bottom + 676})">${history(data, s)}</g>`,
   };
 }
 
@@ -178,39 +156,66 @@ function byCountry(data: Data, s: State) {
   const { DE, RMC } = country(data, s);
   const comparison = footprintRatio(RMC, DE);
   const name = countries[s.country];
-  const rows = (Object.keys(countries) as Country[])
-    .map((code, i) => {
-      const { DE, RMC } = country(data, { country: code, year: s.year });
+  const place = s.country === "NL" ? "the Netherlands" : name;
+  const bar = (y: number, cell: Cell, colour: string) =>
+    cell.t === null
+      ? ""
+      : `<rect x="267" y="${y}" width="390" height="13" fill="${ink}" opacity=".07"/>
+        <rect x="267" y="${y}" width="${(390 * cell.t) / maximum}" height="13" fill="${colour}"/>`;
+  const observations = countryRows(data, s);
+  let group = "";
+  let offset = 0;
+  const rows = observations
+    .map(({ code, DE, RMC, gap }, i) => {
+      const current = countryGroup(gap);
+      const heading =
+        current === group
+          ? ""
+          : `<text x="60" y="-46" font-size="22" font-weight="bold">${current}</text>`;
+      if (heading) offset += 45;
+      group = current;
       const selected = code === s.country;
-      return `<g transform="translate(0 ${354 + i * 71})">
-      ${selected ? '<rect x="40" y="-37" width="1120" height="69" fill="#efdbab"/>' : ""}
-      <text x="60" y="5" font-weight="${selected ? "bold" : "normal"}">${countries[code]}</text>
-      ${bar(245, -23, 440, DE.t, maximum, teal)}
-      ${bar(245, -2, 440, RMC.t, maximum, clay)}
-      <g text-anchor="end">
-        <text x="895" y="-7">${value(DE)}</text>
-        <text x="1140" y="-7">${value(RMC)}</text>
-        <g font-size="20"><text x="895" y="22">${flags[DE.flags]}</text><text x="1140" y="22">${flags[RMC.flags]}</text></g>
+      return `<g transform="translate(0 ${451 + i * 60 + offset})">
+      ${heading}
+      ${selected ? `<rect x="42" y="-30" width="1116" height="58" fill="${gold}"/>` : ""}
+      <text x="60" y="7" font-size="23" font-weight="${selected ? "bold" : "normal"}">${countries[code]}</text>
+      ${bar(-16, DE, teal)}${bar(2, RMC, clay)}
+      <g text-anchor="end" font-size="23">
+        <text x="888" y="-2">${value(DE)}</text>
+        <text x="1140" y="-2">${value(RMC)}</text>
+        <g font-size="19"><text x="888" y="21">${flags[DE.flags]}</text><text x="1140" y="21">${flags[RMC.flags]}</text></g>
       </g>
     </g>`;
     })
     .join("");
+  const bottom = 451 + observations.length * 60 + offset;
   return {
-    height: 1140,
+    height: bottom + 48,
     title: name + " · All metal ores",
     dataset: "ENV_AC_RME",
-    content: `<text x="60" y="154">Domestic extraction counts gross tonnes mined within each country.</text>
-      <text x="60" y="191">The footprint counts gross tonnes mined worldwide to meet that country’s final demand.</text>
-      <g font-size="24">
-        <text x="245" y="258" fill="${teal}" font-weight="bold">Top · Domestic extraction</text>
-        <text x="245" y="293" fill="${clay}" font-weight="bold">Bottom · Footprint</text>
-        <text x="895" y="293" text-anchor="end" fill="${teal}" font-weight="bold">Domestic (t)</text>
-        <text x="1140" y="293" text-anchor="end" fill="${clay}" font-weight="bold">Footprint (t)</text>
+    content: `<text x="60" y="157">EU countries · Domestic extraction includes exports. Demand includes ore mined abroad.</text>
+      <g font-size="24" font-weight="bold">
+        <text x="60" y="212" fill="${teal}">Mined in ${place}</text>
+        <text x="635" y="212" fill="${clay}">Mined for ${place}</text>
       </g>
-      <path d="M60 311H1140" stroke="${ink}"/>
+      <g font-size="37" font-weight="bold">
+        <text x="60" y="258">${value(DE)}</text>
+        <text x="635" y="258">${value(RMC)}</text>
+      </g>
+      <g font-size="21">
+        <text x="60" y="287">Gross tonnes${suffix(DE)}</text>
+        <text x="635" y="287">Gross tonnes${suffix(RMC)}</text>
+      </g>
+      <text x="60" y="335" font-weight="bold">${comparison ? `The ore footprint was ${comparison} domestic extraction.` : "A ratio requires both figures and positive domestic extraction."}</text>
+      <g font-size="21" font-weight="bold">
+        <text x="267" y="377" fill="${teal}">Top · Domestic extraction</text>
+        <text x="267" y="405" fill="${clay}">Bottom · Mined for domestic demand</text>
+        <text x="888" y="405" text-anchor="end" fill="${teal}">Domestic (t)</text>
+        <text x="1140" y="405" text-anchor="end" fill="${clay}">Demand (t)</text>
+      </g>
+      <path d="M60 418H1140" stroke="${ink}"/>
       ${rows}
-      <text x="60" y="1054" font-size="22">All bars use a scale of 0–${maximum / million} million tonnes.</text>
-      ${!comparison ? "" : `<text x="60" y="1104" font-weight="bold">${name}’s footprint is ${comparison} its domestic extraction.</text>`}`,
+      <text x="60" y="${bottom + 12}" font-size="22">All bars use a scale of 0–${maximum / 1_000_000} million tonnes.</text>`,
   };
 }
 

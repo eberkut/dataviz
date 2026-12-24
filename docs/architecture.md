@@ -131,8 +131,9 @@ to earlier years. The [loader](../src/dataviz/pipelines/materials/snapshot.py) c
 file against its manifest. The [web schema](../web/src/projects/materials/schema.ts) checks the
 arithmetic and common cutoff again before Astro renders the opening comparison.
 
-The [materials model](../web/src/projects/materials/model.ts) sets a common depth scale across
-all selectable years and ores. The page and image export both use it.
+The [materials model](../web/src/projects/materials/model.ts) ranks final uses within an ore
+and year for both the page and the export. It keeps published totals separate from their
+components. Country comparisons use all metal ores and share one scale across years.
 
 ## Adding a publication
 

@@ -55,7 +55,7 @@ date or changes outside the selected series can alter a digest without changing 
 
 The manifest records the SHA-256 digest of the
 [transform](../../src/dataviz/pipelines/materials/source.py). The `pipeline.commit` field
-is null when the transform has no matching version at `HEAD`, as in the initial edition.
+is null when the transform has no matching version at `HEAD`.
 Validation and promotion require the local transform to match the digest and any recorded
 revision. If a candidate came from Actions, make sure that commit is available locally.
 
@@ -63,13 +63,19 @@ revision. If a candidate came from Actions, make sure that commit is available l
 | --- | --- |
 | `previousCoverage`, `coverage` | Compare the last year in each table, missing values and flags. The edition advances only when every selected input in both tables is present for the same year. Later partial years stay in the download. |
 | `addedCells`, `revisedCells` | Check revisions to earlier years, including flags and newly filled gaps. The report shows at most 20 examples. Compare the full files if there are more. |
-| `largeRevisions` | Verify each change of at least 25% of the prior tonnage, including any increase from zero. The [threshold](../../src/dataviz/pipelines/materials/snapshot.py) prompts review. It does not reject a revision. |
+| `largeRevisions` | Verify changes of at least 25% of the absolute prior tonnage and any change from zero to a nonzero value. The [threshold](../../src/dataviz/pipelines/materials/snapshot.py) prompts review. It does not reject a revision. |
 
-If validation fails, keep the current edition. Check the [method](../methodology/materials.md)
-against the source dimensions, units, codes and time coverage. A missing series, duplicate key,
-unknown flag, negative residual or loss of a previously available value blocks the refresh.
-Check the construction and manufacturing totals and the direction of their difference before
-updating any [reference results](../../tests/integration/test_materials_refresh.py).
+Check the leading final uses against the published totals for all metal ores and individual
+ores. Recalculate the [worked examples](../methodology/materials.md#reproduce-the-eu-comparison)
+before changing the [reference results](../../tests/integration/test_materials_refresh.py).
+Review negative product values against the changes in inventories and valuables
+(`RMC_P52_53`) in the source. Keep their signs.
+
+If validation fails, keep the current edition. Check the source dimensions, units, codes and
+time coverage. A missing series, duplicate key, unknown flag or loss of a previously available
+value blocks the refresh. National estimates and totals across all products must be nonnegative.
+If a [reconciliation check](../methodology/materials.md#check-the-download) fails, look for a
+classification change or omitted product before revising the parser.
 
 ## Select the reviewed files
 

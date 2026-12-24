@@ -24,7 +24,7 @@ ACTIVE = Path("data/materials")
 MANIFEST = "manifest.json"
 PAYLOAD = "materials.json"
 MAX_EXAMPLES = 20
-METHOD = 1
+METHOD = 2
 LARGE_REVISION_PERCENT = 25
 
 
@@ -147,7 +147,7 @@ def load() -> tuple[str, bytes]:
 def _large_change(prior: Cell, current: Cell) -> bool:
     if prior.t is None or current.t is None or prior.t == current.t:
         return False
-    return 100 * abs(prior.t - current.t) >= LARGE_REVISION_PERCENT * prior.t
+    return 100 * abs(prior.t - current.t) >= LARGE_REVISION_PERCENT * abs(prior.t)
 
 
 def _compare(new: Materials, old: Materials) -> dict:

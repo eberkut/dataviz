@@ -1,160 +1,190 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../../../data/materials/materials.json";
-import { product, readState } from "./model";
+import { comparison, historyPlot } from "./history";
+import { categoryCodes, product, readState } from "./model";
 import { parse } from "./schema";
-import {
-  breakdown,
-  comparisonNote,
-  countryFocus,
-  countryTable,
-  excavation,
-  finding,
-  headline,
-  historyPlot,
-  introduction,
-  productTable,
-  zoomPanel,
-} from "./view";
+import { exact, overview, share } from "./view";
 
 const data = parse(raw);
-const state = (query: string) => readState(new URLSearchParams(query), data);
-const copper = state("year=2024");
-const iron = state("year=2024&metal=iron");
-const nickel = state("year=2012&metal=nickel&zoom=1");
+const state = (query = "") =>
+  readState(new URLSearchParams(query + "&year=2024"), data);
 
-describe("EU final demand", () => {
-  it("uses the full footprint for the opening amount and all three shares", () => {
-    expect(headline(copper)).toContain("EU demand");
-    expect(introduction(data, copper)).toMatch(
-      /2024.*249\.5 million tonnes.*copper/,
+describe("EU final uses", () => {
+  it("includes each ore's leader, even outside the eight largest EU uses", () => {
+    const { intro, chart, table, details } = overview(data, state());
+    expect(intro).toMatch(/670\.00 Mt.*Construction.*124\.29 Mt.*18\.6%/);
+    const uses = Array.from(
+      chart.matchAll(/class="use" data-use="([^"]+)"/g),
+      (match) => match[1],
     );
-    const parts = breakdown(product(data, copper));
-    expect(parts).toMatch(
-      /Construction.*22\.8%.*Three groups.*17\.5%.*Other final uses.*59\.7%/s,
+    expect(uses).toEqual([
+      "CPA_F",
+      "CPA_C29",
+      "CPA_C31_32",
+      "CPA_C28",
+      "CPA_C25",
+      "CPA_C27",
+      "CPA_C26",
+      "CPA_C10-12",
+      "CPA_M72",
+    ]);
+    expect(chart.match(/class="winner/g)).toHaveLength(12);
+    expect(chart.match(/tabindex="0"/g)).toHaveLength(1);
+    expect(table.match(/data-row=/g)).toHaveLength(64);
+    expect(table).toContain("124,286,046</td><td>18.6%");
+    expect(details).toContain("Copper</th><td>22.8%</td><td>Construction");
+    expect(details).toContain(
+      "Lead</th><td>15.3%</td><td>Electrical equipment",
     );
-    expect(finding(data, copper)).toMatch(
-      /Construction.*13\.38 million tonnes more/,
-    );
-    expect(comparisonNote(data, copper)).toBe("");
-    expect(excavation(data, copper)).not.toContain("copper-mark");
   });
 
-  it("explains the iron reversal against two same-year copper depths", () => {
-    expect(finding(data, iron)).toMatch(
-      /three groups.*4\.28 million tonnes more/i,
+  it("uses each ore's published total for circle area regardless of the selected ore", () => {
+    const { chart } = overview(data, state("metal=lead&category=CPA_C27"));
+    expect(chart).toMatch(
+      /data-ore="lead" data-use="CPA_C27"[^>]*tabindex="0"[^>]*winner active/,
     );
-    const scene = excavation(data, iron);
-    expect(scene.match(/class="copper-mark"/g)).toHaveLength(2);
-    expect(scene).toMatch(/copper in 2024.*56\.98.*43\.60/);
-    expect(comparisonNote(data, iron)).toMatch(/17\.78 Mt less.*0\.13 Mt less/);
+    const dot = chart.match(
+      /data-ore="copper" data-use="CPA_F"[^>]*>\s*<i style="width:([\d.]+)%"/,
+    );
+    expect((Number(dot?.[1]) / 100) ** 2).toBeCloseTo(
+      56_975_857 / 249_533_205,
+      8,
+    );
   });
 
-  it("does not round a small change to zero or describe equality as an increase", () => {
+  it("retains a selected negative contribution below the leading rows", () => {
+    const { chart, table, details } = overview(
+      data,
+      state("metal=tin&category=CPA_B"),
+    );
+    expect(chart).toContain('data-use="CPA_B" aria-pressed="true"');
+    expect(chart).toMatch(
+      /data-ore="tin" data-use="CPA_B"[^>]*-20,496[^>]*>\s*−/,
+    );
+    expect(table).toContain(
+      "Mining and quarrying</th><td>-20,496</td><td>-0.9%",
+    );
+    expect(details).toContain("Tin</th><td>-0.9%");
+  });
+
+  it("distinguishes zero, a small flagged estimate and a missing denominator", () => {
     const sample = structuredClone(data);
-    const initial = product(sample, copper);
-    const changed = product(sample, iron);
-    changed.CPA_F.t = initial.CPA_F.t;
-    changed.groups.t = initial.groups.t! + 1;
-    expect(comparisonNote(sample, iron)).toMatch(/unchanged.*1 t more/);
-    changed.groups.t = changed.CPA_F.t! + 999;
-    changed.gap = { t: -999, flags: "ei" };
-    expect(finding(sample, iron)).toMatch(
-      /999 tonnes more.*estimated, imputed/,
+    const selection = state("metal=copper");
+    const row = product(sample, selection);
+    row.CPA_F = { t: 50, flags: "ei" };
+    sample.products[2024].MF21.CPA_F.t = 0;
+    sample.products[2024].MF225.TOTAL.t = null;
+    const { chart, table } = overview(sample, selection);
+    expect(chart).toContain("50 t");
+    expect(chart).toMatch(
+      /data-ore="iron" data-use="CPA_F"[^>]*>\s*0<\/button>/,
     );
+    expect(chart).toMatch(
+      /data-ore="tin" data-use="CPA_F"[^>]*>\s*—<\/button>/,
+    );
+    expect(table).toContain("50 (estimated, imputed)");
+    expect(share(-0.000001)).toBe("-0.0001%");
+    expect(exact({ t: null, flags: "i" })).toBe("Unavailable (imputed)");
   });
 
-  it("omits a comparison when either ore lacks a measurement", () => {
-    for (const ore of [copper, iron]) {
-      for (const field of ["CPA_F", "groups"] as const) {
-        const sample = structuredClone(data);
-        product(sample, ore)[field].t = null;
-        expect(comparisonNote(sample, iron)).toBe("");
-        if (ore === copper)
-          expect(excavation(sample, iron)).not.toContain("copper-mark");
-      }
-    }
-  });
-
-  it("withholds shares and leaves a missing inset bar empty", () => {
+  it("withholds the winner when a use is missing despite a known total", () => {
     const sample = structuredClone(data);
-    const row = product(sample, nickel);
-    row.CPA_F.t = row.gap.t = row.other.t = null;
-    expect(finding(sample, nickel)).toContain("missing");
-    expect(breakdown(row)).not.toContain("%");
-    expect(zoomPanel(sample, nickel)).toContain(
-      'class="track"></div>Construction<b>Unavailable',
+    sample.products[2010].MF21.CPA_F.t = null;
+    const { intro, chart, table, details } = overview(
+      parse(sample),
+      state("metal=iron&year=2010"),
     );
-    expect(productTable(sample, nickel)).toContain(
-      "Construction</th><td>Unavailable",
-    );
+    expect(intro).toContain("No complete comparison");
+    expect(intro).not.toContain("ranked first");
+    expect(chart).not.toMatch(/data-ore="iron"[^>]*winner/);
+    expect(chart.match(/class="winner/g)).toHaveLength(11);
+    expect(table).toContain("Incomplete ranking");
+    expect(details).toContain("Iron</th><td>—</td><td>—");
+  });
+
+  it("withholds leaders and keeps finite coordinates for an unreported ore", () => {
+    const sample = structuredClone(data);
+    const selection = state("metal=copper");
+    const row = product(sample, selection);
+    for (const code of categoryCodes) row[code].t = null;
     row.TOTAL.t = null;
-    expect(introduction(sample, nickel)).toMatch(/nickel.*unavailable.*2012/i);
-    expect(breakdown(row)).not.toContain("%");
+    const { intro, chart, details } = overview(sample, selection);
+    expect(intro).not.toContain("ranked first");
+    expect(details).toContain("Copper</th><td>—</td><td>—");
+    expect(chart).not.toMatch(/NaN|Infinity|undefined/);
   });
 });
 
-describe("annual differences", () => {
-  it("summarises both persistent orderings without controls in the static plot", () => {
-    const plot = historyPlot(data, copper);
-    expect(plot).toContain("Construction was higher in all");
-    expect(plot).not.toContain("<input");
-    expect(historyPlot(data, iron)).toContain(
-      "three groups were higher in all",
+describe("annual footprint", () => {
+  it("shows each year's own denominator and selects one year", () => {
+    const chart = historyPlot(data, state("metal=copper"));
+    expect(historyPlot(data, state(), false).match(/ disabled /g)).toHaveLength(
+      15,
     );
+    expect(chart.match(/ checked/g)).toHaveLength(1);
+    expect(chart).toContain('value="2024" checked');
+    expect(chart).toContain("2024 · 56,975,857 tonnes of gross ore · 22.8%");
+    expect(chart).toContain("2010</th><td>56,527,327</td><td>21.7%");
   });
 
-  it("retains the direction and exact magnitude of a small nickel difference", () => {
-    expect(comparisonNote(data, nickel)).toContain("uncertainty");
-    expect(finding(data, nickel)).toContain("8,063 tonnes more");
-    expect(zoomPanel(data, nickel)).toContain("0 to 5 Mt");
-    const plot = historyPlot(data, nickel, true);
-    expect(plot).toMatch(/higher in 4 years.*three groups in 11/);
-    expect(plot.match(/ checked/g)).toHaveLength(1);
-    expect(plot).toMatch(
-      /value="2012" aria-label="2012 · Three groups higher by 8,063 t" checked><i class="below tiny"/,
-    );
-    expect(productTable(data, nickel)).toContain(
-      "2012</th><td>Three groups higher by 8,063 t",
-    );
+  it("tracks the same two silver uses through the crossing and the 2023 gap", () => {
+    const selection = state("year=2017&metal=silver&category=CPA_C29");
+    const { other, selected, series } = comparison(data, selection);
+    expect(other).toBe("CPA_C31_32");
+    expect(selected.a).toBeCloseTo(0.1613, 4);
+    expect(selected.b).toBeCloseTo(0.1619, 4);
+    expect(series.find((row) => row.year === 2023)?.a).toBeCloseTo(0.2719, 4);
+    expect(comparison(data, { ...selection, year: 2024 }).other).toBe(other);
+    expect(
+      comparison(data, { ...selection, category: "CPA_C31_32" }).other,
+    ).toBe("CPA_C29");
   });
 
-  it("distinguishes a tie from a missing year in both accessible labels and marks", () => {
+  it("breaks both share lines where the total is missing and keeps known tonnage", () => {
     const sample = structuredClone(data);
-    product(sample, nickel).gap.t = 0;
-    product(sample, { ...nickel, year: 2013 }).gap.t = null;
-    expect(finding(sample, nickel)).toContain("equal");
-    const plot = historyPlot(sample, nickel, true);
-    expect(plot).toMatch(/2012 · Equal.*class="tie"/);
-    expect(plot).toMatch(/2013 · Unavailable.*class="missing"/);
-  });
-});
-
-describe("country comparisons", () => {
-  const bg = state("view=countries&country=BG&year=2010");
-  it("identifies the national scope and keeps each flag with its observation", () => {
-    expect(headline(bg)).toContain("domestic");
-    expect(introduction(data, bg)).toContain("all metal ores");
-    expect(countryFocus(data, bg)).toMatch(
-      /28,007,898 tonnes \(estimated\).*10,031,884 tonnes \(imputed\).*35\.82%/,
+    sample.products[2011].MF2.TOTAL.t = null;
+    const { selected, plot } = comparison(sample, state("year=2011"));
+    expect(selected.cell.t).not.toBeNull();
+    expect(selected.a).toBeNull();
+    expect(selected.b).toBeNull();
+    expect(plot.match(/stroke-width="2.25" d="M30,[^"]*M150,/g)).toHaveLength(
+      2,
     );
-    const table = countryTable(data, bg);
-    expect(table).toContain('class="selected"><th scope="row">Bulgaria');
-    expect(table).toMatch(/28,007,898 \(estimated\).*10,031,884 \(imputed\)/);
-    expect(countryFocus(data, state("view=countries&year=2024"))).toContain(
-      "588.1 times",
-    );
+    expect(plot).not.toMatch(/NaN|Infinity|undefined/);
   });
 
-  it("suppresses the ratio for zero extraction or absent data, without drawing a missing bar", () => {
+  it("draws no share path without denominators", () => {
     const sample = structuredClone(data);
-    const row = sample.countries[2010].BG;
-    row.DE = { t: 0, flags: "ei" };
-    expect(countryFocus(sample, bg)).toContain("0 tonnes (estimated, imputed)");
-    expect(countryFocus(sample, bg)).not.toContain("ratio");
-    row.DE.t = null;
-    expect(countryTable(sample, bg)).toContain(
-      'Unavailable<div class="national-track" aria-hidden="true"></div>',
+    for (const row of Object.values(sample.products)) row.MF2.TOTAL.t = null;
+    const { plot } = comparison(sample, state());
+    expect(plot).not.toMatch(/NaN|Infinity|undefined|null/);
+    expect(plot.match(/stroke-width="2.25" d=""/g)).toHaveLength(2);
+  });
+
+  it("puts negative values below the same zero line as positive values", () => {
+    const sample = structuredClone(data);
+    const selection = state("metal=tin&category=CPA_B");
+    for (const year of Object.values(sample.products)) year.MF225.CPA_B.t = 0;
+    sample.products[2010].MF225.CPA_B.t = 300;
+    sample.products[2024].MF225.CPA_B.t = -100;
+    const chart = historyPlot(sample, selection);
+    expect(chart).toContain("negative contribution");
+    expect(chart).toContain("--base:25%");
+    expect(chart).toContain("bottom:25%;height:75%");
+    expect(chart).toContain("bottom:0%;height:25%");
+    expect(chart).toContain("2024</th><td>-100</td>");
+  });
+
+  it("keeps a missing year distinct from zero even with no visible bars", () => {
+    const sample = structuredClone(data);
+    for (const year of Object.values(sample.products)) year.MF2.CPA_F.t = 0;
+    sample.products[2011].MF2.CPA_F.t = null;
+    const chart = historyPlot(sample, state());
+    expect(chart).toContain("2010</th><td>0</td><td>0.0%");
+    expect(chart).toContain("2011</th><td>Unavailable</td><td>—");
+    expect(historyPlot(sample, state("year=2011"))).toContain(
+      "Share unavailable",
     );
-    expect(countryFocus(sample, bg)).not.toContain("ratio");
+    expect(chart).not.toMatch(/NaN|Infinity/);
   });
 });

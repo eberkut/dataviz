@@ -3,7 +3,6 @@ import json
 import subprocess
 import sys
 from datetime import date
-from itertools import pairwise
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -42,9 +41,9 @@ def test_selected_materials():
         "productsEnd": 2024,
         "countriesEnd": 2025,
         "latestCommonYear": 2024,
-        "cells": 620,
-        "flags": {"e": 1, "i": 170},
-        "missing": 10,
+        "cells": 13_539,
+        "flags": {"e": 1, "i": 440},
+        "missing": 27,
     }
     assert data.countries["2024"]["FR"] == {
         "DE": s.Cell(t=155993, flags=""),
@@ -54,28 +53,26 @@ def test_selected_materials():
         "DE": s.Cell(t=155993, flags="i"),
         "RMC": s.Cell(t=None, flags=""),
     }
-    assert {
-        code: tuple(row[key].t for key in ("CPA_F", "groups", "other"))
-        for code, row in data.products["2024"].items()
-    } == {
-        "MF221": (56975857, 43598045, 148959303),
-        "MF21": (39191699, 43467650, 113471180),
-        "MF227": (5328819, 10616319, 17834156),
-        "MF222": (3346974, 3281998, 10074178),
-    }
-    signs = {}
-    for year, rows in data.products.items():
-        gaps = {code: t for code, row in rows.items() if (t := row["gap"].t) is not None}
-        assert gaps["MF221"] > 0
-        assert gaps["MF21"] < 0
-        assert gaps["MF227"] < 0
-        signs[year] = gaps["MF222"] > 0
-    assert [b for a, b in pairwise(signs) if signs[a] != signs[b]] == [
-        "2011",
-        "2013",
-        "2014",
-        "2023",
+    current = data.products["2024"]
+    assert current["MF2"]["TOTAL"].t == 669_999_795
+    assert current["MF2"]["CPA_F"].t == 124_286_046
+    assert current["MF2"]["CPA_C29"].t == 71_476_506
+    assert current["MF225"]["CPA_B"].t == -20_496
+    assert current["MF2261"]["CPA_C31_32"].t == 43_548_017
+    assert current["MF221"]["CPA_F"].t == 56_975_857
+    assert current["MF21"]["CPA_F"].t == 39_191_699
+    assert current["MF227"]["CPA_F"].t == 5_328_819
+    assert current["MF222"]["CPA_F"].t == 3_346_974
+    detailed = [
+        rows[ore][field].t
+        for rows in data.products.values()
+        for ore in s.ORES
+        for field in s.FINAL_USES
     ]
+    assert len(detailed) == 11_520
+    assert sum(value is not None and value < 0 for value in detailed) == 184
+    national = data.countries["2024"].values()
+    assert sum(row["DE"].t == 0 for row in national) == 13
 
 
 def _bulk(spec, years=(2010, 2011)):
@@ -84,7 +81,8 @@ def _bulk(spec, years=(2010, 2011)):
     for item in spec.items:
         for field in spec.fields:
             key = ",".join([*spec.filters.values(), item, field])
-            value = "5" if field == "TOTAL" else "1"
+            amount = len(s.FINAL_USES) if field == "TOTAL" else 1
+            value = str(amount * len(s.ORES) if item == "MF2" else amount)
             lines.append("\t".join([key, *([value] * len(years))]))
     return ("\n".join(lines) + "\n").encode()
 
@@ -140,7 +138,7 @@ def test_download_compare_and_promote(monkeypatch):
     monkeypatch.setattr(s.httpx2, "Client", lambda **_kwargs: client)
     report = json.loads(_invoke("refresh", "--output", CANDIDATE))
     assert report["changed"]
-    assert report["addedCells"] == 40
+    assert report["addedCells"] == 899
     assert report["revisedCells"] == 3
     assert report["largeRevisions"] == ["2010/FR/DE"]
     assert report["examples"]["2010/FR/RMC"]["before"]["t"] is None
@@ -216,7 +214,8 @@ def test_revalidate_transform_before_promotion(archive):
 
 
 def test_reject_oversized_inputs(archive, monkeypatch):
-    monkeypatch.setattr(s, "MAX_TSV", 200)
+    compressed_bytes = (archive / "env_ac_rmefd.tsv.gz").stat().st_size
+    monkeypatch.setattr(s, "MAX_TSV", compressed_bytes)
     with pytest.raises(ValueError, match="Decompressed"):
         s.normalize(archive, RETRIEVED)
     monkeypatch.setattr(s, "MAX_TSV", 1)
@@ -233,7 +232,9 @@ def test_reject_oversized_inputs(archive, monkeypatch):
         ("2010", "annual"),
         ("MF221", "series"),
         ("TOTAL", "fields"),
-        ("gap", "calculation"),
+        ("CPA_F", "reconcile"),
+        ("MF2", "reconcile"),
+        ("negative", "Negative"),
     ],
 )
 def test_recompute_contract_before_loading(key, reason):
@@ -243,8 +244,13 @@ def test_recompute_contract_before_loading(key, reason):
         payload[key] = {}
     elif key == "edition":
         payload[key] = "2010"
-    elif key == "gap":
-        row[key]["flags"] = "i"
+    elif key == "CPA_F":
+        row[key]["t"] += 33
+    elif key == "MF2":
+        # A seven-tonne difference passes the 64-product check but fails for twelve ores.
+        payload["products"]["2010"][key]["CPA_F"]["t"] += 7
+    elif key == "negative":
+        row["TOTAL"]["t"] = -1
     else:
         for parent in (row, payload["products"]["2010"], payload["products"]):
             parent.pop(key, None)

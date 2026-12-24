@@ -1,0 +1,184 @@
+.trend p {
+  margin: 0.65rem 0 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.annual-ore {
+  display: flex;
+  align-items: stretch;
+
+  margin-bottom: 1rem;
+}
+.annual-ore label {
+  min-width: 0;
+  flex: 1;
+  position: relative;
+  cursor: pointer;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+.annual-ore input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.annual-ore input:disabled,
+.annual-ore label:has(input:disabled) {
+  cursor: default;
+}
+.annual-ore label:focus-within {
+  outline: 2px solid currentColor;
+}
+.stem {
+  height: clamp(5rem, 9cqi, 7rem);
+  width: 100%;
+  position: relative;
+  display: block;
+  background: repeating-linear-gradient(
+    0deg,
+    #dad7c7 0 1px,
+    transparent 1px 25%
+  );
+}
+.stem::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--base);
+  height: 1px;
+  background: var(--ink);
+}
+.stem i {
+  position: absolute;
+  left: 16%;
+  width: 68%;
+  background: var(--left);
+}
+.annual-ore input:checked ~ b {
+  background: var(--ink);
+  color: var(--paper);
+}
+.annual-ore input:checked + .stem i,
+.annual-ore label:hover input:enabled + .stem i {
+  background: var(--ink);
+}
+@container (max-width:43rem) {
+  .annual-ore b {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    padding: 0.15rem 0;
+  }
+}
+.history-scale {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: end;
+  height: clamp(5rem, 9cqi, 7rem);
+  font-size: 0.77rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width:22rem) {
+  .annual-ore label {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 3rem;
+  }
+  .annual-ore label:not(:first-child, :last-child, :has(:checked)) b,
+  .annual-ore label:first-child:has(+ label :checked) b,
+  .annual-ore label:has(:checked) + label:last-child b {
+    display: none;
+  }
+  .annual-ore label:has(:checked) b {
+    z-index: 2;
+    pointer-events: none;
+  }
+  .axis {
+    font-size: 0.7rem;
+    max-width: 4rem;
+  }
+  .annual-ore label:last-child b {
+    justify-self: end;
+  }
+  .annual-ore label:first-child b {
+    justify-self: start;
+  }
+}
+@container (max-width:16rem) {
+  .annual-ore label:not(:has(:checked)) b {
+    display: none;
+  }
+}
+.history-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--left);
+}
+.history-key b:last-child {
+  color: var(--red);
+}
+.history-context {
+  font-size: 0.85rem;
+  margin: 0.25rem 0 1rem;
+}
+.history-scale .shares {
+  height: clamp(8rem, 18cqi, 14rem);
+}
+.history-scale svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.tonnage {
+  grid-column: 1/-1;
+  margin: 0.45rem 0 0;
+  font-size: 0.88rem;
+  color: var(--left);
+}
+.trend table {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 0.87rem;
+}
+.trend table th:first-child {
+  width: 15%;
+}
+.trend table th:nth-child(2) {
+  width: 29%;
+}
+@container (max-width:25rem) {
+  .trend table {
+    font-size: 0.76rem;
+  }
+  .trend th,
+  .trend td {
+    padding-inline: 0.1rem;
+  }
+}
+
+body[data-ready] svg.shares {
+  cursor: crosshair;
+}
+.trend table caption {
+  text-wrap: pretty;
+}
+.trend .history-key b {
+  text-wrap: pretty;
+}

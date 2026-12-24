@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { codes, countries, firstYear, type Country } from "./model";
+import {
+  categoryCodes,
+  codes,
+  countries,
+  firstYear,
+  type Country,
+} from "./model";
 
 const limit = 1_000_000_000_000;
 const tonnes = z.int().max(limit);
@@ -9,45 +15,50 @@ const cell = z.strictObject({
 });
 export type Cell = z.infer<typeof cell>;
 
-// Missing terms still contribute their flags, even when the result is unavailable.
-function matches(result: Cell, first: Cell, sign: 1 | -1, ...terms: Cell[]) {
-  const flags = [...new Set([first, ...terms].map((c) => c.flags).join(""))]
-    .sort()
-    .join("");
-  let t = first.t;
-  for (const term of terms)
-    t = t === null || term.t === null ? null : t + sign * term.t;
-  return t === result.t && flags === result.flags;
+// Eurostat rounds each published observation to a tonne independently. The
+// discrepancy cannot exceed half a tonne per part plus half for the total.
+function reconciles(total: Cell, parts: Cell[]) {
+  if (total.t === null) return true;
+  let sum = 0;
+  for (const part of parts) {
+    if (part.t === null) return true;
+    sum += part.t;
+  }
+  return Math.abs(total.t - sum) <= (parts.length + 1) / 2;
 }
 
-const product = z
-  .strictObject({
-    CPA_F: cell,
-    CPA_C26: cell,
-    CPA_C27: cell,
-    CPA_C29: cell,
-    TOTAL: cell,
-    groups: cell,
-    gap: cell.extend({ t: tonnes.min(-limit).nullable() }),
-    other: cell,
-  })
-  .refine(
-    (row) =>
-      matches(row.groups, row.CPA_C26, 1, row.CPA_C27, row.CPA_C29) &&
-      matches(row.gap, row.CPA_F, -1, row.groups) &&
-      matches(row.other, row.TOTAL, -1, row.CPA_F, row.groups),
-    "Inconsistent product comparison",
-  );
+const fields = [...categoryCodes, "TOTAL"] as const;
+const signed = cell.extend({ t: tonnes.min(-limit).nullable() });
+const product = z.record(z.enum(fields), signed).refine(
+  (row) =>
+    (row.TOTAL.t === null || row.TOTAL.t >= 0) &&
+    reconciles(
+      row.TOTAL,
+      categoryCodes.map((code) => row[code]),
+    ),
+  "Inconsistent product total",
+);
+const ores = Object.values(codes).filter((code) => code !== codes.all);
+const products = z.record(z.enum(Object.values(codes)), product).refine(
+  (rows) =>
+    fields.every((field) =>
+      reconciles(
+        rows.MF2[field],
+        ores.map((code) => rows[code][field]),
+      ),
+    ),
+  "Inconsistent metal ore total",
+);
 
 const yearKey = z.string().regex(/^\d{4}$/);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 export const dataset = z.strictObject({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   edition: yearKey,
   retrieved: z.iso.date(),
   sha256: z.strictObject({ env_ac_rmefd: hash, env_ac_rme: hash }),
   latestCommonYear: z.int().min(firstYear),
-  products: z.record(yearKey, z.record(z.enum(Object.values(codes)), product)),
+  products: z.record(yearKey, products),
   countries: z.record(
     yearKey,
     z.record(
