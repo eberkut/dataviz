@@ -14,65 +14,164 @@ test("the starting comparison and its exact figures work without scripts", async
     await page.goto(route + "?view=countries&country=SE");
     await expect(page.locator("#view-static")).toBeVisible();
     await expect(page.locator("#ore-year")).toBeHidden();
-    await expect(page.locator("#chart svg").first()).toBeVisible();
+    await expect(page.locator('#history input[value="2012"]')).toBeDisabled();
+    await expect(page.locator("h1")).toHaveText("What do we mine for?");
     await expect(page.locator("#lead")).toContainText(
-      /2024.*249\.5 million tonnes.*copper/,
+      /2024.*670\.00 Mt.*Construction.*124\.29 Mt.*18\.6%/,
     );
-    await expect(page.locator("#finding")).toContainText(
-      /Construction.*13\.38 million tonnes more/,
+    await expect(page.locator('.use[data-use="CPA_C29"]')).toContainText(
+      "71.48 Mt",
     );
-    await expect(page.locator("#breakdown")).toContainText(
-      /Other final uses\s*59\.7%/,
-    );
+    await page.locator("#ore-detail summary").click();
+    await expect(page.locator("#by-ore tbody tr")).toHaveCount(12);
+    await expect(
+      page.locator("#by-ore tr").filter({ hasText: "Copper" }),
+    ).toContainText(/22\.8%.*Construction/);
     await page.locator("#numbers summary").click();
-    const tables = page.locator("#numbers table");
-    await expect(tables.first().locator("td")).toHaveText([
-      "56,975,857",
-      "15,265,247",
-      "13,856,856",
-      "14,475,942",
-      "43,598,045",
-      "148,959,303",
-      "249,533,205",
+    await expect(page.locator("#product-table tbody tr")).toHaveCount(64);
+    await expect(page.locator('[data-row="CPA_F"] td')).toHaveText([
+      "124,286,046",
+      "18.6%",
     ]);
-    await expect(tables.last().locator("tr")).toHaveCount(15);
-    await expect(tables.last().locator("tr").last()).toContainText(
-      /2024.*13,377,812/,
+    await expect(page.locator('[data-row="CPA_C18"] td').first()).toHaveText(
+      "-80,483",
     );
+    await page.locator("#history summary").click();
+    const years = page.locator("#history tbody tr");
+    await expect(years).toHaveCount(15);
+    await expect(years.last()).toContainText(/2024.*124,286,046/);
   } finally {
     await page.close();
   }
 });
 
-test("a keyboard prediction reveals the reversal for iron and keeps the copper reference", async ({
+test("arrow keys inspect the matrix before Enter changes the ore and use", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(route);
+  const chart = page.locator("#chart");
+  const stop = chart.locator('[data-ore][tabindex="0"]');
+  await expect(stop).toHaveCount(1);
+  const copper = chart.locator('[data-ore="copper"][data-use="CPA_F"]');
+  await copper.focus();
+  await expect(page.locator("#inspection")).toContainText(
+    /Copper.*Construction.*22\.8%.*56,975,857/,
+  );
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  const iron = chart.locator('[data-ore="iron"][data-use="CPA_C29"]');
+  await expect(iron).toBeFocused();
+  await expect(chart.locator(".ore-head .traced")).toHaveText("Iron");
+  await expect(chart.locator(".matrix-row:has(.inspected) .use")).toContainText(
+    "Motor vehicles",
+  );
+  await expect(page.locator("#inspection")).toContainText(
+    /Iron.*Motor vehicles.*14\.6%.*28,545,235/,
+  );
+  await expect(page.locator("#metal")).toHaveValue("all");
+  await expect(page.locator("#category")).toHaveValue("CPA_F");
+  await page.keyboard.press("Enter");
+  await expect(iron).toBeFocused();
+  await expect(stop).toHaveCount(1);
+  await expect(page.locator("#metal")).toHaveValue("iron");
+  await expect(page.locator("#category")).toHaveValue("CPA_C29");
+  await expect(page.locator("#history p")).toContainText("28,545,235");
+  await expect(page.locator("h1")).toHaveText("What do we mine for?");
+  await page.goBack();
+  await expect(page.locator("#metal")).toHaveValue("all");
+  await expect(page.locator("#category")).toHaveValue("CPA_F");
+});
+
+test("keyboard focus follows a use from the last row to the first", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1150, height: 420 });
+  await page.goto(route);
+  const research = page.locator('[data-ore="uranium"][data-use="CPA_M72"]');
+  await research.evaluate((cell) => cell.scrollIntoView({ block: "center" }));
+  await research.press("Enter");
+  await expect(page.locator("#metal")).toHaveValue("uranium");
+  await expect(research).toBeFocused();
+  await expect(research).toBeInViewport();
+});
+
+test("reordering the rows keeps the selected circle in the readout", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(route);
+  const gold = page.locator('[data-ore="gold"][data-use="CPA_C31_32"]');
+  await gold.click();
+  await expect(page.locator("#history h2")).toContainText(/Furniture.*Gold/);
+  await expect(page.locator("#inspection")).toContainText(
+    /Gold.*Furniture.*70\.8%/,
+  );
+});
+
+test("the silver comparison follows one year across both charts and the shared URL", async ({
+  page,
+}) => {
+  await page.goto(route + "?year=2010");
+  await expect(page.locator(".history-heading")).toContainText(
+    "changed 5 times",
+  );
+  await page.locator("#silver-link").click();
+  await expect(page.locator("#metal")).toHaveValue("silver");
+  await expect(page.locator("#category")).toHaveValue("CPA_C29");
+  await expect(page.locator("#history h2")).toBeFocused();
+  await page.locator("#history svg.shares").click();
+  await expect(page.locator("#ore-year")).toHaveValue("2017");
+  await expect(page.locator("#history .history-key")).toContainText(
+    /16\.1%.*16\.2%/s,
+  );
+  await expect(page.locator(".annual-ore input:checked")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#history .history-key")).toContainText(
+    /17\.2%.*16\.0%/s,
+  );
+  await expect(page).toHaveURL(/metal=silver&year=2018&category=CPA_C29/);
+  await page.reload();
+  await expect(page.locator("#history .history-key")).toContainText(
+    /17\.2%.*16\.0%/s,
+  );
+});
+
+test("selecting a use follows its ore shares, annual figures and reset", async ({
   page,
 }) => {
   await page.goto(route);
-  await page.locator("[data-guess=construction]").press("Enter");
-  await expect(page.locator("#feedback")).toBeVisible();
-  await expect(page.locator("#feedback")).toContainText("construction");
-  await expect(page.locator("#finding")).toBeFocused();
-  await expect(page.locator("#finding")).toContainText(
-    /three groups.*4\.28 million tonnes more/i,
-  );
-  await expect(page.locator("#chart")).toContainText(
-    /copper.*2024.*56\.98.*43\.60/i,
-  );
-  await expect(page.locator("[data-metal=iron]")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.locator("#metal option")).toHaveCount(13);
+  await expect(page.locator("#category option")).toHaveCount(64);
+  const vehicles = page.locator('.use[data-use="CPA_C29"]');
+  await vehicles.press("Enter");
+  await expect(vehicles).toBeFocused();
+  await expect(vehicles).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#category")).toHaveValue("CPA_C29");
+  await expect(page.locator("#history p")).toContainText("71,476,506");
+  await page.locator("#ore-detail summary").click();
+  await expect(page.locator("#by-ore caption")).toContainText("Motor vehicles");
+  await expect(
+    page.locator("#by-ore tbody tr").filter({ hasText: "Bauxite" }),
+  ).toContainText(/22\.0%.*Motor vehicles/);
+  await page.locator("#metal").selectOption("aluminium");
+  await expect(page.locator("#lead")).toContainText(/Motor vehicles.*7\.42 Mt/);
+  await expect(page.locator("#history p")).toContainText("7,423,371");
   await page.locator("#ore-year").press("ArrowLeft");
-  await expect(page.locator("#feedback")).toBeHidden();
-  await expect(page.locator("#chart")).toContainText(/copper.*2023/i);
+  await expect(page.locator("#history p")).toContainText("2023");
   await page.locator("#later-year").click();
   await expect(page.locator("#later-year")).toBeDisabled();
   await page.locator("#reset").click();
-  await expect(page.locator("#predict")).toBeVisible();
-  await expect(page.locator("[data-metal=copper]")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.locator("#metal")).toHaveValue("all");
+  await expect(page.locator("#category")).toHaveValue("CPA_F");
+  await expect(page.locator("#history p")).toContainText("124,286,046");
+});
+
+test("an explicit default category is a valid selection", async ({ page }) => {
+  await page.goto(route + "?metal=tin&category=CPA_F");
+  await expect(page.locator("#metal")).toHaveValue("tin");
+  await expect(page.locator("#category")).toHaveValue("CPA_F");
+  await expect(page.locator("#notice")).toBeHidden();
 });
 
 test("a revised edition and an unavailable year are disclosed before sharing", async ({
@@ -83,10 +182,7 @@ test("a revised edition and an unavailable year are disclosed before sharing", a
   );
   await expect(page.locator("#notice")).toContainText(/dataset.*unavailable/);
   await expect(page.locator("#ore-year")).toHaveValue("2024");
-  await expect(page.locator("[data-metal=iron]")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.locator("#metal")).toHaveValue("iron");
   await page.locator("#earlier-year").click();
   await expect(page.locator("#notice")).toBeHidden();
   const digest = await page.locator("#snapshot").getAttribute("data-sha256");
@@ -108,7 +204,7 @@ async function checkLayout(page: Page, browser: string) {
   }
 }
 
-test("the close-up survives sharing without changing the common scale", async ({
+test("a negative use outside the leading categories survives sharing and export", async ({
   page,
   browserName,
 }) => {
@@ -118,10 +214,14 @@ test("the close-up survives sharing without changing the common scale", async ({
   });
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto(route);
-  await page.locator("[data-metal=nickel]").click();
-  await expect(page.locator("#finding")).toContainText("64,976");
-  await expect(page.locator("#comparison-note")).toContainText("uncertainty");
-  await page.locator("#zoom").check();
+  await page.locator("#metal").selectOption("copper");
+  await page.locator("#category").selectOption("CPA_C18");
+  await expect(page.locator(".dots").first()).toBeHidden();
+  await expect(page.locator('.use[data-use="CPA_C18"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#history p")).toContainText("-42,684");
   await page.locator("#view-share").click();
   const link = page.locator("#view-link");
   await expect(link).toBeVisible();
@@ -129,29 +229,39 @@ test("the close-up survives sharing without changing the common scale", async ({
   const digest = await page.locator("#snapshot").getAttribute("data-sha256");
   expect(Object.fromEntries(shared.searchParams)).toEqual({
     view: "products",
-    metal: "nickel",
+    metal: "copper",
     year: "2024",
-    zoom: "1",
+    category: "CPA_C18",
     edition: "2024",
     sha256: digest,
   });
   await page.goto(shared.href);
-  await expect(page.locator("#zoom")).toBeChecked();
-  await expect(page.locator("#detail")).toBeVisible();
-  await expect(page.locator("#chart")).toContainText("70 Mt");
-  await expect(page.locator("#detail")).toContainText(/Nickel.*5 Mt/);
+  await expect(page.locator("#category")).toHaveValue("CPA_C18");
+  await expect(page.locator("#metal")).toHaveValue("copper");
+  await page.locator("#ore-detail summary").click();
   await page.locator("#numbers summary").click();
+  await page.locator("#history summary").click();
+  await expect(page.locator("#by-ore caption")).toContainText(
+    "Printing and recording",
+  );
+  await expect(page.locator("#product-table .selected")).toContainText(
+    "-42,684",
+  );
+  await expect(page.locator("#history tbody tr").last()).toContainText(
+    "-42,684",
+  );
   await checkLayout(page, browserName);
   const svg = (await download(page, "svg")).toString();
-  expect(svg).toContain("3,346,974");
-  expect(svg).toContain("Close-up");
+  expect(svg).toContain("Printing and recording");
+  expect(svg).toContain("2024 · -42,684");
+  expect(svg).toContain("249,533,205");
   expect(svg).toContain(digest!.slice(0, 12));
-  await page.locator("[data-metal=aluminium]").click();
+  await page.locator("#metal").selectOption("aluminium");
   await expect(page.locator("#view-download")).toBeHidden();
-  await expect(page.locator("#lead")).toContainText("bauxite");
+  await expect(page.locator("#lead")).toContainText(/bauxite/i);
   await page.goBack();
-  await expect(page.locator("#zoom")).toBeChecked();
-  await expect(page.locator("#detail")).toContainText("Nickel");
+  await expect(page.locator("#metal")).toHaveValue("copper");
+  await expect(page.locator("#history p")).toContainText("-42,684");
 });
 
 async function download(page: Page, format: "svg" | "png") {
@@ -170,8 +280,18 @@ test("country comparisons retain both quality flags across reload and export", a
   await page.goto(route);
   await page.locator("[data-view=countries]").click();
   await expect(page.locator("#country-summary")).toContainText(
-    /France.*91,738,114.*imputed/,
+    /France.*91,738,114.*imputed/s,
   );
+  await expect(page.locator("#country-chart")).toContainText("24 of 27");
+  await page.locator("#country").selectOption("NL");
+  await expect(page.locator("#country-summary dd")).toContainText([
+    "0 tonnes",
+    "29,364,512 tonnes",
+  ]);
+  await expect(page.locator("#country-summary .ore-ratio")).toHaveCount(0);
+  await expect(
+    page.locator('#country-chart [data-country="NL"]'),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.locator("#country").selectOption("BG");
   await page.locator("#ore-year").press("Home");
   await expect(page.locator("#earlier-year")).toBeDisabled();
@@ -179,10 +299,10 @@ test("country comparisons retain both quality flags across reload and export", a
   await page.reload();
   await expect(page.locator("#country")).toHaveValue("BG");
   await expect(page.locator("#products")).toBeHidden();
-  await expect(page.locator("#country-chart tbody tr")).toHaveCount(10);
+  await expect(page.locator("#country-chart tbody tr")).toHaveCount(27);
   for (const id of ["#country-summary", "#country-chart tr.selected"]) {
     await expect(page.locator(id)).toContainText(
-      /Bulgaria.*28,007,898.*estimated.*10,031,884.*imputed/,
+      /Bulgaria.*28,007,898.*estimated.*10,031,884.*imputed/s,
     );
   }
   await checkLayout(page, browserName);
@@ -202,7 +322,7 @@ test("country comparisons retain both quality flags across reload and export", a
       const ctx = canvas.getContext("2d")!;
       ctx.drawImage(image, 0, 0);
       // Sample the plot, away from the coloured labels and legend.
-      const pixels = ctx.getImageData(250, 320, 420, 700).data;
+      const pixels = ctx.getImageData(267, 420, 390, canvas.height - 660).data;
       let teal = 0,
         clay = 0;
       for (let i = 0; i < pixels.length; i += 4) {
@@ -217,7 +337,7 @@ test("country comparisons retain both quality flags across reload and export", a
   expect(bars.clay).toBeGreaterThan(1000);
 });
 
-test("the year controls stay under a stationary finger and the gap chart selects the same year", async ({
+test("the year controls stay under a stationary finger and the annual plot follows the same selection", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 760 });
@@ -229,30 +349,35 @@ test("the year controls stay under a stationary finger and the gap chart selects
   for (let i = 0; i < 2; i++)
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.locator("#ore-year")).toHaveValue("2022");
-  await page.locator("[data-metal=nickel]").click();
-  await page.locator('.gap-plot input[value="2012"]').click();
+  await page.locator("#metal").selectOption("nickel");
+  for (let i = 0; i < 3; i++)
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.locator("#ore-year")).toHaveValue("2019");
+  await page.locator(".annual-ore label").filter({ hasText: "2012" }).click();
   await expect(page.locator("#ore-year")).toHaveValue("2012");
-  await expect(page.locator(".selected-gap")).toContainText(
-    /2012.*Three groups higher by 8,063 t/,
-  );
+  await expect(page.locator("#history p")).toContainText(/2012.*3,379,744/);
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#ore-year")).toHaveValue("2013");
-  await expect(page.locator(".gap-plot input:checked")).toBeFocused();
+  await expect(page.locator(".annual-ore input:checked")).toBeFocused();
   await expect(page).toHaveURL(/metal=nickel&year=2013/);
 });
 
-test("enlarged text keeps the prediction answer on screen", async ({
+test("long category labels and national figures fit with enlarged text", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto(route + "?year=2020");
   await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-  await page.locator("[data-guess=groups]").press("Enter");
-  await expect(page.locator("#finding")).toBeFocused();
-  await expect(page.locator("#finding")).toBeInViewport();
-  await expect(page.locator("#comparison-note")).toContainText(
-    /21\.67 Mt less.*8\.17 Mt less/,
+  await page.locator("#metal").selectOption("platinum");
+  await page.locator("#category").selectOption("CPA_O");
+  await page.locator("#numbers summary").click();
+  await page.locator("#ore-detail summary").click();
+  await expect(page.locator("#history h2")).toContainText(
+    "Public administration",
   );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
   await page.locator("[data-view=countries]").click();
   await expect(page.locator("#country-chart tr.selected th")).toHaveText(
     "France",
@@ -311,8 +436,8 @@ test("invalid embedded figures leave the static comparison intact", async ({
     await page.route("**/what-we-unearth/", async (request) => {
       const response = await request.fetch();
       const body = (await response.text()).replace(
-        /"CPA_F":\{"t":\d+/,
-        '"CPA_F":{"t":"<b>invalid</b>"',
+        /"latestCommonYear":\d{4}/,
+        '"latestCommonYear":2010',
       );
       await request.fulfill({ response, body });
     });
@@ -323,8 +448,47 @@ test("invalid embedded figures leave the static comparison intact", async ({
       "could not be verified",
     );
     await expect(page.locator("#ore-year")).toBeHidden();
-    await expect(page.locator("#finding")).toContainText("13.38 million");
+    await expect(page.locator('#history input[value="2012"]')).toBeDisabled();
+    await expect(page.locator("#lead")).toContainText("124.29 Mt");
   } finally {
     await page.close();
+  }
+});
+
+test("the country plot, close comparison and exact table follow the selected year", async ({
+  page,
+}) => {
+  await page.goto(route + "?year=2023");
+  await page.locator("#compare-countries").click();
+  await expect(page.locator("#country")).toBeFocused();
+  await expect(page.locator("#country-summary")).toContainText("France · 2023");
+  await page.locator("#contrast-country").click();
+  await expect(page.locator("#country")).toHaveValue("SE");
+  await expect(page.locator('[data-country="SE"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.locator("#country-numbers summary").click();
+  await page.locator('[data-country="BG"]').press("Enter");
+  await expect(page.locator('[data-country="BG"]')).toBeFocused();
+  await expect(page.locator("#country-chart tr.selected")).toBeVisible();
+  await expect(page.locator("#country-chart tr.selected")).toContainText(
+    "Bulgaria",
+  );
+  await expect(page).toHaveURL(/country=BG.*year=2023/);
+  await page.goBack();
+  await expect(page.locator("#country")).toHaveValue("SE");
+});
+
+test("visible year labels select the right column at both edges", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 750 });
+  await page.goto(route);
+  for (const year of ["2010", "2024"]) {
+    await page.locator(".annual-ore label").filter({ hasText: year }).click();
+    await expect(page.locator("#ore-year")).toHaveValue(year);
+    await expect(page.locator(".annual-ore input:checked")).toHaveValue(year);
+    await expect(page.locator("#history p")).toContainText(year);
   }
 });

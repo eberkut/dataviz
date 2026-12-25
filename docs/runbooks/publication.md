@@ -117,8 +117,9 @@ from five to six extra minutes brings a passing answer into reach. In Still Runn
 the remaining time from ten to thirty minutes removes the clear advantage of waiting. This edition
 has no freshness deadline.
 
-For What We Unearth, the probe opens the selected copper comparison and switches to iron.
-It checks both values against the component series and the data digest against the checkout.
+For What We Unearth, the probe ranks final uses for all metal ores, copper, iron and tin.
+It checks the leading use, its share, the construction figures and the national totals for France
+against the downloaded data. It compares the data digest with the checkout.
 From 15 December UTC a warning appears if the latest common year is more than two years behind
 or the files predate the November release window. Check both tables before replacing the edition.
 

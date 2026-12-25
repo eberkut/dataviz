@@ -8,8 +8,9 @@ includes the data and the steps to reproduce its calculations.
 
 ## Publications
 
-[**What We Unearth**](https://eberkut.github.io/dataviz/what-we-unearth/) (English) compares
-the ore mined worldwide to meet EU demand for construction, electronics and vehicles.
+[**What We Unearth**](https://eberkut.github.io/dataviz/what-we-unearth/) (English) traces
+the metal ores mined worldwide to supply EU goods and services. Compare what each EU country
+mines with the extraction needed to meet its demand.
 [Method](docs/methodology/materials.md) · [Data and attribution](data/materials/README.md)
 
 [**Dehors quand même**](https://eberkut.github.io/dataviz/dehors-quand-meme/) (French) asks how

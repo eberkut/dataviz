@@ -153,7 +153,7 @@ test("the build index and downloads match all active editions", async ({
 });
 
 const materials = projects.find((project) => project.id === "materials")!;
-test("the published copper and iron comparisons match the selected product series", async ({
+test("the published ore rankings and selected uses match the Eurostat edition", async ({
   page,
 }) => {
   if (live) test.setTimeout(120000);
@@ -165,7 +165,7 @@ test("the published copper and iron comparisons match the selected product serie
   await openRevision(
     page,
     materials.slug +
-      "?view=products&metal=copper&year=" +
+      "?view=products&metal=all&year=" +
       year +
       "&edition=" +
       data.edition +
@@ -180,19 +180,41 @@ test("the published copper and iron comparisons match the selected product serie
   );
   await expect(page.locator("#notice")).toBeHidden();
   if (live) await expect(page.locator("#stale")).toBeHidden();
-  for (const code of ["MF221", "MF21"] as const) {
-    if (code === "MF21") await page.locator("[data-metal=iron]").click();
+  for (const [metal, code] of [
+    ["all", "MF2"],
+    ["copper", "MF221"],
+    ["iron", "MF21"],
+    ["tin", "MF225"],
+  ] as const) {
+    await page.locator("#metal").selectOption(metal);
     const row = data.products[year][code];
-    const groups = row.CPA_C26.t! + row.CPA_C27.t! + row.CPA_C29.t!;
-    const cells = page.locator("#product-table table").first().locator("td");
-    await expect(cells.first()).toContainText(
+    const ranked = Object.entries(row)
+      .filter(([key]) => key !== "TOTAL")
+      .sort(([, a], [, b]) => b.t! - a.t!);
+    const cells = page.locator("#product-table tbody tr");
+    await expect(cells).toHaveCount(64);
+    const [leader, value] = ranked[0]!;
+    await expect(cells.first()).toHaveAttribute("data-row", leader);
+    await expect(cells.first().locator("td").first()).toContainText(
+      value.t!.toLocaleString("en-GB"),
+    );
+    await expect(page.locator(".use").first()).toHaveAttribute(
+      "data-use",
+      leader,
+    );
+    await expect(page.locator("#lead")).toContainText(
+      ((value.t! / row.TOTAL.t!) * 100).toFixed(1) + "%",
+    );
+    await expect(page.locator("#history p")).toContainText(
       row.CPA_F.t!.toLocaleString("en-GB"),
     );
-    await expect(cells.nth(4)).toContainText(groups.toLocaleString("en-GB"));
-    await expect(page.locator(".pit-labels b")).toContainText(
-      [row.CPA_F.t!, groups].map((t) => (t / 1e6).toFixed(2) + " Mt"),
-    );
   }
+  await page.locator("[data-view=countries]").click();
+  await expect(page.locator("#country-chart tbody tr")).toHaveCount(27);
+  const france = data.countries[year].FR;
+  await expect(page.locator("#country-summary dd")).toContainText(
+    [france.DE.t!, france.RMC.t!].map((value) => value.toLocaleString("en-GB")),
+  );
 });
 
 for (const project of projects) {

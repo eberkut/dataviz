@@ -1,4 +1,5 @@
 ---
+import { historyPlot } from "../projects/materials/history";
 import Page from "../layouts/Page.astro";
 import Snapshot from "../components/Snapshot.astro";
 import ViewTools from "../components/ViewTools.astro";
@@ -7,22 +8,26 @@ import build from "../../.prepared/build.json";
 import { data, edition, initial, sha256 } from "../projects/materials/data";
 import {
   metals,
+  type Metal,
   countries,
-  product,
+  categories,
   firstYear,
+  leaderChanges,
 } from "../projects/materials/model";
-import {
-  headline,
-  introduction,
-  excavation,
-  finding,
-  breakdown,
-  historyPlot,
-  productTable,
-} from "../projects/materials/view";
+import { overview } from "../projects/materials/view";
 import "../projects/materials/materials.css";
+import "../projects/materials/history.css";
+import "../projects/materials/national.css";
+const opening = overview(data, initial);
 const project = projectById("materials");
 const latest = data.latestCommonYear;
+const individual = (Object.keys(metals) as Metal[]).filter(
+  (metal) => metal !== "all",
+);
+const steady = individual.filter(
+  (metal) => leaderChanges(data, metal) === 0,
+).length;
+const changes = leaderChanges(data, "silver");
 const method =
   repository +
   "/blob/" +
@@ -36,16 +41,21 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
 
 <Page path={project.slug} title={project.title} description={project.question}>
   <Snapshot data={data} sha256={sha256} />
-  <div class="ore-top">
-    <p class="eyebrow">{project.title}</p>
-    <div class="enhance views" role="group" aria-label="Compare by" hidden>
-      <button data-view="products">EU products</button>
-      <button data-view="countries">By country</button>
+  <div class="ore-heading">
+    <div>
+      <p class="eyebrow">{project.title}</p>
+      <h1 id="question">{project.question}</h1>
+      <p>
+        In {latest}, {opening.leader} accounted for more metal ore than any
+        other use in the EU. It ranked first for {opening.leadCount} of the 12
+        ore categories.
+      </p>
     </div>
+    <img src={href(project.image)} alt="" width="640" height="304" />
   </div>
-  <div class="lead">
-    <h1 id="question">{headline(initial)}</h1>
-    <p id="lead" set:html={introduction(data, initial)} />
+  <div class="enhance views" role="group" aria-label="Compare by" hidden>
+    <button data-view="products">EU products</button>
+    <button data-view="countries">By country</button>
   </div>
   <div id="announce" role="status"></div>
   <p id="notice" role="status" hidden></p>
@@ -58,11 +68,14 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
     .
   </p>
   <div class="enhance settings" hidden>
-    <div id="ores" role="group" aria-label="Metal">
-      {Object.entries(metals).map(([key, label]) => (
-        <button data-metal={key}>{label}</button>
-      ))}
-    </div>
+    <label id="ores">
+      Ore
+      <select id="metal">
+        {Object.entries(metals).map(([key, label]) => (
+          <option value={key}>{label}</option>
+        ))}
+      </select>
+    </label>
     <label id="nation" hidden>
       Country
       <select id="country">
@@ -90,62 +103,101 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
       </button>
     </div>
   </div>
+  <p id="lead" set:html={opening.intro} />
   <div id="products">
-    <div class="comparison">
+    <div class="key-line">
       <div>
-        <div id="chart" set:html={excavation(data, initial)} />
-        <label id="magnify" hidden>
-          <input type="checkbox" id="zoom" /> Show both pits at a larger scale
-        </label>
-        <div id="detail" hidden></div>
+        <h2>Where the ore goes</h2>
+        <p id="inspection" class="dots-key" aria-live="polite"></p>
       </div>
-      <div class="reading">
-        <p id="feedback" hidden></p>
-        <h2 id="finding" tabindex="-1" set:html={finding(data, initial)} />
-        <p id="comparison-note" class="group-note" hidden></p>
-        <p class="group-note">
-          The three groups cover computers, electronics and optical products,
-          electrical equipment, and motor vehicles including trailers and
-          semi-trailers.
-        </p>
-        <div id="predict" class="enhance" hidden>
-          <p>Which side do you think needs more iron ore?</p>
-          <div>
-            <button data-guess="construction">Construction</button>
-            <button data-guess="groups">Three groups</button>
-          </div>
-        </div>
-        <div class="whole">
-          <h3 id="share-title">Share of the EU copper ore footprint</h3>
-          <div id="breakdown" set:html={breakdown(product(data, initial))} />
-        </div>
-      </div>
+      <p class="dots-key">
+        Each column shows one ore. Larger circles mean a larger share of its EU
+        footprint. <b>Rings mark the largest share.</b>
+      </p>
     </div>
-    <section class="trend">
+    <fieldset
+      id="chart"
+      disabled
+      aria-label="Final uses by ore"
+      set:html={opening.chart}
+    />
+    <p class="group-note dots-key">
+      ¹ Other non-ferrous metals · ² Platinum and other precious metals · ³
+      Uranium and thorium
+    </p>
+
+    <aside class="gold">
       <div>
-        <h2>How has the gap changed?</h2>
-        <p id="trend-note">
-          Each bar shows the difference between the two estimates that year. The
-          centre line marks a tie. The scale adjusts to each ore.{" "}
-          <span class="enhance" hidden>
-            Select a bar to change the year.
-          </span>
+        <h3>How much gold goes into furniture?</h3>
+        <p>
+          Eurostat gives no separate figure for furniture. It groups furniture
+          with other manufactured goods, including jewellery. Together they
+          accounted for <strong id="gold-share">{opening.goldShare}</strong> of
+          the EU’s gold ore footprint in <span id="gold-year">{latest}</span>.
         </p>
       </div>
-      <div id="history" set:html={historyPlot(data, initial)} />
-    </section>
-    <details id="numbers">
-      <summary>Exact figures and yearly differences</summary>
-      <div
-        class="tables"
-        id="product-table"
-        set:html={productTable(data, initial)}
-      />
+      <button id="gold-link" class="enhance" hidden>
+        See gold by use →
+      </button>
+    </aside>
+    <div class="history-heading">
+      <div>
+        <h2>Did the same uses always lead?</h2>
+        <p>
+          In {steady} of the {individual.length} ore categories, the same use
+          led every year from {firstYear} to {latest}.
+          {changes !== null && changes > 0 && (
+            <>
+              {" "}
+              For silver, the lead changed{" "}
+              {changes === 1 ? "once" : changes + " times"}.
+            </>
+          )}
+        </p>
+      </div>
+      <button id="silver-link" class="enhance" hidden>
+        Compare silver’s top two uses →
+      </button>
+    </div>
+    <label class="enhance pick-use" hidden>
+      Explore a final use
+      <select id="category">
+        {Object.entries(categories)
+          .sort((a, b) => a[1].localeCompare(b[1], "en"))
+          .map(([key, label]) => (
+            <option value={key}>{label}</option>
+          ))}
+      </select>
+    </label>
+    <section
+      class="trend"
+      id="history"
+      set:html={historyPlot(data, initial, false)}
+    />
+    <details id="ore-detail">
+      <summary>Compare the 12 ores</summary>
+      <div id="by-ore" set:html={opening.details} />
     </details>
+    <details id="numbers">
+      <summary>All 64 final uses in tonnes</summary>
+      <p>
+        Changes in stocks and valuables can bring the total for a product below
+        zero.
+      </p>
+      <div id="product-table" set:html={opening.table} />
+    </details>
+    <div class="enhance next-question" hidden>
+      <p>
+        How much ore is mined in each EU country, and how much is mined
+        worldwide to meet its demand?
+      </p>
+      <button id="compare-countries">Compare 27 countries →</button>
+    </div>
   </div>
   <section id="countries" hidden>
     <div>
       <div id="country-summary"></div>
+      <button id="contrast-country"></button>
       <p class="group-note">
         Eurostat fills gaps in the source data by imputation. Values marked
         “imputed” include those adjustments.
@@ -154,8 +206,8 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
     <div id="country-chart"></div>
   </section>
   <p class="coverage">
-    {latest} is the latest year with complete figures for all four ores and ten
-    countries. <a href="#sources">Sources and methods</a>
+    {latest} is the latest year with complete figures for all 12 ore categories
+    and 27 EU countries. <a href="#sources">Sources and methods</a>
   </p>
   <div class="actions">
     <ViewTools {edition} />
@@ -172,18 +224,27 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
         gross ore before processing, not the weight of the refined metal.
       </p>
       <details>
-        <summary>What does the city represent?</summary>
+        <summary>How is ore assigned to a final use?</summary>
         <p>
-          The left pit represents construction work across the EU, including
-          buildings and civil engineering. The right pit combines three
-          manufacturing groups. The rest of the footprint covers every other
-          final use. The drawing shows neither mine locations nor the materials
-          in an actual city.
+          The chart shows the eight largest uses by weight, the leading use of
+          each ore and your selection. The size of a circle represents a share
+          of the total in its column. The bars rank uses by tonnes of the ore
+          selected above.
         </p>
         <p>
-          For aluminium, the figures cover bauxite and other aluminium ores.
-          Excavation depths represent tonnes, not waste rock or the volume of a
-          mine. The amounts include ore used at earlier stages of production.
+          Wiring installed in a new building counts towards construction. The
+          estimates include the ore used throughout the supply chain. Shares use
+          Eurostat’s total for the selected ore and year.
+        </p>
+        <p>
+          Aluminium includes bauxite. Some categories combine several products.
+          For instance, the figures for furniture and other manufactured goods
+          cannot tell us how much gold went into furniture alone.
+        </p>
+        <p>
+          Changes in inventories and valuables can bring a category’s net
+          contribution below zero. A minus sign marks these entries in the
+          circle chart. A dash means the value is unavailable.
         </p>
       </details>
       <details>

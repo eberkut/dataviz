@@ -21,7 +21,116 @@ if TYPE_CHECKING:
 FIRST = 2010
 MAX_TONNES = 10**12
 MAX_TSV = 32_000_000
-GROUPS = ("CPA_C26", "CPA_C27", "CPA_C29")
+# Keep the published aggregate separate from its leaves. MF22 and MF226 are subtotals.
+ORES = (
+    "MF21",
+    "MF221",
+    "MF222",
+    "MF223",
+    "MF224",
+    "MF225",
+    "MF2261",
+    "MF2262",
+    "MF2263",
+    "MF227",
+    "MF228",
+    "MF229",
+)
+FINAL_USES = (
+    "CPA_A01",
+    "CPA_A02",
+    "CPA_A03",
+    "CPA_B",
+    "CPA_C10-12",
+    "CPA_C13-15",
+    "CPA_C16",
+    "CPA_C17",
+    "CPA_C18",
+    "CPA_C19",
+    "CPA_C20",
+    "CPA_C21",
+    "CPA_C22",
+    "CPA_C23",
+    "CPA_C24",
+    "CPA_C25",
+    "CPA_C26",
+    "CPA_C27",
+    "CPA_C28",
+    "CPA_C29",
+    "CPA_C30",
+    "CPA_C31_32",
+    "CPA_C33",
+    "CPA_D",
+    "CPA_E36",
+    "CPA_E37-39",
+    "CPA_F",
+    "CPA_G45",
+    "CPA_G46",
+    "CPA_G47",
+    "CPA_H49",
+    "CPA_H50",
+    "CPA_H51",
+    "CPA_H52",
+    "CPA_H53",
+    "CPA_I",
+    "CPA_J58",
+    "CPA_J59_60",
+    "CPA_J61",
+    "CPA_J62_63",
+    "CPA_K64",
+    "CPA_K65",
+    "CPA_K66",
+    "CPA_L",
+    "CPA_M69_70",
+    "CPA_M71",
+    "CPA_M72",
+    "CPA_M73",
+    "CPA_M74_75",
+    "CPA_N77",
+    "CPA_N78",
+    "CPA_N79",
+    "CPA_N80-82",
+    "CPA_O",
+    "CPA_P",
+    "CPA_Q86",
+    "CPA_Q87_88",
+    "CPA_R90-92",
+    "CPA_R93",
+    "CPA_S94",
+    "CPA_S95",
+    "CPA_S96",
+    "CPA_T",
+    "CPA_U",
+)
+EU = (
+    "AT",
+    "BE",
+    "BG",
+    "CY",
+    "CZ",
+    "DE",
+    "DK",
+    "EE",
+    "EL",
+    "ES",
+    "FI",
+    "FR",
+    "HR",
+    "HU",
+    "IE",
+    "IT",
+    "LT",
+    "LU",
+    "LV",
+    "MT",
+    "NL",
+    "PL",
+    "PT",
+    "RO",
+    "SE",
+    "SI",
+    "SK",
+)
 
 
 class Selection(NamedTuple):
@@ -44,15 +153,15 @@ PRODUCTS = Selection(
     "env_ac_rmefd",
     {"freq": "A", "unit": "THS_T", "geo": "EU27_2020", "indic_env": "RMC"},
     "material",
-    ("MF221", "MF21", "MF227", "MF222"),
+    ("MF2", *ORES),
     "cpa08",
-    ("CPA_F", *GROUPS, "TOTAL"),
+    (*FINAL_USES, "TOTAL"),
 )
 COUNTRIES = Selection(
     "env_ac_rme",
     {"freq": "A", "unit": "THS_T", "material": "MF2"},
     "geo",
-    ("BG", "ES", "FR", "IT", "AT", "PL", "PT", "RO", "FI", "SE"),
+    EU,
     "indic_env",
     ("DE", "RMC"),
 )
@@ -71,7 +180,7 @@ type Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 
 
 def _cell(value: str) -> Cell:
-    match = re.fullmatch(r"(:|[0-9]{1,10}(?:\.[0-9]{1,3})?)((?:\s+[ei]+)*)", value.strip())
+    match = re.fullmatch(r"(:|-?[0-9]{1,10}(?:\.[0-9]{1,3})?)((?:\s+[ei]+)*)", value.strip())
     if not match:
         raise ValueError("Invalid tonnes or unrecognised Eurostat flag")
     number, flags = match.groups()
@@ -83,40 +192,41 @@ def _cell(value: str) -> Cell:
     )
 
 
-def _combine(*terms: tuple[int, Cell]) -> Cell:
-    flags = "".join(sorted({flag for _, cell in terms for flag in cell.flags}))
-    values = [sign * cell.t for sign, cell in terms if cell.t is not None]
-    return Cell.model_validate(
-        {"t": sum(values) if len(values) == len(terms) else None, "flags": flags}
-    )
+def _reconcile(total: Cell, parts: list[Cell]) -> None:
+    # Each source estimate is independently rounded to the nearest tonne.
+    # A missing term makes the sum unknown, even when Eurostat publishes the total.
+    values = [cell.t for cell in parts if cell.t is not None]
+    if (
+        total.t is not None
+        and len(values) == len(parts)
+        and (2 * abs(total.t - sum(values)) > len(parts) + 1)
+    ):
+        raise ValueError("Eurostat breakdown does not reconcile with the published total")
 
 
-def derive(row: Row) -> Row:
-    groups = _combine(*[(1, row[key]) for key in GROUPS])
-    return {
-        "groups": groups,
-        "gap": _combine((1, row["CPA_F"]), (-1, groups)),
-        "other": _combine((1, row["TOTAL"]), (-1, row["CPA_F"]), (-1, groups)),
-    }
+def _check_entries(entries: dict[str, Row], spec: Selection) -> None:
+    if entries.keys() != set(spec.items):
+        raise ValueError("Unexpected Eurostat series")
+    for row in entries.values():
+        if row.keys() != set(spec.fields):
+            raise ValueError("Invalid or missing Eurostat series fields")
+        # Changes in inventories and valuables can make individual final uses negative.
+        totals = [row["TOTAL"]] if spec == PRODUCTS else row.values()
+        if any(cell.t is not None and cell.t < 0 for cell in totals):
+            raise ValueError("Negative gross ore tonnes")
+        if spec == PRODUCTS:
+            _reconcile(row["TOTAL"], [row[key] for key in FINAL_USES])
+    if spec == PRODUCTS:
+        for field in spec.fields:
+            _reconcile(entries["MF2"][field], [entries[ore][field] for ore in ORES])
 
 
 def _check_table(table: Table, spec: Selection, retrieved: date) -> None:
     calendar = [str(year) for year in range(FIRST, FIRST + len(table))]
     if not table or sorted(table) != calendar or int(max(table)) > retrieved.year:
         raise ValueError("Invalid annual coverage")
-    fields = set(spec.fields)
-    if spec == PRODUCTS:
-        fields.update(("groups", "gap", "other"))
     for entries in table.values():
-        if entries.keys() != set(spec.items):
-            raise ValueError("Unexpected Eurostat series")
-        for row in entries.values():
-            if row.keys() != fields:
-                raise ValueError("Invalid series fields")
-            if spec == PRODUCTS and not derive(row).items() <= row.items():
-                raise ValueError("Inconsistent product calculation")
-            if any(cell.t is not None and cell.t < 0 for key, cell in row.items() if key != "gap"):
-                raise ValueError("Negative gross ore tonnage")
+        _check_entries(entries, spec)
 
 
 def latest_common(products: Table, countries: Table) -> int:
@@ -133,7 +243,7 @@ def latest_common(products: Table, countries: Table) -> int:
 
 class Materials(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    schema_version: Literal[1] = Field(alias="schemaVersion")
+    schema_version: Literal[2] = Field(alias="schemaVersion")
     edition: Year
     retrieved: date
     sha256: dict[str, Digest]
@@ -193,11 +303,7 @@ def parse(raw: bytes, spec: Selection) -> Table:
                     raise ValueError("Duplicate Eurostat series")
                 row[field] = _cell(raw_cell)
     for entries in result.values():
-        for row in entries.values():
-            if row.keys() != set(spec.fields):
-                raise ValueError("Missing Eurostat series")
-            if spec == PRODUCTS:
-                row.update(derive(row))
+        _check_entries(entries, spec)
     return result
 
 
@@ -232,7 +338,7 @@ def normalize(folder: Path, retrieved: date) -> Materials:
     products, countries = tables
     latest = latest_common(products, countries)
     return Materials(
-        schemaVersion=1,
+        schemaVersion=2,
         edition=str(latest),
         retrieved=retrieved,
         sha256=hashes,

@@ -1,7 +1,6 @@
-from datetime import date
-
 import pytest
 
+from dataviz.pipelines.materials import snapshot as db
 from dataviz.pipelines.materials import source as s
 
 HEADER = b"geo,freq,indic_env,material,unit\\TIME_PERIOD\t2009 \t2010 \n"
@@ -20,7 +19,7 @@ def test_select_dimensions_by_name_and_unit():
         (HEADER.replace(b"freq", b"geo"), "dimensions"),
         (HEADER.replace(b"2009", b"2008"), "years"),
         (HEADER + SERIES + SERIES, "Duplicate"),
-        (HEADER + SERIES.replace(b"THS_T", b"T"), "Missing"),
+        (HEADER + SERIES.replace(b"THS_T", b"T"), "missing"),
         (HEADER + SERIES.replace(b"0.001", b"0.0001"), "tonnes"),
         (HEADER + SERIES.replace(b"0.001", b"-1"), "tonnes"),
         (HEADER + SERIES.replace(b" i", b" p"), "flag"),
@@ -32,23 +31,30 @@ def test_reject_ambiguous_series(raw, reason):
         s.parse(raw, FRANCE)
 
 
-def test_counts_zero_and_preserves_flags_on_missing_estimates():
-    row = {key: s._cell("1") for key in s.PRODUCTS.fields}
-    row.update(CPA_F=s._cell("3 i"), TOTAL=s._cell(": e"))
-    assert s.derive(row) == {
-        "groups": s.Cell(t=3000, flags=""),
-        "gap": s.Cell(t=0, flags="i"),
-        "other": s.Cell(t=None, flags="ei"),
-    }
-    row.update(CPA_C27=s._cell(": i e"), TOTAL=s._cell("10"))
-    assert all(value == s.Cell(t=None, flags="ei") for value in s.derive(row).values())
+def test_signed_contribution_and_flags_are_preserved():
+    assert s._cell("-0.001 i e") == s.Cell(t=-1, flags="ei")
+    assert s._cell(": e") == s.Cell(t=None, flags="e")
+    assert s._cell("0") == s.Cell(t=0, flags="")
 
 
-def test_negative_residual_is_an_error():
-    row = {key: s._cell("1") for key in s.PRODUCTS.fields}
-    row.update(s.derive(row))
-    with pytest.raises(ValueError, match="Negative"):
-        s._check_table({"2010": dict.fromkeys(s.PRODUCTS.items, row)}, s.PRODUCTS, date(2011, 1, 1))
+def test_reconcile_accounts_for_independent_rounding_and_missing_terms():
+    unit = s.Cell(t=1, flags="")
+    missing = s.Cell(t=None, flags="i")
+    s._reconcile(s.Cell(t=96, flags=""), [unit] * 64)
+    s._reconcile(s.Cell(t=6, flags=""), [unit] * 12)
+    s._reconcile(missing, [unit] * 12)
+    s._reconcile(s.Cell(t=100, flags=""), [unit] * 11 + [missing])
+    with pytest.raises(ValueError, match="reconcile"):
+        s._reconcile(s.Cell(t=97, flags=""), [unit] * 64)
+    with pytest.raises(ValueError, match="reconcile"):
+        s._reconcile(s.Cell(t=5, flags=""), [unit] * 12)
+
+
+def test_negative_contributions_use_the_magnitude_for_revision_alerts():
+    prior = s.Cell(t=-100, flags="")
+    assert not db._large_change(prior, s.Cell(t=-101, flags=""))
+    assert db._large_change(prior, s.Cell(t=-75, flags=""))
+    assert db._large_change(prior, s.Cell(t=10, flags=""))
 
 
 def test_common_year_must_have_every_selected_cell():
