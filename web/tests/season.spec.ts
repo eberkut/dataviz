@@ -379,6 +379,7 @@ test("Back reopens the annual catalogue or table at the chosen product", async (
     const link = page.locator(selector).first();
     await link.click();
     await expect(page).toHaveURL(/produit=framboise/);
+    await waitForPrices(page);
     await page.goBack();
     await expect(link).toBeFocused();
     await expect(link).toBeInViewport();
