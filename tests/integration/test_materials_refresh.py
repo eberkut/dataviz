@@ -24,9 +24,11 @@ def test_pipeline_credit_requires_matching_git_blob(monkeypatch):
     revision = "a" * 40
     git = Mock(return_value=subprocess.CompletedProcess([], 0, stdout=transform))
     monkeypatch.setattr(subprocess, "run", git)
-    assert db._pipeline(revision) == db.Pipeline(commit=revision, sha256=storage.digest(transform))
+    assert storage.Pipeline.record(s.__file__, revision) == storage.Pipeline(
+        commit=revision, sha256=storage.digest(transform)
+    )
     git.return_value.stdout = b"previous source"
-    assert db._pipeline(revision).commit is None
+    assert storage.Pipeline.record(s.__file__, revision).commit is None
 
 
 def test_selected_materials():

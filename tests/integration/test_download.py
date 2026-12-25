@@ -9,7 +9,9 @@ from dataviz.download import download
 URL = "https://test.invalid/"
 
 
-@pytest.mark.parametrize("retry", [None, "3", "Wed, 01 Jan 2020 00:00:00 GMT"])
+@pytest.mark.parametrize(
+    "retry", [None, "3", "Wed, 01 Jan 2020 00:00:00 GMT", "Sun Nov  6 08:49:37 1994", "invalid"]
+)
 def test_retry(tmp_path, monkeypatch, retry):
     sleeps = []
     monkeypatch.setattr("dataviz.download.time.sleep", sleeps.append)
@@ -53,3 +55,25 @@ def test_failure(tmp_path, monkeypatch, response, failure):
         download(http, URL, path, 3)
     assert list(tmp_path.iterdir()) == [path]
     assert path.read_bytes() == b"previous"
+
+
+def test_retry_discards_partial_stream(tmp_path, monkeypatch):
+    sleeps = []
+    monkeypatch.setattr("dataviz.download.time.sleep", sleeps.append)
+    path = tmp_path / "result"
+    path.write_bytes(b"previous")
+
+    def interrupted():
+        yield b"x" * 65536
+        raise httpx2.ReadError("Dropped during read")
+
+    def respond(_request):
+        assert path.read_bytes() == b"previous"
+        if not sleeps:
+            return httpx2.Response(200, content=interrupted())
+        return httpx2.Response(200, content=b"complete")
+
+    with httpx2.Client(transport=httpx2.MockTransport(respond)) as http:
+        assert download(http, URL, path, 65536) == storage.digest(b"complete")
+    assert len(sleeps) == 1
+    assert path.read_bytes() == b"complete"

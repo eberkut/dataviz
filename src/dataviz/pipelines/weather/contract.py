@@ -76,10 +76,13 @@ def check_dates(site: Site, grid: bytes | bytearray) -> None:
         raise ValueError("Reading outside site dates")
 
 
-def read_grid(root: Path, site: Site) -> bytes:
-    payload = storage.read(root / site.file)
+def decode_site(payload: bytes, site: Site) -> bytes:
     if len(payload) != site.size or storage.digest(payload) != site.sha256:
         raise ValueError("Site digest mismatch")
     values = decode(payload, (END - START).days * SLOTS_PER_DAY)
     check_dates(site, values)
     return values
+
+
+def read_grid(root: Path, site: Site) -> bytes:
+    return decode_site(storage.read(root / site.file), site)

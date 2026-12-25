@@ -1,7 +1,6 @@
 """Validate the RNM contract and select a complete local edition."""
 
 import json
-import re
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,8 +10,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from dataviz.storage import (
     INDEX,
+    Pipeline,
     candidate_path,
     digest,
+    install,
     pretty,
     promotion_lock,
     read,
@@ -118,7 +119,7 @@ def parse(raw: bytes, *, fixtures: bool = False) -> Snapshot:
     return snapshot
 
 
-def metadata(s: Snapshot, raw: bytes, pipeline: dict) -> bytes:
+def metadata(s: Snapshot, raw: bytes, pipeline: Pipeline) -> bytes:
     return pretty(
         {
             "schemaVersion": 1,
@@ -132,7 +133,7 @@ def metadata(s: Snapshot, raw: bytes, pipeline: dict) -> bytes:
             "end": str(s.weeks[-1]),
             "weeks": len(s.weeks),
             "pairs": s.coverage(),
-            "pipeline": pipeline,
+            "pipeline": pipeline.model_dump(),
             "path": PAYLOAD,
             "unit": "EUR cents/kg incl. VAT",
             "bytes": len(raw),
@@ -154,13 +155,9 @@ def load(folder: Path = ACTIVE) -> tuple[Snapshot, bytes, bytes]:
     raw = read(folder / PAYLOAD)
     s = parse(raw)
     manifest = read(folder / MANIFEST)
-    pipeline = json.loads(manifest)["pipeline"]
-    if (
-        set(pipeline) != {"commit", "sha256"}
-        or not re.fullmatch("[a-f0-9]{64}", pipeline["sha256"])
-        or (pipeline["commit"] is not None and not re.fullmatch("[a-f0-9]{40}", pipeline["commit"]))
-    ):
-        raise ValueError("Invalid pipeline identity")
+    pipeline = Pipeline.model_validate(json.loads(manifest)["pipeline"])
+    if folder != ACTIVE:
+        pipeline.verify(prices.__file__)
     if manifest != metadata(s, raw, pipeline):
         raise ValueError("Manifest mismatch")
     if folder == ACTIVE:
@@ -174,7 +171,7 @@ def describe(raw: bytes) -> bytes:
     return metadata(
         parse(raw),
         raw,
-        {"commit": revision(), "sha256": digest(Path(prices.__file__).read_bytes())},
+        Pipeline.record(prices.__file__, revision()),
     )
 
 
@@ -362,17 +359,10 @@ def promote(folder: Path, previous: str, candidate: str) -> bool:
             raise ValueError("Snapshot changed since review")
         if not compare(new, old)["changed"]:
             return False
-        index = read(INDEX)
-        updated = selection(index)
-        updated["active"]["prices"] = reference(new, manifest)
-        try:
-            replace(ACTIVE / PAYLOAD, raw)
-            replace(ACTIVE / MANIFEST, manifest)
-            replace(INDEX, pretty(updated))
+        with install(
+            "prices",
+            reference(new, manifest),
+            {ACTIVE / PAYLOAD: (prior_raw, raw), ACTIVE / MANIFEST: (prior, manifest)},
+        ):
             load()
-        except BaseException:
-            replace(ACTIVE / PAYLOAD, prior_raw)
-            replace(ACTIVE / MANIFEST, prior)
-            replace(INDEX, index)
-            raise
         return True

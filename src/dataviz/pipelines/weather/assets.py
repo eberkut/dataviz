@@ -1,7 +1,5 @@
 """Build the station lookup from the exact daily grids served to readers."""
 
-import base64
-import gzip
 import json
 from pathlib import Path
 
@@ -9,7 +7,7 @@ from pydantic import TypeAdapter
 
 from dataviz import storage
 from dataviz.pipelines.weather import snapshot
-from dataviz.pipelines.weather.contract import SLOTS_PER_DAY, Site, read_grid
+from dataviz.pipelines.weather.contract import Site, decode_site
 
 ROOT = Path("data/weather")
 FIXTURES = Path("tests/fixtures/weather")
@@ -25,17 +23,6 @@ def _checked(path: Path, expected: str) -> bytes:
     return raw
 
 
-def _mask(raw: bytes) -> str:
-    grid = gzip.decompress(raw)
-    days = len(grid) // SLOTS_PER_DAY
-    bits = bytearray((days + 7) // 8)
-    for day in range(days):
-        start = day * SLOTS_PER_DAY
-        if grid.find(b"\0", start, start + SLOTS_PER_DAY) < 0:
-            bits[day // 8] |= 1 << (day % 8)
-    return base64.b64encode(bits).decode()
-
-
 def prepare(*, fixtures: bool) -> tuple[str, bytes, dict[str, bytes]]:
     if fixtures:
         raw = _checked(
@@ -46,8 +33,8 @@ def prepare(*, fixtures: bool) -> tuple[str, bytes, dict[str, bytes]]:
         edition = str(manifest["edition"])
         grids = {}
         for site in TypeAdapter(list[Site]).validate_json(json.dumps(manifest["sites"])):
-            read_grid(FIXTURES, site)
-            grids[site.file] = storage.read(FIXTURES / site.file)
+            payload = storage.read(FIXTURES / site.file)
+            grids[site.file] = snapshot.StationAsset.from_grid(payload, decode_site(payload, site))
     else:
         edition, raw, grids = snapshot.load()
         manifest = json.loads(raw)
@@ -58,10 +45,10 @@ def prepare(*, fixtures: bool) -> tuple[str, bytes, dict[str, bytes]]:
             raise ValueError("Missing opening station")
     directory = {
         "manifestSha256": storage.digest(raw),
-        "sites": [s | {"days": _mask(grids[s["file"]])} for s in sites],
+        "sites": [s | {"days": grids[s["file"]].days} for s in sites],
         "excluded": manifest.get("excluded", []),
     }
-    files = {"stations/" + name: grid for name, grid in grids.items()}
+    files = {"stations/" + name: grid.payload for name, grid in grids.items()}
     files["directory.json"] = json.dumps(
         directory, ensure_ascii=False, separators=(",", ":")
     ).encode()

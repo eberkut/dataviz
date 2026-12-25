@@ -1,15 +1,17 @@
 """Reassemble selected daytime grids from independently hashed annual files."""
 
+import base64
 import gzip
 import json
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
+from dataclasses import dataclass
 from datetime import date
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 import typer
 from pydantic import Field, NonNegativeInt, PositiveInt, TypeAdapter
@@ -34,7 +36,24 @@ ACTIVE = Path("data/weather/snapshot")
 YEARS = range(START.year, END.year)
 Location = Annotated[Path, typer.Option()]
 type Reason = Literal["FU unverified", "no comparable period", "missing metadata"]
-type Loaded = tuple[str, bytes, dict[str, bytes]]
+type Loaded = tuple[str, bytes, dict[str, StationAsset]]
+
+
+@dataclass(frozen=True)
+class StationAsset:
+    payload: bytes
+    days: str
+
+    @classmethod
+    def from_grid(cls, payload: bytes, grid: bytes) -> Self:
+        """Index complete local days while the validated grid is still in memory."""
+        days = len(grid) // SLOTS_PER_DAY
+        bits = bytearray((days + 7) // 8)
+        for day in range(days):
+            start = day * SLOTS_PER_DAY
+            if grid.find(b"\0", start, start + SLOTS_PER_DAY) < 0:
+                bits[day // 8] |= 1 << (day % 8)
+        return cls(payload, base64.b64encode(bits).decode())
 
 
 class Receipt(Contract):
@@ -163,13 +182,13 @@ def _span(year: int) -> slice:
     return slice(start, end)
 
 
-def _compress(site: Site, grid: bytes) -> tuple[str, bytes]:
+def _compress(site: Site, grid: bytes) -> tuple[str, StationAsset]:
     check_grid(grid, (END - START).days * SLOTS_PER_DAY)
     check_dates(site, grid)
     payload = gzip.compress(grid, compresslevel=6, mtime=0)
     if len(payload) != site.size or storage.digest(payload) != site.sha256:
         raise ValueError("Reassembled weather grid differs from the qualified site")
-    return site.file, payload
+    return site.file, StationAsset.from_grid(payload, grid)
 
 
 def _read(folder: Path, raw: bytes) -> Loaded:

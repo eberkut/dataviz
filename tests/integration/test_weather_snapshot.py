@@ -1,5 +1,6 @@
 """Pack, verify and promote a local edition without downloading any observations."""
 
+import base64
 import gzip
 import json
 import subprocess
@@ -152,7 +153,10 @@ def test_pack_and_promote(batch, capsys):
     assert json.loads(result.stdout)["changedYears"] == list(range(2006, 2026))
     _, raw, files = weather.verify(OUTPUT)
     site = batch["sites"][0]
-    assert files == {site["file"]: storage.read(INPUT / site["file"])}
+    assert files.keys() == {site["file"]}
+    station = files[site["file"]]
+    assert station.payload == storage.read(INPUT / site["file"])
+    assert base64.b64decode(station.days) == b"\xff" * 913 + b"\x01"
     previous = _install()
     assert weather.load()[1] == raw
     with pytest.raises(ValueError, match="fresh"):
@@ -163,8 +167,8 @@ def test_pack_and_promote(batch, capsys):
     assert summary["changedYears"] == []
     assert summary["changedBytes"] == summary["changedSources"] == 0
     assert summary["previous"] == summary["sha256"] == previous
-    # Change one interval in the last year. The first 19 files must be reused.
-    payload = gzip.compress(b"\x03" * (7305 * 90 - 1) + b"\x04", compresslevel=6, mtime=0)
+    # Lose the final interval. Only the last year and the last day bit should change.
+    payload = gzip.compress(b"\x03" * (7305 * 90 - 1) + b"\x00", compresslevel=6, mtime=0)
     digest = storage.digest(payload)
     site.update(file=f"{STATION}.{digest}.bin", sha256=digest, bytes=len(payload))
     storage.replace(INPUT / site["file"], payload)
@@ -178,7 +182,9 @@ def test_pack_and_promote(batch, capsys):
         weather.promote(candidate, report["sha256"], SOURCE)
     weather.promote(candidate, report["sha256"], previous)
     assert storage.selection()["active"]["prices"] == {"edition": "test"}
-    assert weather.load()[2] == {site["file"]: payload}
+    revised = weather.load()[2][site["file"]]
+    assert revised.payload == payload
+    assert base64.b64decode(revised.days) == b"\xff" * 913 + b"\x00"
     assert len(list(weather.ACTIVE.glob("*.gz"))) == 21
 
 
