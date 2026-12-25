@@ -8,6 +8,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
+from pydantic import BaseModel, ConfigDict, Field
+
 if TYPE_CHECKING:
     from collections.abc import Generator
 
@@ -31,6 +33,33 @@ def revision() -> str | None:
         check=False,
     )
     return proc.stdout.decode().strip() if proc.returncode == 0 else None
+
+
+class Pipeline(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    commit: str | None = Field(pattern=r"^[a-f0-9]{40}$")
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+    @classmethod
+    def record(cls, source: str, commit: str | None) -> Pipeline:
+        """Only credit a Git revision if it contains the exact transform used."""
+        path = Path(source)
+        raw = path.read_bytes()
+        identity = cls(commit=commit, sha256=digest(raw))
+        if commit:
+            relative = path.relative_to(Path(__file__).parents[1]).as_posix()
+            blob = subprocess.run(  # noqa: S603 - commit is a validated full Git object ID
+                ["git", "--no-pager", "show", f"{commit}:src/{relative}"],  # noqa: S607 - use Git from PATH
+                capture_output=True,
+                check=False,
+            )
+            if blob.returncode or blob.stdout != raw:
+                identity.commit = None
+        return identity
+
+    def verify(self, source: str) -> None:
+        if self != self.record(source, self.commit):
+            raise ValueError("Candidate transform differs from the local source or recorded commit")
 
 
 def read(path: Path) -> bytes:
@@ -90,3 +119,23 @@ def selection(raw: bytes | None = None) -> dict:
     ):
         raise ValueError("Invalid snapshot index")
     return index
+
+
+@contextmanager
+def install(
+    project: str, reference: dict, changes: dict[Path, tuple[bytes, bytes]]
+) -> Generator[None]:
+    """Under the promotion lock, install (prior, reviewed) pairs and roll back on failed checks."""
+    index = read(INDEX)
+    updated = selection(index)
+    updated["active"][project] = reference
+    try:
+        for path, (_, current) in changes.items():
+            replace(path, current)
+        replace(INDEX, pretty(updated))
+        yield
+    except BaseException:
+        for path, (prior, _) in changes.items():
+            replace(path, prior)
+        replace(INDEX, index)
+        raise

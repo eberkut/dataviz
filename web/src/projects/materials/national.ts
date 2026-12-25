@@ -1,4 +1,4 @@
-import { flags, footprintRatio } from "./format";
+import { exact, footprintRatio, number } from "./format";
 import {
   type Cell,
   type Country,
@@ -78,12 +78,6 @@ export function countryGroup(gap: number) {
         : "Equal amounts";
 }
 
-const numbers = new Intl.NumberFormat("en-GB");
-function exact({ t, flags: code }: Cell, unit = "") {
-  const value = t === null ? "Unavailable" : numbers.format(t) + unit;
-  return code ? value + " (" + flags[code] + ")" : value;
-}
-
 function difference(gap: number) {
   if (!Number.isFinite(gap)) return "—";
   if (gap === 0) return "0";
@@ -120,7 +114,7 @@ function nationalPlot(data: Data, s: State) {
         : "";
       const display = difference(gap);
       const gapLabel = Number.isFinite(gap)
-        ? `${display} million tonnes (gap ${numbers.format(gap)} tonnes)`
+        ? `${display} million tonnes (gap ${number.format(gap)} tonnes)`
         : "— gap unavailable";
       return `${heading}<button data-country="${code}" aria-pressed="${code === s.country}" aria-label="${countries[code]} ${gapLabel}. In tonnes, mined domestically ${exact(DE)}, mined for domestic demand ${exact(RMC)}">${countries[code]}<span class="ore-line" aria-hidden="true"${line ? ` style="--span:${span}"` : ""}>${line}${marker(DE.t, maximum, "mined")}${marker(RMC.t, maximum, "footprint")}</span><span class="ore-gap" aria-hidden="true">${display}</span></button>`;
     })
@@ -160,7 +154,7 @@ export function countryTable(data: Data, s: State) {
   )
     .map((code) => {
       const { DE, RMC } = country(data, { ...s, country: code });
-      return `<tr class="${s.country === code ? "selected" : ""}"><th scope="row">${countries[code]}</th><td>${exact(DE)}</td><td>${exact(RMC)}</td></tr>`;
+      return `<tr data-code="${code}" class="${s.country === code ? "selected" : ""}"><th scope="row">${countries[code]}</th><td>${exact(DE)}</td><td>${exact(RMC)}</td></tr>`;
     })
     .join("")}</tbody></table></details>`;
 }

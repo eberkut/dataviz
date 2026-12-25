@@ -36,6 +36,11 @@ For an Actions artifact, compare the `previous` and `candidate` manifest digests
 summary. Stop if either differs. Check the survey dates, file sizes and source hashes before
 accepting any changes.
 
+Validation and promotion compare the local [transform](../../src/dataviz/pipelines/prices/source.py)
+with the candidate’s `pipeline.sha256`. If `pipeline.commit` is set, that revision must also be
+available locally and contain the same transform. A local refresh leaves the commit empty when
+the transform differs from `HEAD`. The selected edition keeps its original provenance.
+
 The [validator](../../src/dataviz/pipelines/prices/snapshot.py) checks for consecutive Thursdays
 from 7 January 2021, both markets’ export windows and the exact series list. The Monday after the
 last survey week can fall one day after the UTC retrieval date to allow for local time in France.

@@ -1,7 +1,6 @@
 import { comparison } from "./history";
-import { share } from "./view";
 import { countryGroup, countryRows } from "./national";
-import { flags, footprintRatio } from "./format";
+import { flags, footprintRatio, share } from "./format";
 import {
   type Cell,
   type Data,

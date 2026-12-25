@@ -9,6 +9,7 @@ interface Push {
 export function createNavigation(
   history: Pick<History, "pushState" | "replaceState">,
 ) {
+  let search = location.search;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: { url: string; push?: Push } | undefined;
 
@@ -32,6 +33,7 @@ export function createNavigation(
         } else {
           history.replaceState(null, "", url);
         }
+        search = location.search;
         pending = undefined;
       } catch (error) {
         if (!(error instanceof DOMException && error.name === "SecurityError"))
@@ -44,8 +46,45 @@ export function createNavigation(
   }
   return {
     cancel,
-    get pendingUrl() {
-      return pending?.url;
+    // A native fragment change also fires popstate. Only reparse the
+    // selection on a real query change or when abandoning an unwritten edit.
+    selectionChanged() {
+      const changed = pending !== undefined || search !== location.search;
+      search = location.search;
+      return changed;
+    },
+    bindSections() {
+      document
+        .querySelectorAll<HTMLAnchorElement>('a[href^="#"]')
+        .forEach((link, index) => {
+          link.id ||= "jump-" + index;
+          link.addEventListener("click", (event) => {
+            if (
+              event.defaultPrevented ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            let target = document.getElementById(link.hash.slice(1));
+            if (!target) return;
+            event.preventDefault();
+            if (target instanceof HTMLDetailsElement) {
+              target.open = true;
+              target = target.querySelector("summary")!;
+            }
+            if (pending || location.hash !== link.hash)
+              this.push(
+                (pending?.url ?? location.search).split("#")[0] + link.hash,
+                link.id,
+                target.id,
+              );
+            if (target.tabIndex < 0) target.tabIndex = -1;
+            target.focus({ preventScroll: true });
+            target.scrollIntoView();
+          });
+        });
     },
     replace(url: string) {
       // Keep a pending navigation distinct from the last committed page.

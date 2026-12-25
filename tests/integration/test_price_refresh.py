@@ -35,6 +35,7 @@ def test_refresh(monkeypatch, tmp_path, sylk, export_form):
     ("status", "error", "retries"),
     [
         ("429", None, 1),
+        ("legacy-date", None, 1),
         ("timeout", httpx2.ReadTimeout, 2),
         ("503", httpx2.HTTPStatusError, 2),
         ("oversize", ValueError, 0),
@@ -44,7 +45,7 @@ def test_refresh(monkeypatch, tmp_path, sylk, export_form):
 def test_transport(monkeypatch, status, error, retries):
     waits = []
     requests = []
-    monkeypatch.setattr(p.time, "sleep", waits.append)
+    monkeypatch.setattr("dataviz.download.time.sleep", waits.append)
 
     def respond(request):
         requests.append(request)
@@ -54,6 +55,8 @@ def test_transport(monkeypatch, status, error, retries):
             return httpx2.Response(200, content=bytes(4000001))
         if status == "long-wait":
             return httpx2.Response(503, headers={"Retry-After": "120"})
+        if status == "legacy-date" and not waits:
+            return httpx2.Response(503, headers={"Retry-After": "Sun Nov  6 08:49:37 1994"})
         if status == "429" and not waits:
             return httpx2.Response(429, headers={"Retry-After": "10"})
         return httpx2.Response(503 if status == "503" else 200, content=b"done")
@@ -61,7 +64,10 @@ def test_transport(monkeypatch, status, error, retries):
     with httpx2.Client(transport=httpx2.MockTransport(respond)) as client:
         if error is None:
             assert p._request(client, p.URL) == b"done"
-            assert waits == [10]
+            if status == "429":
+                assert waits == [10]
+            else:
+                assert 1 <= waits[0] < 2
         else:
             with pytest.raises(error):
                 p._request(client, p.URL)

@@ -16,13 +16,21 @@ runner = CliRunner()
 
 @pytest.fixture
 def checkout(tmp_path, monkeypatch):
-    shutil.copytree("data", tmp_path / "data")
-    shutil.copytree("tests/fixtures", tmp_path / "tests/fixtures")
+    shutil.copytree(db.ACTIVE, tmp_path / db.ACTIVE)
+    shutil.copyfile(storage.INDEX, tmp_path / storage.INDEX)
     monkeypatch.chdir(tmp_path)
     CANDIDATE.mkdir(parents=True)
-    for name in (db.PAYLOAD, db.MANIFEST):
-        shutil.copyfile(db.ACTIVE / name, CANDIDATE / name)
+    raw = storage.read(db.ACTIVE / db.PAYLOAD)
+    (CANDIDATE / db.PAYLOAD).write_bytes(raw)
+    (CANDIDATE / db.MANIFEST).write_bytes(db.describe(raw))
     return CANDIDATE
+
+
+@pytest.fixture
+def full_checkout(checkout, pytestconfig):
+    shutil.copytree(pytestconfig.rootpath / "data", "data", dirs_exist_ok=True)
+    shutil.copytree(pytestconfig.rootpath / "tests/fixtures", "tests/fixtures")
+    return checkout
 
 
 def test_schema():
@@ -31,7 +39,7 @@ def test_schema():
     )
 
 
-@pytest.mark.usefixtures("checkout")
+@pytest.mark.usefixtures("full_checkout")
 def test_prepare():
     for profile in ("fixtures", "production"):
         cmd = ["prepare", "--profile", profile]
@@ -86,8 +94,10 @@ def test_noop_and_outage(checkout, monkeypatch):
     assert db.load() == before
 
 
-def test_malformed_export_preserves_candidate_and_offline_build(checkout, monkeypatch, export_form):
-    before = db.load()
+def test_malformed_export_preserves_candidate_and_offline_build(
+    full_checkout, monkeypatch, export_form
+):
+    before = db.load(full_checkout)
 
     def respond(request):
         if request.method == "GET":
@@ -98,8 +108,8 @@ def test_malformed_export_preserves_candidate_and_offline_build(checkout, monkey
     client = httpx2.Client(transport=httpx2.MockTransport(respond))
     monkeypatch.setattr(db.prices.httpx2, "Client", lambda **_kwargs: client)
     with pytest.raises(ValueError, match="SYLK response"):
-        db.refresh(checkout)
-    assert db.load(checkout) == before
+        db.refresh(full_checkout)
+    assert db.load(full_checkout) == before
     result = runner.invoke(
         app, ["prepare", "--profile", "production", "--manifest", str(storage.INDEX)]
     )
@@ -124,6 +134,7 @@ def test_corrupt_selection(target):
     ],
 )
 def test_ambiguous_index_blocks_promotion(checkout, key, prefix):
+    before = db.load()
     report = db.validate(checkout)
     index = storage.INDEX.read_text().replace(key, prefix + key, 1)
     storage.INDEX.write_text(index)
@@ -132,8 +143,8 @@ def test_ambiguous_index_blocks_promotion(checkout, key, prefix):
     with pytest.raises(ValueError, match="Duplicate key"):
         db.promote(checkout, report["previous"], report["candidate"])
     assert storage.INDEX.read_text() == index
-    for name in (db.PAYLOAD, db.MANIFEST):
-        assert (db.ACTIVE / name).read_bytes() == (checkout / name).read_bytes()
+    assert (db.ACTIVE / db.PAYLOAD).read_bytes() == before[1]
+    assert (db.ACTIVE / db.MANIFEST).read_bytes() == before[2]
 
 
 @pytest.mark.parametrize("version", [True, 1.0, "1", 2])
@@ -172,7 +183,7 @@ def test_promotion_and_rollback(checkout, monkeypatch, interrupt_after):
     storage.replace(storage.INDEX, storage.pretty(selection))
     with pytest.raises(ValueError, match="review"):
         db.promote(checkout, "wrong", result["candidate"])
-    original = db.replace
+    original = storage.replace
     calls = []
 
     def interrupt(path, content):
@@ -181,7 +192,7 @@ def test_promotion_and_rollback(checkout, monkeypatch, interrupt_after):
         if len(calls) == interrupt_after:
             raise OSError("interruption")
 
-    monkeypatch.setattr(db, "replace", interrupt)
+    monkeypatch.setattr(storage, "replace", interrupt)
     with pytest.raises(OSError, match="interruption"):
         db.promote(*args)
     assert db.load() == before
@@ -205,18 +216,18 @@ def test_future_candidate(checkout):
     active.retrieved = tomorrow
     (checkout / db.PAYLOAD).write_bytes(raw)
     (checkout / db.MANIFEST).write_bytes(
-        db.metadata(active, raw, {"commit": None, "sha256": "a" * 64})
+        db.metadata(active, raw, storage.Pipeline(commit=None, sha256="a" * 64))
     )
     with pytest.raises(ValueError, match="Future retrieval"):
         db.validate(checkout)
 
 
 def test_manifest_and_file_checks(checkout):
-    _, _, manifest = db.load()
+    _, _, manifest = db.load(checkout)
     bad = json.loads(manifest)
     bad["pipeline"]["commit"] = "bad"
     (checkout / db.MANIFEST).write_bytes(storage.pretty(bad))
-    with pytest.raises(ValueError, match="pipeline"):
+    with pytest.raises(ValueError, match="commit"):
         db.load(checkout)
     (checkout / db.MANIFEST).write_bytes(manifest + b" ")
     with pytest.raises(ValueError, match="Manifest mismatch"):
@@ -227,6 +238,20 @@ def test_manifest_and_file_checks(checkout):
         storage.read(symlink)
     with pytest.raises(ValueError, match="Unsafe"):
         storage.replace(symlink, b"")
+
+
+@pytest.mark.parametrize(("field", "value"), [("sha256", "0" * 64), ("commit", "a" * 40)])
+def test_verify_candidate_transform_before_selection(checkout, field, value):
+    before = db.load()
+    path = checkout / db.MANIFEST
+    manifest = json.loads(path.read_bytes())
+    manifest["pipeline"][field] = value
+    path.write_bytes(storage.pretty(manifest))
+    with pytest.raises(ValueError, match="Candidate transform"):
+        db.validate(checkout)
+    with pytest.raises(ValueError, match="Candidate transform"):
+        db.promote(checkout, storage.digest(before[2]), storage.digest(path.read_bytes()))
+    assert db.load() == before
 
 
 def test_unrelated_export_change_cannot_promote(checkout):
@@ -243,6 +268,7 @@ def test_unrelated_export_change_cannot_promote(checkout):
 
 
 def test_failed_manifest_replacement_preserves_candidate(checkout, monkeypatch):
+    active = db.load()
     prior = db.load(checkout)
     payload = json.loads(prior[1])
     payload["series"][0]["values"][1] = [202, 202]
@@ -267,7 +293,7 @@ def test_failed_manifest_replacement_preserves_candidate(checkout, monkeypatch):
     assert db.load(checkout)[1] == raw
     fresh = checkout.with_name("new")
     assert db.refresh(fresh) == db.validate(fresh)
-    assert db.load() == prior
+    assert db.load() == active
 
 
 @pytest.mark.usefixtures("checkout")
@@ -279,7 +305,7 @@ def test_active_reference_must_match_manifest():
         db.load()
 
 
-@pytest.mark.usefixtures("checkout")
+@pytest.mark.usefixtures("full_checkout")
 @pytest.mark.parametrize("profile", ["fixtures", "production"])
 def test_prepare_independent_editions(monkeypatch, profile):
     index = storage.selection()

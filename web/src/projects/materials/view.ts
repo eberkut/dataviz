@@ -4,38 +4,12 @@ import {
   product,
   ranked,
   ratio,
-  type Cell,
   type Data,
   type Metal,
   type State,
 } from "./model";
-import { flags } from "./format";
+import { exact, share, tonnes } from "./format";
 
-const number = new Intl.NumberFormat("en-GB");
-export function exact(c: Cell, unit = "") {
-  return (
-    (c.t === null ? "Unavailable" : number.format(c.t) + unit) +
-    (c.flags ? " (" + flags[c.flags] + ")" : "")
-  );
-}
-export function share(f: number | null) {
-  if (f === null) return "—";
-  if (f && Math.abs(f) < 0.0005)
-    return f.toLocaleString("en-GB", {
-      style: "percent",
-      maximumSignificantDigits: 1,
-    });
-  return (100 * f).toFixed(1) + "%";
-}
-function tonnes(c: Cell) {
-  if (c.t === null) return "—";
-  return (
-    (Math.abs(c.t) < 10000
-      ? number.format(c.t) + " t"
-      : (c.t / 1e6).toFixed(2) + " Mt") +
-    (c.flags ? " (" + flags[c.flags] + ")" : "")
-  );
-}
 const oreNames = {
   copper: "Copper",
   iron: "Iron",

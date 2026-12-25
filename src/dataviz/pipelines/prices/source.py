@@ -3,13 +3,10 @@
 import hashlib
 import json
 import re
-import secrets
 import ssl
-import time
 import unicodedata
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,12 +14,12 @@ from typing import TYPE_CHECKING, override
 
 import httpx2
 
+from dataviz.download import request
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 MAX_BYTES = 4_000_000
-MAX_RETRY_SECONDS = 60
-MAX_RETRIES = 2
 WINDOW = 52
 HEADER = 5
 FIRST_WEEK = 3
@@ -295,36 +292,15 @@ def discover(page: bytes, market: str) -> date:
 
 
 def _request(client: httpx2.Client, url: str, form: dict[str, str] | None = None) -> bytes:
-    attempt = 0
-    while True:
-        wait = 2**attempt + secrets.randbelow(1000) / 1000
-        try:
-            with client.stream("GET" if form is None else "POST", url, data=form) as response:
-                if (
-                    response.status_code not in (408, 429, 500, 502, 503, 504)
-                    or attempt == MAX_RETRIES
-                ):
-                    response.raise_for_status()
-                    body = bytearray()
-                    for chunk in response.iter_bytes(65536):
-                        body.extend(chunk)
-                        if len(body) > MAX_BYTES:
-                            raise ValueError("RNM response exceeds 4 MB")
-                    return bytes(body)
-                if retry := response.headers.get("Retry-After"):
-                    seconds = (
-                        float(retry)
-                        if retry.isdecimal()
-                        else (parsedate_to_datetime(retry) - datetime.now(UTC)).total_seconds()
-                    )
-                    if seconds > MAX_RETRY_SECONDS:
-                        response.raise_for_status()
-                    wait = max(wait, seconds)
-        except httpx2.TimeoutException, httpx2.NetworkError:
-            if attempt == MAX_RETRIES:
-                raise
-        time.sleep(wait)
-        attempt += 1
+    def collect_bytes(response: httpx2.Response) -> bytes:
+        body = bytearray()
+        for chunk in response.iter_bytes(65536):
+            if len(body) + len(chunk) > MAX_BYTES:
+                raise ValueError("RNM response exceeds 4 MB")
+            body.extend(chunk)
+        return bytes(body)
+
+    return request(client, url, collect_bytes, form=form)
 
 
 def refresh(output: Path) -> None:

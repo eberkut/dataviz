@@ -8,6 +8,8 @@ import {
   seriesCalendar,
   nextThreshold,
   headline,
+  monthlyProducts,
+  adjustedOptions,
   seasonalProducts,
   summary,
   euro,
@@ -238,8 +240,9 @@ describe("weekly comparison", () => {
         return gap === undefined ? [null, null] : [100 + gap, 100];
       }),
     }));
+    const month = monthlyProducts(sample, 6);
     const names = (sort: State["sort"]) =>
-      seasonalProducts(sample, { ...initial, sort, premium: 20 }).map(
+      seasonalProducts(month, { sort, premium: 20 }).map(
         (item) => item.series.name,
       );
     expect(names("gap")).toEqual(["B", "C", "A", "D", "F"]);
@@ -253,10 +256,10 @@ describe("weekly comparison", () => {
     item.values = sample.weeks.map((date) =>
       date === "2022-06-02" ? [120, 130] : [null, null],
     );
-    expect(seasonalProducts(sample, initial)[0]).toMatchObject({
-      basis: expect.stringContaining("juin 2022"),
+    expect(monthlyProducts(sample, 6).items[0]).toMatchObject({
+      period: expect.stringContaining("02/06/2022"),
     });
-    expect(seasonalProducts(sample, { ...initial, month: 7 })).toEqual([]);
+    expect(monthlyProducts(sample, 7).items).toEqual([]);
   });
   it("dates each format independently and counts nonconsecutive years", () => {
     const sample = structuredClone(data);
@@ -306,8 +309,16 @@ describe("weekly comparison", () => {
         }),
       };
     });
-    const list = seasonalProducts(sample, { ...initial, sort: "share" });
+    const month = monthlyProducts(sample, 6);
+    const list = seasonalProducts(month, { ...initial, sort: "share" });
     expect(list.map(({ series }) => series.name)).toEqual(["B", "A", "C"]);
+    const increased = seasonalProducts(month, { sort: "share", premium: 10 });
+    expect(increased.map(({ series, count }) => [series.name, count])).toEqual([
+      ["A", 10],
+      ["B", 5],
+      ["C", 4],
+    ]);
+    expect(list.map(({ count }) => count)).toEqual([4, 5, 4]);
   });
   it("compares each series independently and opens its best covered month", () => {
     const sample = structuredClone(data);
@@ -487,6 +498,22 @@ describe("links", () => {
       expect(readState(params, data).sort).toBe(sort);
     },
   );
+  it.each([
+    ["", false],
+    ["mois=06&prime=0.1&format=vrac&commun=1&tri=gap", false],
+    ["produit=absent", true],
+    ["mois=13", true],
+    ["tri=bad", true],
+    ["format=bad", true],
+    ["commun=bad", true],
+    ["commun=0", false],
+    ["prime=0.16", true],
+    ["prime=0.0e2", true],
+    ["prime=3", true],
+  ] as const)("detects adjusted options in %s", (query, expected) => {
+    const params = new URLSearchParams(query);
+    expect(adjustedOptions(params, readState(params, data))).toBe(expected);
+  });
   it("normalizes tampered parameters", () => {
     expect(
       readState(

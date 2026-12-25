@@ -13,6 +13,7 @@ import {
   ranked,
   writeState,
 } from "./model";
+import { exact } from "./format";
 import { overview } from "./view";
 import { historyPlot } from "./history";
 import { countryFocus, countryTable } from "./national";
@@ -83,6 +84,12 @@ function render() {
     const expanded = get("history").querySelector("details")?.open;
     get("history").innerHTML = historyPlot(data, state);
     if (expanded) get("history").querySelector("details")!.open = true;
+    // Read the same figures and qualifications without forcing layout.
+    get("announce").textContent = [
+      get("lead").textContent,
+      get("history").querySelector("h2")!.textContent,
+      get("history").querySelector("p")!.textContent,
+    ].join(" ");
   } else {
     const name =
       state.country === "NL" ? "the Netherlands" : countries[state.country];
@@ -94,14 +101,31 @@ function render() {
         ? "Compare with Sweden →"
         : "Compare with France →";
     get("country-summary").innerHTML = countryFocus(data, state);
-    const open =
-      document.querySelector<HTMLDetailsElement>("#country-numbers")?.open;
-    get("country-chart").innerHTML = countryTable(data, state);
-    if (open) get<HTMLDetailsElement>("country-numbers").open = true;
+    const { DE, RMC } = data.countries[year][state.country];
+    const ratio = get("country-summary").querySelector(".ore-ratio");
+    get("announce").textContent =
+      `${countries[state.country]} · ${year} · Mined domestically: ${exact(DE, " tonnes")}. Mined for domestic demand: ${exact(RMC, " tonnes")}. ` +
+      (ratio?.textContent ?? "");
+    const ranking = get("country-chart");
+    if (ranking.dataset.year !== String(year)) {
+      const open = ranking.querySelector("details")?.open;
+      ranking.innerHTML = countryTable(data, state);
+      ranking.dataset.year = String(year);
+      if (open) get<HTMLDetailsElement>("country-numbers").open = true;
+    } else {
+      for (const button of ranking.querySelectorAll<HTMLButtonElement>(
+        "button[data-country]",
+      ))
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.country === state.country),
+        );
+      for (const row of ranking.querySelectorAll<HTMLTableRowElement>(
+        "tr[data-code]",
+      ))
+        row.classList.toggle("selected", row.dataset.code === state.country);
+    }
   }
-  get("announce").textContent = eu
-    ? get("lead").innerText + " " + get("history").querySelector("p")!.innerText
-    : get("country-summary").innerText;
 }
 function restore() {
   nav.cancel();
@@ -260,10 +284,7 @@ get("country-chart").onclick = (event) => {
   const code = button.dataset.country;
   if (!code || !Object.hasOwn(countries, code)) return;
   update({ country: code as Country });
-  const selected = get("country-chart").querySelector<HTMLButtonElement>(
-    '[aria-pressed="true"]',
-  )!;
-  selected.focus({ preventScroll: true });
+  button.focus({ preventScroll: true });
   if (
     event.detail &&
     get("country-summary").querySelector("dl")!.getBoundingClientRect().top < 0
@@ -285,37 +306,14 @@ get("reset").onclick = () => {
   update(readState(new URLSearchParams(), data));
   views[0].focus();
 };
-// Both source links stay within this selection. A native fragment change
-// fires popstate and would otherwise discard a pending year change.
-for (const anchor of document.querySelectorAll<HTMLAnchorElement>(
-  'a[href$="#sources"],a[href="#main"]',
-)) {
-  anchor.setAttribute("href", anchor.hash);
-  anchor.onclick = (event) => {
-    if (
-      !nav.pendingUrl ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.altKey
-    )
-      return;
-    event.preventDefault();
-    nav.push(nav.pendingUrl + anchor.hash);
-    const target = get(anchor.hash.slice(1));
-    target.tabIndex = -1;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView();
-  };
-}
-window.addEventListener("popstate", restore);
+nav.bindSections();
+window.addEventListener("popstate", () => {
+  if (nav.selectionChanged()) restore();
+});
 for (const el of document.querySelectorAll<HTMLElement>(".enhance"))
   el.hidden = false;
-const retrieved = new Date(data.retrieved);
-const nextCheck =
-  retrieved.getUTCFullYear() + Number(retrieved.getUTCMonth() >= 10);
-const due = Math.min(nextCheck, data.latestCommonYear + 3);
-get("stale").hidden = Date.now() < Date.UTC(due, 11, 15);
+// A recheck with identical observations keeps the original download date.
+get("stale").hidden = Date.now() < Date.UTC(data.latestCommonYear + 3, 11, 15);
 restore();
 get<HTMLFieldSetElement>("chart").disabled = false;
 document.body.dataset.ready = "true";

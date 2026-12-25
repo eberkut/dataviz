@@ -222,6 +222,9 @@ test("a negative use outside the leading categories survives sharing and export"
     "true",
   );
   await expect(page.locator("#history p")).toContainText("-42,684");
+  await expect(page.locator("#announce")).toContainText(
+    /-42,684.*negative contribution/,
+  );
   await page.locator("#view-share").click();
   const link = page.locator("#view-link");
   await expect(link).toBeVisible();
@@ -262,6 +265,9 @@ test("a negative use outside the leading categories survives sharing and export"
   await page.goBack();
   await expect(page.locator("#metal")).toHaveValue("copper");
   await expect(page.locator("#history p")).toContainText("-42,684");
+  await expect(page.locator("#announce")).toContainText(
+    /-42,684.*negative contribution/,
+  );
 });
 
 async function download(page: Page, format: "svg" | "png") {
@@ -387,11 +393,23 @@ test("long category labels and national figures fit with enlarged text", async (
   ).toBeLessThanOrEqual(320);
 });
 
-test("an overdue annual release keeps the last edition and its download available", async ({
+test("the common year determines freshness even after an unchanged recheck", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2027-12-15T00:00:00Z"));
+  await page.route("**/what-we-unearth/", async (request) => {
+    const response = await request.fetch();
+    const body = (await response.text()).replace(
+      /"retrieved":"[\d-]+"/,
+      '"retrieved":"2026-10-01"',
+    );
+    await request.fulfill({ response, body });
+  });
+  await page.clock.setFixedTime(new Date("2027-12-14T23:59:59Z"));
   await page.goto(route);
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
+  await expect(page.locator("#stale")).toBeHidden();
+  await page.clock.setFixedTime(new Date("2027-12-15T00:00:00Z"));
+  await page.reload();
   await expect(page.locator("#stale")).toBeVisible();
   await expect(page.locator("#stale a")).toHaveAttribute(
     "href",
@@ -491,4 +509,53 @@ test("visible year labels select the right column at both edges", async ({
     await expect(page.locator(".annual-ore input:checked")).toHaveValue(year);
     await expect(page.locator("#history p")).toContainText(year);
   }
+});
+
+test("section navigation retains both comparisons and the country ranking", async ({
+  page,
+}) => {
+  await page.goto(route + "?metal=silver&category=CPA_C29");
+  await page.locator('[data-view="countries"]').click();
+  const sweden = page.locator('button[data-country="SE"]');
+  const row = await sweden.elementHandle();
+  await sweden.click();
+  expect(await row.evaluate((node) => node.isConnected)).toBe(true);
+  await expect(page.locator("#announce")).toContainText(
+    /Sweden.*Mined domestically.*Mined for domestic demand.*% of domestic extraction/,
+  );
+  await page.locator(".coverage a").click();
+  await expect(page).toHaveURL(/country=SE.*#sources$/);
+  await page.goBack();
+  await page.locator('[data-view="products"]').click();
+  await expect(page.locator("#metal")).toHaveValue("silver");
+  await expect(page.locator("#category")).toHaveValue("CPA_C29");
+  await expect(page.locator("#announce")).toContainText(
+    /Silver.*Motor vehicles/i,
+  );
+  await page.locator("footer a").first().click();
+  await page.locator('[data-view="countries"]').click();
+  await expect(page.locator("#country")).toHaveValue("SE");
+});
+
+test("the spoken comparison identifies an unavailable share", async ({
+  page,
+}) => {
+  await page.route("**/what-we-unearth/", async (request) => {
+    const response = await request.fetch();
+    // Remove the denominator from the earliest year only.
+    const html = await response.text();
+    const start = html.indexOf(">", html.indexOf('id="snapshot"')) + 1;
+    const raw = html.slice(start, html.indexOf("</script>", start));
+    const data: import("../src/projects/materials/model").Data =
+      JSON.parse(raw);
+    data.products[2010].MF221.TOTAL.t = null;
+    const body = html.replace(raw, JSON.stringify(data));
+    await request.fulfill({ response, body });
+  });
+  await page.goto(route);
+  await page.locator("#metal").selectOption("copper");
+  await page.locator("#ore-year").press("Home");
+  await expect(page.locator("#announce")).toContainText(
+    /2010.*Share unavailable/,
+  );
 });

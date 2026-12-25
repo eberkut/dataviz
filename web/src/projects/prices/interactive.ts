@@ -1,10 +1,12 @@
 import { calendarMarks, calendarPaths } from "./calendar";
-import { shareView } from "../../lib/download";
+import { bindViewTools } from "../../lib/view-tools";
 import { pairedWeeks } from "./paired";
 import { createNavigation } from "../../lib/navigation";
 import {
+  adjustedOptions,
   individual,
   comparisonCounts,
+  courgettePack,
   latestObservation,
   descriptions,
   showKey,
@@ -21,6 +23,7 @@ import {
   headline,
   readState,
   selected,
+  monthlyProducts,
   seasonalProducts,
   stats,
   summary,
@@ -29,7 +32,7 @@ import {
   type State,
   type Row,
 } from "./model";
-import { chartUrl } from "./export";
+import { priceImage } from "./export";
 
 function element<T extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as T;
@@ -53,12 +56,13 @@ const independent = element<HTMLButtonElement>("independent");
 const timeline = element("timeline");
 const sources = element<HTMLDetailsElement>("sources");
 const invalidWeek = element("invalid-week");
+const invalidOptions = element("invalid-options");
 const corrections = document.querySelectorAll<HTMLAnchorElement>(
-  "#unavailable a, #invalid-week a",
+  "#unavailable a, #invalid-week a, #invalid-options a",
 );
 const fixture = !!document.querySelector(".watermark");
 let state = initial;
-let exportRequest = 0;
+
 let rows: Row[] = [];
 const navigation = createNavigation(history);
 const market = element<HTMLSelectElement>("harvest-month");
@@ -129,6 +133,7 @@ function showMonth(value: string) {
 }
 market.onchange = () => {
   element("unavailable").hidden = true;
+  invalidOptions.hidden = true;
   showMonth(market.value);
   navigation.push(overviewUrl(), market.id, market.id);
 };
@@ -166,6 +171,9 @@ function fromUrl(event?: PopStateEvent) {
       catalogue.scrollIntoView();
   }
   state = readState(query, data);
+  invalidOptions.hidden = overview
+    ? !query.has("marche") || query.get("marche") === market.value
+    : !adjustedOptions(query, state);
   invalidWeek.hidden = !query.has("jeudi") || !!state.thursday;
   for (const link of corrections)
     link.href = overview ? overviewUrl() : queryOf(state, data.edition, digest);
@@ -202,7 +210,7 @@ function navigate(
   const prior = state;
   state = next;
   element("unavailable").hidden = true;
-  invalidWeek.hidden = true;
+  invalidWeek.hidden = invalidOptions.hidden = true;
   const url = queryOf(state, data.edition, digest);
   if (continuous) navigation.replace(url);
   else navigation.push(url, origin, destination);
@@ -633,52 +641,75 @@ marketMenu.onchange = () =>
     marketMenu.id,
     marketMenu.id,
   );
+let marketSample: ReturnType<typeof monthlyProducts>;
+function marketRow({
+  series,
+  average,
+  total,
+  period,
+}: ReturnType<typeof monthlyProducts>["items"][number]) {
+  const row = tr(["", gap(roundedMean(average)), ""]);
+  const link = document.createElement("a");
+  link.id = "product-" + series.key;
+  link.onclick = (event) => {
+    if (
+      event.button ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    explore(individual(state, series.key, state.month), link.id);
+  };
+  if (total < 5) row.classList.add("limited");
+  link.textContent = series.name;
+  row.cells[0]!.append(link);
+  const note = document.createElement("small");
+  note.textContent = period;
+  if (courgettePack(series.key)) {
+    const basis = document.createElement("small");
+    basis.id = link.id + "-basis";
+    basis.textContent = "Semaines propres au format";
+    link.setAttribute("aria-describedby", basis.id);
+    row.cells[0]!.append(basis);
+  }
+  row.cells[0]!.append(note);
+  return row;
+}
+
 function season() {
   sort.value = state.sort;
   marketMenu.value = String(state.month);
   const table = element<HTMLTableElement>("products");
+  const body = table.tBodies[0]!;
   table.caption!.textContent =
     months[state.month - 1] + " · " + euro(state.premium) + " de supplément";
-  const list = seasonalProducts(data, state);
-  element("no-products").hidden = list.length > 0;
-  element("monthly-results").hidden = !list.length;
+  if (marketSample?.month !== state.month) {
+    marketSample = monthlyProducts(data, state.month);
+    element("no-products").hidden = marketSample.items.length > 0;
+    element("monthly-results").hidden = !marketSample.items.length;
+    body.replaceChildren(...marketSample.items.map(marketRow));
+  }
   const current = selected(data, state).key;
-  table.tBodies[0]!.replaceChildren(
-    ...list.map(({ series, average, total, count, period }) => {
-      const row = tr(["", gap(roundedMean(average)), count + "/" + total]);
-      const link = document.createElement("a");
-      const view = individual(state, series.key, state.month);
-      link.id = "product-" + series.key;
-      link.href = queryOf(view, data.edition, digest);
-      link.onclick = (event) => {
-        if (
-          event.button ||
-          event.ctrlKey ||
-          event.metaKey ||
-          event.shiftKey ||
-          event.altKey
-        )
-          return;
-        event.preventDefault();
-        explore(view, link.id);
-      };
-      if (total < 5) row.classList.add("limited");
+  seasonalProducts(marketSample, state).forEach(
+    ({ series, total, count }, index) => {
+      const link = element<HTMLAnchorElement>("product-" + series.key);
+      const row = link.closest("tr")!;
+      if (body.rows[index] !== row) body.insertBefore(row, body.rows[index]!);
+      link.href = queryOf(
+        individual(state, series.key, state.month),
+        data.edition,
+        digest,
+      );
       if (series.key === current && !state.matched)
         link.setAttribute("aria-current", "true");
-      link.textContent = series.name;
-      row.cells[0]!.append(link);
-      const note = document.createElement("small");
-      note.textContent = period;
-      if (view.product === "courgette") {
-        const basis = document.createElement("small");
-        basis.id = link.id + "-basis";
-        basis.textContent = "Semaines propres au format";
-        link.setAttribute("aria-describedby", basis.id);
-        row.cells[0]!.append(basis);
-      }
-      row.cells[0]!.append(note);
-      return row;
-    }),
+      else link.removeAttribute("aria-current");
+      const cell = row.cells[2]!;
+      const fraction = count + "/" + total;
+      if (cell.textContent !== fraction) cell.textContent = fraction;
+    },
   );
 }
 function updateCoverage(result: ReturnType<typeof stats>) {
@@ -860,10 +891,7 @@ function updateEligibility(before: Row[]) {
 
 function render(prior?: State) {
   element("outside").textContent = "";
-  exportRequest++;
-  element("manual").hidden = true;
-  element("download").hidden = true;
-  element("notice").textContent = "";
+  clearTools();
   const sameSeries =
     prior &&
     prior.month === state.month &&
@@ -882,7 +910,12 @@ function render(prior?: State) {
 
   const { product: key, month: m, premium: n, pack } = state;
   const before = rows;
-  const result = stats(data, state);
+  const all = observations(data, state);
+  const result = stats(
+    data,
+    state,
+    all.filter((row) => row.month === m),
+  );
   rows = result.rows;
   const premiumOnly = Boolean(sameSeries && prior.thursday === state.thursday);
   if (!premiumOnly) {
@@ -906,13 +939,12 @@ function render(prior?: State) {
   premium.setAttribute("aria-valuetext", euro(n));
   element("amount").textContent = euro(n);
   element("story").textContent = headline(data, state);
-  comparisonText("summary", summary(data, state));
+  comparisonText("summary", summary(data, state, result));
   updateCoverage(result);
   element("count").textContent = result.total
     ? result.count + "/" + result.total
     : "—";
   element("unit").textContent = result.unit;
-  const all = observations(data, state);
   drawCalendar(all, premiumOnly);
   for (const key of document.querySelectorAll<HTMLElement>(
     ".legend [data-key]",
@@ -987,67 +1019,17 @@ wheel.onclick = (event) => {
     element("outside").parentElement!.scrollIntoView({ block: "nearest" });
 };
 window.onpopstate = fromUrl;
-document
-  .querySelectorAll<HTMLAnchorElement>(
-    'a[href$="#sources"], .shortcuts a[href^="#"], .readout a, .change-product, .pair-actions a',
-  )
-  .forEach((link, index) => {
-    link.id = "jump-" + index;
-    link.onclick = (event) => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-        return;
-      event.preventDefault();
-      let target = element(link.hash.slice(1));
-      if (target === sources) {
-        sources.open = true;
-        target = sources.querySelector("summary")!;
-      }
-      if (location.hash !== link.hash)
-        navigation.push(
-          (navigation.pendingUrl ?? location.search) + link.hash,
-          link.id,
-          target.id,
-        );
-      target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: "start" });
-    };
-  });
-element("share").onclick = async () => {
-  const shared = state;
-  const url = new URL(queryOf(state, data.edition, digest), location.href).href;
-  try {
-    if ((await shareView(url)) && shared === state)
-      element("notice").textContent = "Lien copié.";
-  } catch (error) {
-    if (shared !== state) return;
-    if (error instanceof Error && error.name === "AbortError") return;
-    element("manual").hidden = false;
-    const link = element<HTMLInputElement>("link");
-    link.value = url;
-    link.select();
-  }
-};
-for (const format of ["png", "svg"] as const) {
-  element(format === "png" ? "export" : "svg").onclick = async () => {
-    const request = ++exportRequest;
-    const link = element<HTMLAnchorElement>("download");
-    link.hidden = true;
-    element("notice").textContent = "";
-    try {
-      const url = await chartUrl(wheel, data, state, digest, format);
-      if (request !== exportRequest) return;
-      link.textContent = "Télécharger à nouveau (" + format.toUpperCase() + ")";
-      link.href = url;
-      link.download = "a-prix-mur." + format;
-      link.hidden = false;
-      link.click();
-    } catch {
-      if (request !== exportRequest) return;
-      element("notice").textContent =
-        "Export indisponible. Consultez le tableau des prix.";
-    }
-  };
-}
+navigation.bindSections();
+const clearTools = bindViewTools(
+  () => new URL(queryOf(state, data.edition, digest), location.href).href,
+  () => priceImage(wheel, data, state, digest),
+  {
+    filename: () => "a-prix-mur",
+    png: element("export"),
+    notice: element("notice"),
+    failure: "Export indisponible. Consultez le tableau des prix.",
+  },
+);
 for (const link of document.querySelectorAll<HTMLAnchorElement>(
   "#harvest a[data-period]",
 )) {

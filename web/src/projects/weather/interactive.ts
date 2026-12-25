@@ -1,5 +1,5 @@
 import { createNavigation } from "../../lib/navigation";
-import { imageUrl, shareView } from "../../lib/download";
+import { bindViewTools } from "../../lib/view-tools";
 import {
   readState,
   writeState,
@@ -135,7 +135,6 @@ const fallback =
       .filter(Boolean)
       .join(" "),
   ).join(" · ");
-const link = el<HTMLAnchorElement>("download");
 let state = initial;
 let pending:
   | { id: string; controller: AbortController; data: Promise<Uint8Array> }
@@ -474,13 +473,8 @@ async function render(firstView = false) {
   const token = ++generation;
   image = undefined;
   controls();
-  link.hidden =
-    input("link").hidden =
-    el("problem").hidden =
-    el("fallback").hidden =
-      true;
-  link.removeAttribute("href");
-  el("message").textContent = "";
+  clearTools();
+  el("problem").hidden = el("fallback").hidden = true;
   const site = sites.find((s) => s.id === state.station)!;
   const second = sites.find((s) => s.id === state.compare);
   for (const id of cache.keys())
@@ -650,9 +644,6 @@ el("calendar").onclick = (e) => {
   const date = (e.target as Element).closest("button")?.dataset.date;
   if (date) update({ selected: date });
 };
-el("quality-link").onclick = () => {
-  el<HTMLDetailsElement>("checks").open = true;
-};
 el("calendar").onkeydown = (event) => {
   if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
   event.preventDefault();
@@ -667,67 +658,19 @@ el("calendar").onkeydown = (event) => {
     adjacent.click();
   }
 };
-el("share").onclick = async () => {
-  const token = generation;
-  const url = new URL(viewUrl(state), location.href).href;
-  try {
-    const copied = await shareView(url);
-    if (token === generation && copied)
-      el("message").textContent = "Lien copié.";
-  } catch (error) {
-    if (
-      token !== generation ||
-      (error instanceof DOMException && error.name === "AbortError")
-    )
-      return;
-    input("link").value = url;
-    input("link").hidden = false;
-    input("link").select();
-  }
-};
-for (const format of ["png", "svg"] as const)
-  el(format).onclick = async () => {
-    if (!image) return;
-    const token = generation;
-    try {
-      const url = await imageUrl(image(), format);
-      if (token !== generation) return;
-      link.href = url;
-      link.download = "dehors-" + state.station + "." + format;
-      link.textContent = "Télécharger le " + format.toUpperCase();
-      link.hidden = false;
-      link.click();
-    } catch {
-      if (token === generation)
-        el("message").textContent =
-          "Téléchargement impossible. Essayez l’autre format.";
-    }
-  };
-// A fragment change fires popstate. Preserve a slider movement still waiting
-// for its history write when the reader follows an in-page link.
-document.addEventListener("click", (event) => {
-  const pendingUrl = nav.pendingUrl;
-  if (
-    !pendingUrl ||
-    event.defaultPrevented ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  )
-    return;
-  const anchor = (event.target as Element).closest<HTMLAnchorElement>(
-    'a[href^="#"]',
-  );
-  if (!anchor) return;
-  const target = document.getElementById(anchor.hash.slice(1));
-  if (!target) return;
-  event.preventDefault();
-  nav.push(pendingUrl + anchor.hash);
-  target.tabIndex = -1;
-  target.focus({ preventScroll: true });
-  target.scrollIntoView();
+const clearTools = bindViewTools(
+  () => new URL(viewUrl(state), location.href).href,
+  () => image?.(),
+  {
+    filename: () => "dehors-" + state.station,
+    png: el("png"),
+    notice: el("message"),
+    failure: "Téléchargement impossible. Essayez l’autre format.",
+  },
+);
+nav.bindSections();
+window.addEventListener("popstate", () => {
+  if (nav.selectionChanged()) restore();
 });
-addEventListener("popstate", restore);
 el("customize").hidden = false;
 restore();

@@ -370,3 +370,23 @@ test("the day grid follows visible rows and columns without wrapping at the edge
   await page.keyboard.press("ArrowRight");
   await expect(current).toHaveAttribute("data-date", "2007-01-11");
 });
+
+test("the sources footer keeps the selected stations and quality figures", async ({
+  page,
+}) => {
+  const stations = full
+    ? "station=75114001&comparer=17300009"
+    : "station=29163003&comparer=29120001";
+  await page.goto(path + "?" + stations + "&date=07-15&depart=12-00");
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
+  const url = page.url();
+  const quality = page.locator("#quality");
+  const original = await quality.textContent();
+  expect(original).toBeTruthy();
+  await page.locator("footer a").first().click();
+  await expect(page).toHaveURL(url + "#sources");
+  await expect(quality).toHaveText(original!);
+  await page.goBack();
+  await expect(page).toHaveURL(url);
+  await expect(quality).toHaveText(original!);
+});

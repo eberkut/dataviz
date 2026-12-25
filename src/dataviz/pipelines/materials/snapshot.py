@@ -1,19 +1,16 @@
 """Verify the selected footprint edition and compare annual Eurostat revisions."""
 
 import json
-import subprocess
 from collections import Counter
 from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, ConfigDict, Field
-
 from dataviz import storage
 
 from . import source
-from .source import COUNTRIES, FIRST, PRODUCTS, Digest, Materials
+from .source import COUNTRIES, FIRST, PRODUCTS, Materials
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -26,26 +23,6 @@ PAYLOAD = "materials.json"
 MAX_EXAMPLES = 20
 METHOD = 2
 LARGE_REVISION_PERCENT = 25
-
-
-class Pipeline(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    commit: str | None = Field(pattern=r"^[a-f0-9]{40}$")
-    sha256: Digest
-
-
-def _pipeline(commit: str | None) -> Pipeline:
-    """Only credit a Git revision if it contains the exact transform used."""
-    raw = Path(source.__file__).read_bytes()
-    if commit:
-        blob = subprocess.run(  # noqa: S603 - commit is a validated full Git object ID
-            ["git", "--no-pager", "show", f"{commit}:src/dataviz/pipelines/materials/source.py"],  # noqa: S607 - use Git from PATH
-            capture_output=True,
-            check=False,
-        )
-        if blob.returncode or blob.stdout != raw:
-            commit = None
-    return Pipeline(commit=commit, sha256=storage.digest(raw))
 
 
 def _inputs(data: Materials) -> Iterator[tuple[str, Cell]]:
@@ -69,7 +46,7 @@ def coverage(data: Materials) -> dict:
     }
 
 
-def _manifest(data: Materials, raw: bytes, pipeline: Pipeline) -> bytes:
+def _manifest(data: Materials, raw: bytes, pipeline: storage.Pipeline) -> bytes:
     return storage.pretty(
         {
             "schemaVersion": 1,
@@ -127,9 +104,9 @@ def _read(folder: Path) -> tuple[Materials, bytes, bytes]:
     raw = storage.read(folder / PAYLOAD)
     data = Materials.model_validate_json(raw)
     manifest = storage.read(folder / MANIFEST)
-    pipeline = Pipeline.model_validate(json.loads(manifest)["pipeline"])
-    if folder != ACTIVE and pipeline != _pipeline(pipeline.commit):
-        raise ValueError("Candidate transform differs from the local source or recorded commit")
+    pipeline = storage.Pipeline.model_validate(json.loads(manifest)["pipeline"])
+    if folder != ACTIVE:
+        pipeline.verify(source.__file__)
     if raw != _encode(data) or manifest != _manifest(data, raw, pipeline):
         raise ValueError("Materials payload or manifest mismatch")
     if folder == ACTIVE and storage.selection()["active"].get("materials") != reference(
@@ -192,7 +169,7 @@ def validate(folder: Path) -> dict:
 
 def write(folder: Path, data: Materials) -> None:
     raw = _encode(data)
-    pipeline = _pipeline(storage.revision())
+    pipeline = storage.Pipeline.record(source.__file__, storage.revision())
     storage.replace(folder / PAYLOAD, raw)
     storage.replace(folder / MANIFEST, _manifest(data, raw, pipeline))
 
@@ -223,17 +200,10 @@ def promote(folder: Path, previous: str, expected: str) -> bool:
             raise ValueError("Materials changed since review")
         if not _compare(new, old)["changed"]:
             return False
-        index = storage.read(storage.INDEX)
-        updated = storage.selection(index)
-        updated["active"]["materials"] = reference(new, manifest)
-        try:
-            storage.replace(ACTIVE / PAYLOAD, raw)
-            storage.replace(ACTIVE / MANIFEST, manifest)
-            storage.replace(storage.INDEX, storage.pretty(updated))
+        with storage.install(
+            "materials",
+            reference(new, manifest),
+            {ACTIVE / PAYLOAD: (prior_raw, raw), ACTIVE / MANIFEST: (prior, manifest)},
+        ):
             load()
-        except BaseException:
-            storage.replace(ACTIVE / PAYLOAD, prior_raw)
-            storage.replace(ACTIVE / MANIFEST, prior)
-            storage.replace(storage.INDEX, index)
-            raise
         return True

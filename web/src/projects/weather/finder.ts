@@ -1,3 +1,4 @@
+import { basePath } from "../../lib/base";
 import { siteLabel, validateSite } from "./stations";
 import type { State, Study } from "./model";
 import {
@@ -49,10 +50,10 @@ function replaceResults(list: HTMLElement, items: HTMLButtonElement[]) {
 }
 
 async function json(path: string) {
-  const response = await fetch(
-    import.meta.env.BASE_URL.replace(/\/?$/, "/") + path,
-    { mode: "same-origin", redirect: "error" },
-  );
+  const response = await fetch(basePath + path, {
+    mode: "same-origin",
+    redirect: "error",
+  });
   if (!response.ok) throw Error("Unavailable search data");
   return response.json();
 }

@@ -38,14 +38,16 @@ demand. A build never fetches raw observations or recordings from a publisher.
 
 The [history helper](../web/src/lib/navigation.ts) combines successive slider updates into one
 URL change. It saves the last value before a new navigation and cancels pending writes on Back
-or Forward. If the browser limits history writes, the chart updates immediately and the helper
-retries for a limited time.
+or Forward. A section link keeps the current query, including any slider change still waiting
+to be written. If the browser limits history writes, the chart updates immediately and the
+helper retries for a limited time.
 
 Each publication defines its own URL parameters and standalone SVG. The
 [download functions](../web/src/lib/download.ts) share the displayed selection and render the
-SVG to a canvas for PNG downloads. What We Unearth and the coding-agent experiments use the same
-[controls](../web/src/components/ViewTools.astro) and [handler](../web/src/lib/view-tools.ts).
-The handler discards a pending download when the reader changes the selection.
+SVG to a canvas for PNG downloads. The [shared handler](../web/src/lib/view-tools.ts) discards
+a pending download when the reader changes the selection or requests another export. Each
+publication supplies its own labels and filename. The English pages also share the
+[controls](../web/src/components/ViewTools.astro).
 
 The [publication check](../src/dataviz/publication.py) reloads the selected editions from the
 checkout. It compares the complete build index, each download and the data embedded by
@@ -60,9 +62,9 @@ For each route, `check-site` follows stylesheet URLs and [module imports](../web
 the generated HTML. It counts a shared file once per route, even when two scripts import it. It
 rejects missing files, unreferenced output and computed import paths. It counts lazy imports with
 literal paths in the script budget. The
-[multi-publication test](../tests/integration/test_publication.py) builds an English index and
-experiment in a temporary directory, checks script sizes and removes the shared navigation module to
-verify that the check fails.
+[publication tests](../tests/integration/test_publication.py) add a small graph of modules to
+two built pages. They check the compressed size for each page and verify that a missing import
+fails the build check.
 
 The limit is 300,000 bytes for the homepage and 500,000 for each other page. JavaScript must stay
 below 150,000 bytes per route. The check uses gzip sizes except for WOFF2 fonts and the already
@@ -76,8 +78,9 @@ requests.
 
 The [price parser](../src/dataviz/pipelines/prices/source.py) decodes RNM surveys and pairs quotes
 by week. The [snapshot](../src/dataviz/pipelines/prices/snapshot.py) checks series, survey windows
-and coverage. The analytical digest identifies changes to usable observations. Shared links identify
-the exact file, even when only provenance changed. See the [refresh rules](runbooks/prices.md).
+and coverage. The analytical digest identifies changes to usable observations. A shared product
+link identifies the exact file, even when only provenance changed. A catalogue link such as
+`?marche=9` opens September in the current edition. See the [refresh rules](runbooks/prices.md).
 
 The [model](../web/src/projects/prices/model.ts) compares integer cents per kilogram with a premium.
 Astro renders the opening [calendars](../web/src/projects/prices/calendar.ts) and all annual and
@@ -113,9 +116,9 @@ the time grid and the expected digest of each browser file. The loader reads the
 parallel streams, one site at a time in site ID order. Geographic groups identify the source
 archives and retain their coverage and exclusion counts.
 
-During preparation, the [weather loader](../src/dataviz/pipelines/weather/assets.py) makes
-one compressed file per dated site and a directory with one bit per local day. A set bit
-means all 90 intervals from 09:00 to 18:00 are present. The map can check a custom period
+During preparation, the [weather loader](../src/dataviz/pipelines/weather/assets.py) uses each
+validated grid to produce both the compressed site file and a bit per local day in the directory.
+A set bit means all 90 intervals from 09:00 to 18:00 are present. The map can check a custom period
 or intersect two sites’ complete days without fetching their observations.
 
 The [page](../web/src/pages/dehors-quand-meme.astro) renders the opening result in HTML.

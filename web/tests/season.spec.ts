@@ -429,3 +429,30 @@ test("shared catalogue and table anchors reveal their targets", async ({
     await expect(page.locator("#" + id)).toBeVisible();
   }
 });
+
+test("a budget change updates the existing independent market rows and links", async ({
+  page,
+}) => {
+  await openPrices(page);
+  const net = page.locator("#product-courgette-filet");
+  const row = await net.evaluateHandle((link) => link.closest("tr")!);
+  await page.locator("#sort").selectOption("share");
+  await page.locator("#prime").fill("25");
+  await expect(net).toHaveAttribute(
+    "href",
+    /prime=0\.25.*tri=share.*format=filet&commun=0/,
+  );
+  expect(
+    await net.evaluate(
+      (link, original) => link.closest("tr") === original,
+      row,
+    ),
+  ).toBe(true);
+  const expected = await net
+    .locator("xpath=ancestor::tr/td[last()]")
+    .innerText();
+  await net.click();
+  await expect(page.locator("#count")).toHaveText(expected);
+  await expect(page.locator("#prime")).toHaveValue("25");
+  await expect(net).toHaveAttribute("aria-current", "true");
+});
