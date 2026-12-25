@@ -1,3 +1,5 @@
+import { basePath } from "../../lib/base";
+
 export interface Site {
   id: string;
   station: string;
@@ -74,8 +76,7 @@ export async function loadSite(
   signal: AbortSignal,
 ): Promise<Uint8Array> {
   validateSite(site);
-  const url =
-    import.meta.env.BASE_URL.replace(/\/?$/, "/") + "stations/" + site.file;
+  const url = basePath + "stations/" + site.file;
   const response = await fetch(url, {
     signal,
     mode: "same-origin",

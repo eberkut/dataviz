@@ -68,6 +68,7 @@ export function products(data: Data) {
   });
   return options.sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }
+const amountPattern = /^\d+(\.\d{1,2})?$/;
 export function readState(query: URLSearchParams, data: Data): State {
   const product =
     products(data).find((s) => s.key === query.get("produit"))?.key ??
@@ -83,7 +84,7 @@ export function readState(query: URLSearchParams, data: Data): State {
   const date = query.get("jeudi");
   const amount = query.get("prime") ?? "";
   const [whole = "0", fraction = ""] = amount.split(".");
-  const premium = /^\d+(\.\d{1,2})?$/.test(amount)
+  const premium = amountPattern.test(amount)
     ? Math.min(
         200,
         5 *
@@ -106,6 +107,19 @@ export function readState(query: URLSearchParams, data: Data): State {
     premium,
     matched: product === "courgette" && query.get("commun") !== "0",
   };
+}
+export function adjustedOptions(query: URLSearchParams, state: State) {
+  const amount = query.get("prime");
+  return (
+    (query.has("produit") && query.get("produit") !== state.product) ||
+    (query.has("mois") && Number(query.get("mois")) !== state.month) ||
+    (query.has("tri") && query.get("tri") !== state.sort) ||
+    (query.has("format") && query.get("format") !== state.pack) ||
+    (query.has("commun") &&
+      query.get("commun") !== (state.matched ? "1" : "0")) ||
+    (amount !== null &&
+      (!amountPattern.test(amount) || Number(amount) !== state.premium / 100))
+  );
 }
 export function latestObservation(data: Data, market: Market) {
   const series = data.series.filter((s) => s.market === market);
@@ -299,8 +313,11 @@ export function totals(rows: Row[]) {
   return { valid, count, additional, total, average, result, period };
 }
 
-export function stats(data: Data, s: State) {
-  const rows = observations(data, s, s.month);
+export function stats(
+  data: Data,
+  s: State,
+  rows = observations(data, s, s.month),
+) {
   const { valid, ...numbers } = totals(rows);
   const { total } = numbers;
   const own = s.matched ? rows.filter((w) => w.gap !== null) : valid;
@@ -356,7 +373,7 @@ export function headline(data: Data, state: State) {
 }
 
 export const comparisonCounts = /(\d+(?: semaines?)? sur \d+)/;
-export function summary(data: Data, s: State) {
+export function summary(data: Data, s: State, row = stats(data, s)) {
   const predicate = s.premium
     ? " ne dépassait pas celui du produit importé de plus de " +
       euro(s.premium) +
@@ -364,7 +381,6 @@ export function summary(data: Data, s: State) {
     : " était inférieur ou égal à celui du produit importé";
   const criterion = "Le prix français" + predicate;
   if (s.product !== "courgette") {
-    const row = stats(data, s);
     if (!row.total) return "Aucune semaine comparable ce mois-ci.";
     if (!row.count) {
       const excess = s.premium ? " de plus de " + euro(s.premium) : "";
@@ -382,8 +398,14 @@ export function summary(data: Data, s: State) {
     }
     return criterion + " " + row.result + ".";
   }
-  const loose = stats(data, { ...s, pack: "vrac" });
-  const net = stats(data, { ...s, pack: "filet" });
+  const rows = observations(
+    data,
+    { ...s, pack: s.pack === "filet" ? "vrac" : "filet" },
+    s.month,
+  );
+  const other = { rows, ...totals(rows) };
+  const loose = s.pack === "vrac" ? row : other;
+  const net = s.pack === "filet" ? row : other;
   if (!loose.total && !net.total) {
     return s.matched
       ? "Aucune semaine commune aux deux formats ce mois-ci."
@@ -434,20 +456,42 @@ export function summary(data: Data, s: State) {
   );
 }
 
-export function seasonalProducts(data: Data, state: State) {
-  const list = data.series
-    .map((series) => {
-      const view = { ...state, product: series.key, matched: false };
-      const result = stats(data, view);
-      return { series, ...result };
-    })
-    .filter(({ total }) => total > 0);
+// The market table compares each series on its own weeks. Only the count
+// and the ranking can change while the reader moves the budget slider.
+export function monthlyProducts(data: Data, month: number) {
+  const items = data.series.flatMap((series) => {
+    const view = individual(initial, series.key, month);
+    const { valid, total, average, period } = totals(
+      observations(data, view, month),
+    );
+    if (!total) return [];
+    return [
+      {
+        series,
+        total,
+        average: average!,
+        period,
+        gaps: valid.map((w) => w.gap!),
+      },
+    ];
+  });
+  return { month, items };
+}
+
+export function seasonalProducts(
+  products: ReturnType<typeof monthlyProducts>,
+  state: Pick<State, "premium" | "sort">,
+) {
+  const list = products.items.map((product) => ({
+    ...product,
+    count: product.gaps.filter((gap) => gap <= state.premium).length,
+  }));
   list.sort((a, b) => {
     const difference = Number(a.total < 5) - Number(b.total < 5);
     if (difference) return difference;
     if (a.total >= 5) {
       if (state.sort === "gap" && a.average !== b.average)
-        return a.average! - b.average!;
+        return a.average - b.average;
       if (state.sort === "share") {
         const rank = b.count * a.total - a.count * b.total;
         if (rank) return rank;

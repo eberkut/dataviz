@@ -13,8 +13,9 @@ import type {
   MultiPolygon,
   Polygon,
 } from "geojson";
-const outlines =
-  import.meta.env.BASE_URL.replace(/\/?$/, "/") + "regions-100m.geojson.gz";
+import { basePath } from "../../lib/base";
+
+const outlines = basePath + "regions-100m.geojson.gz";
 
 type Location = [number, number];
 type Region = Feature<Polygon | MultiPolygon, { code: string; nom: string }>;

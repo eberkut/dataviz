@@ -3,7 +3,8 @@ import raw from "../../../../data/materials/materials.json";
 import { comparison, historyPlot } from "./history";
 import { categoryCodes, product, readState } from "./model";
 import { parse } from "./schema";
-import { exact, overview, share } from "./view";
+import { exact, share } from "./format";
+import { overview } from "./view";
 
 const data = parse(raw);
 const state = (query = "") =>

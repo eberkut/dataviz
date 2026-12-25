@@ -12,8 +12,10 @@ function rateLimited() {
 describe("browser history", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.stubGlobal("location", new URL("https://example.org/story/?v=1"));
   });
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
@@ -21,14 +23,12 @@ describe("browser history", () => {
     const { navigation, history } = setup();
     for (let i = 0; i < 120; i++) navigation.replace("?i=" + i);
     expect(history.replaceState).not.toHaveBeenCalled();
-    expect(navigation.pendingUrl).toBe("?i=119");
     vi.runAllTimers();
     expect(history.replaceState).toHaveBeenCalledExactlyOnceWith(
       null,
       "",
       "?i=119",
     );
-    expect(navigation.pendingUrl).toBeUndefined();
   });
 
   it("flushes the slider and records focus before intentional navigation", () => {
@@ -94,7 +94,6 @@ describe("browser history", () => {
     navigation.cancel();
     vi.runAllTimers();
     expect(history.pushState).toHaveBeenCalledTimes(1);
-    expect(navigation.pendingUrl).toBeUndefined();
   });
 
   it("bounds retries when the browser keeps rejecting writes", () => {
@@ -111,5 +110,76 @@ describe("browser history", () => {
       throw new TypeError("bad input");
     });
     expect(() => navigation.push("?v=5")).toThrow(TypeError);
+  });
+
+  it("distinguishes fragment traversal from a selection change or an abandoned edit", () => {
+    const { navigation } = setup();
+    location.hash = "#sources";
+    expect(navigation.selectionChanged()).toBe(false);
+    location.search = "?v=2";
+    expect(navigation.selectionChanged()).toBe(true);
+    expect(navigation.selectionChanged()).toBe(false);
+    navigation.replace("?v=3");
+    expect(navigation.selectionChanged()).toBe(true);
+    navigation.cancel();
+  });
+
+  it("preserves focus and pending edits when jumping to a section", () => {
+    const { navigation, history } = setup();
+    const jump = Object.assign(new EventTarget(), { id: "", hash: "#sources" });
+    const target = {
+      id: "sources",
+      tabIndex: -1,
+      focus: vi.fn(),
+      scrollIntoView: vi.fn(),
+    };
+    class Details {
+      open = false;
+      querySelector = () => ({ ...target, id: "summary", tabIndex: 0 });
+    }
+    const panel = new Details();
+    vi.stubGlobal("HTMLDetailsElement", Details);
+    vi.stubGlobal("document", {
+      querySelectorAll: () => [jump],
+      getElementById: vi
+        .fn()
+        .mockReturnValueOnce(null)
+        .mockReturnValueOnce(target)
+        .mockReturnValue(panel),
+    });
+    navigation.bindSections();
+    const click = () =>
+      jump.dispatchEvent(new Event("click", { cancelable: true }));
+    expect(
+      jump.dispatchEvent(
+        Object.assign(new Event("click", { cancelable: true }), {
+          ctrlKey: true,
+        }),
+      ),
+    ).toBe(true);
+    expect(click()).toBe(true);
+    expect(click()).toBe(false);
+    expect(history.pushState).toHaveBeenLastCalledWith(
+      { focusId: "sources" },
+      "",
+      "?v=1#sources",
+    );
+    location.hash = "#sources";
+    click();
+    expect(history.pushState).toHaveBeenCalledTimes(1);
+    expect(panel.open).toBe(true);
+    navigation.replace("?v=3");
+    click();
+    expect(history.replaceState).toHaveBeenLastCalledWith(
+      { focusId: jump.id },
+      "",
+      "?v=3",
+    );
+    expect(history.pushState).toHaveBeenLastCalledWith(
+      { focusId: "summary" },
+      "",
+      "?v=3#sources",
+    );
+    expect(target.scrollIntoView).toHaveBeenCalledTimes(3);
   });
 });

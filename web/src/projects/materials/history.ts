@@ -9,7 +9,7 @@ import {
   type Data,
   type State,
 } from "./model";
-import { exact, share } from "./view";
+import { exact, share } from "./format";
 
 const teal = "#00685e";
 const clay = "#a63d1a";
@@ -96,7 +96,7 @@ export function historyPlot(data: Data, s: State, interactive = true) {
       ? "Share unavailable"
       : share(selected.a) + " of the EU footprint for " + denominator;
   const benchmark = categories[other];
-  return `<h2 tabindex="-1">${title}</h2><p>${s.year} · <strong>${exact(selected.cell, " tonnes of gross ore")}</strong> · ${summary}${min < 0 ? "<br>Changes in inventories and transactions in valuables can give a final use a negative contribution." : ""}</p>
+  return `<h2 tabindex="-1">${title}</h2><p>${s.year} · <strong>${exact(selected.cell, " tonnes of gross ore")}</strong> · ${summary}${min < 0 ? "<br> Changes in inventories and transactions in valuables can give a final use a negative contribution." : ""}</p>
  <div class="history-key">
  <b>● ${categories[s.category]} · ${share(selected.a)}</b>
  <b>■ ${benchmark} · ${share(selected.b)}</b>

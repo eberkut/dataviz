@@ -563,11 +563,13 @@ caption {
   font-weight: 680;
 }
 tr.chosen,
+#invalid-options,
 #invalid-week,
 #unavailable,
 #stale {
   background: var(--pear);
 }
+#invalid-options,
 #invalid-week,
 #unavailable,
 #stale {

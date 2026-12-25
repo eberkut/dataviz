@@ -204,3 +204,21 @@ test("rejected dates explain the automatic week and offer a clean URL", async ({
     await expect(page.locator("#story")).toBeFocused();
   }
 });
+
+test("an adjusted product, month and budget offer a corrected link", async ({
+  page,
+}) => {
+  await page.goto(prices.slug + "?produit=absent&mois=13&prime=0.16");
+  await waitForPrices(page);
+  const warning = page.locator("#invalid-options");
+  await expect(warning).toBeVisible();
+  await expect(page.locator("#produit")).toHaveValue("courgette");
+  await expect(page.locator("#mois")).toHaveValue("6");
+  await expect(page.locator("#prime")).toHaveValue("15");
+  await warning.locator("a").click();
+  await expect(warning).toBeHidden();
+  await expect(page).toHaveURL(/produit=courgette&mois=6&prime=0\.15/);
+  await page.reload();
+  await waitForPrices(page);
+  await expect(warning).toBeHidden();
+});

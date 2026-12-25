@@ -1,3 +1,4 @@
+import { basePath } from "./base";
 import metadata from "./projects.json";
 
 export const projects = metadata.filter((project) => project.active);
@@ -35,5 +36,5 @@ export function href(path = "") {
     !/^(?:previews\/[a-z0-9-]+\.png|[a-z0-9-]+\.[a-z]+)$/.test(path)
   )
     throw Error("Invalid site path");
-  return import.meta.env.BASE_URL.replace(/\/?$/, "/") + path;
+  return basePath + path;
 }

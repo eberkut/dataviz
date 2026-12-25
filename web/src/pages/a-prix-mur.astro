@@ -64,6 +64,10 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
     L’édition demandée n’est plus disponible. Les prix proviennent de l’édition{" "}
     {data.edition}. <a href={href(prices.slug)}>Garder cette sélection</a>
   </p>
+  <p id="invalid-options" hidden>
+    Certaines options du lien ont été ajustées. Vérifiez la sélection affichée.{" "}
+    <a href={href(prices.slug)}>Corriger le lien</a>
+  </p>
   <p id="invalid-week" hidden>
     La semaine demandée ne figure pas dans les relevés de ce mois. La page
     affiche la semaine par défaut.{" "}
@@ -132,7 +136,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
         </div>
         <div class="summary-space">
           <p id="summary" role="status" aria-atomic="true">
-            {summary(data, initial)
+            {summary(data, initial, result)
               .split(comparisonCounts)
               .map((text, index) =>
                 index % 2 ? <strong>{text}</strong> : text,

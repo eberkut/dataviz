@@ -1,5 +1,4 @@
 import { pairedWeeks } from "./paired";
-import { imageUrl } from "../../lib/download";
 import {
   credit,
   weekReference,
@@ -74,7 +73,7 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   const product = selected(data, state);
   const title = product.name + " · " + months[state.month - 1];
   const result = stats(data, state);
-  const answer = summary(data, state);
+  const answer = summary(data, state, result);
   const context = [result.basis, result.exception].filter(Boolean).join(" ");
   const comparison = state.matched
     ? "Semaines communes aux deux formats"
@@ -328,13 +327,13 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   return root;
 }
 
-export async function chartUrl(
+export function priceImage(
   wheel: SVGSVGElement,
   data: Data,
   state: State,
   digest: string,
-  format: "png" | "svg",
 ) {
-  const svg = card(wheel, data, state, digest);
-  return imageUrl(new XMLSerializer().serializeToString(svg), format);
+  return new XMLSerializer().serializeToString(
+    card(wheel, data, state, digest),
+  );
 }

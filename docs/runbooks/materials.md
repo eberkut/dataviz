@@ -52,6 +52,10 @@ uv run --locked python -m dataviz.pipelines.materials validate --candidate .loca
 For an Actions artifact, compare both manifest digests, `previous` and `expected`, with the run
 summary. Stop on any mismatch. If `changed` is false, keep the current files. A new retrieval
 date or changes outside the selected series can alter a digest without changing a result.
+The warning depends on the latest complete year shared by both tables. For a common year of
+2024, it first appears on 15 December 2027 UTC. If the warning persists after a successful
+check, look for a delayed release or a gap in either table. Repeat the check when the missing
+figures become available.
 
 The manifest records the SHA-256 digest of the
 [transform](../../src/dataviz/pipelines/materials/source.py). The `pipeline.commit` field
