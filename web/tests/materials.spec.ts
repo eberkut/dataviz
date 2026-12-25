@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { expectAccessible } from "./accessibility";
 import { test } from "./site";
 
 const route = "what-we-unearth/";
@@ -197,12 +197,7 @@ async function checkLayout(page: Page, browser: string) {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
-  if (browser === "chromium") {
-    const audit = await new AxeBuilder({ page }).analyze();
-    expect(
-      audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
-    ).toEqual([]);
-  }
+  if (browser === "chromium") await expectAccessible(page);
 }
 
 test("a negative use outside the leading categories survives sharing and export", async ({

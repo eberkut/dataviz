@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { expectAccessible } from "./accessibility";
 import { blockedScripts, test } from "./site";
-import { openWeather, path, production, offline } from "./weather-helpers";
+import { openWeather, path, offline } from "./weather-helpers";
+import { production } from "./prepared";
 
 test.skip(production, "Uses the six Brittany stations");
 const lanveoc = "29120001";
@@ -113,16 +114,21 @@ test("reloading a shared date restores the day and changing stations supports Ba
     "2008-01-15",
   );
   await expect(page.locator("#later")).toBeChecked();
+  const period = page.locator("#period");
   await chooseStation(page, pleyber);
   await expect(page).toHaveURL(/station=29163003/);
+  await expect(period).toContainText("Pleyber-Christ");
   await page.goBack();
   await expect(page.locator("#station")).toHaveValue(lanveoc);
+  await expect(period).toContainText("Lanvéoc");
   await expect(page.locator("#later")).toBeChecked();
   await page.goForward();
   await expect(page.locator("#station")).toHaveValue(pleyber);
+  await expect(period).toContainText("Pleyber-Christ");
   await customize(page);
   await page.locator("#reset").click();
   await expect(page.locator("#station")).toHaveValue(lanveoc);
+  await expect(period).toContainText("Lanvéoc");
   await expect(page.locator("#later")).not.toBeChecked();
 });
 
@@ -433,8 +439,7 @@ test("the visible calendar labels match accessible names alongside a comparison"
 }) => {
   await openWeather(page, "?jour=2023-01-16&comparer=29163003");
   await expect(page.locator("#outside")).toBeVisible();
-  const audit = await new AxeBuilder({ page }).analyze();
-  expect(audit.violations.map((v) => v.id)).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("a link to a split day opens on its separate dry windows", async ({

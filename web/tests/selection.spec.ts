@@ -1,3 +1,4 @@
+import { fixtureTest } from "./prepared";
 import { expect } from "@playwright/test";
 import { openPrices, prices, test, waitForPrices } from "./site";
 
@@ -57,57 +58,56 @@ test("a pinned Thursday follows the format, history and shared link", async ({
   await expect(inspection).toBeEmpty();
 });
 
-test("the paired plot and weekly table select the same Thursday", async ({
-  page,
-}) => {
-  await openPrices(page);
-  test.skip(
-    !(await page.locator(".watermark").count()),
-    "Frozen June observations",
-  );
-  await page.setViewportSize({ width: 320, height: 820 });
-  await expect(page.locator(".shortcuts a").first()).toBeInViewport();
-  await page.locator("#paired summary").click();
-  const plot = page.locator("#pairs");
-  await expect(plot.locator("button")).toHaveCount(17);
-  await expect(page.locator("#paired-facts dd")).toHaveText([
-    "17/17",
-    "13/17",
-    "4/17",
-  ]);
-  const selected = plot.locator('[data-date="2026-06-04"]');
-  await selected.click();
-  await expect(selected).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#focus tbody td")).toHaveText([
-    "2,34",
-    "2,51",
-    "-0,17",
-    "2,08",
-    "1,89",
-    "+0,19",
-  ]);
-  await expect(page.locator("#focus p")).toContainText("0,26 €/kg de moins");
-  const positions = () =>
-    selected
-      .locator("b")
-      .evaluateAll((dots) => dots.map((dot) => dot.getBoundingClientRect().x));
-  const before = await positions();
-  await page.locator("#prime").press("End");
-  expect(await positions()).toEqual(before);
-  await expect(page.locator("#paired-limit")).toContainText("dépasse tous");
-  await page.locator("#weekly summary").click();
-  await page.locator('#weeks [data-date="2023-06-15"] button').click();
-  await expect(page.locator("#pairs .chosen")).toHaveAttribute(
-    "data-date",
-    "2023-06-15",
-  );
-  await expect(page.locator("#inspection")).toContainText("15/06/2023");
-  await page.goBack();
-  await expect(selected).toHaveAttribute("aria-pressed", "true");
-  await page.locator("#commun").uncheck();
-  await expect(page.locator("#paired")).toBeHidden();
-  await expect(page.locator("#focus table")).toHaveCount(0);
-});
+fixtureTest(
+  "the paired plot and weekly table select the same Thursday",
+  async ({ page }) => {
+    await openPrices(page);
+    await page.setViewportSize({ width: 320, height: 820 });
+    await expect(page.locator(".shortcuts a").first()).toBeInViewport();
+    await page.locator("#paired summary").click();
+    const plot = page.locator("#pairs");
+    await expect(plot.locator("button")).toHaveCount(17);
+    await expect(page.locator("#paired-facts dd")).toHaveText([
+      "17/17",
+      "13/17",
+      "4/17",
+    ]);
+    const selected = plot.locator('[data-date="2026-06-04"]');
+    await selected.click();
+    await expect(selected).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#focus tbody td")).toHaveText([
+      "2,34",
+      "2,51",
+      "-0,17",
+      "2,08",
+      "1,89",
+      "+0,19",
+    ]);
+    await expect(page.locator("#focus p")).toContainText("0,26 €/kg de moins");
+    const positions = () =>
+      selected
+        .locator("b")
+        .evaluateAll((dots) =>
+          dots.map((dot) => dot.getBoundingClientRect().x),
+        );
+    const before = await positions();
+    await page.locator("#prime").press("End");
+    expect(await positions()).toEqual(before);
+    await expect(page.locator("#paired-limit")).toContainText("dépasse tous");
+    await page.locator("#weekly summary").click();
+    await page.locator('#weeks [data-date="2023-06-15"] button').click();
+    await expect(page.locator("#pairs .chosen")).toHaveAttribute(
+      "data-date",
+      "2023-06-15",
+    );
+    await expect(page.locator("#inspection")).toContainText("15/06/2023");
+    await page.goBack();
+    await expect(selected).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#commun").uncheck();
+    await expect(page.locator("#paired")).toBeHidden();
+    await expect(page.locator("#focus table")).toHaveCount(0);
+  },
+);
 
 test("the gap scale stays legible in months with one-sided spreads", async ({
   page,

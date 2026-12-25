@@ -112,6 +112,11 @@ npm --prefix web run build
 npm --prefix web run test:e2e
 ```
 
+For a quick local check, run the affected spec in one browser. For example, after changing the price
+calendar, run
+`npm --prefix web run test:e2e -- --project=chromium tests/selection.spec.ts --trace=off`. Omit
+`--trace=off` to keep a trace if the test fails.
+
 On Ubuntu 24.04, compare the price fixture with its reviewed screenshots in the pinned Chromium
 version. Inspect the reference and the new rendering before accepting a new baseline.
 

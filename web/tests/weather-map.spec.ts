@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { expect, type Page } from "@playwright/test";
 import { test } from "./site";
-import { openWeather, production, offline } from "./weather-helpers";
+import { openWeather, offline } from "./weather-helpers";
+import { production } from "./prepared";
 
 test.skip(production, "Uses the six Brittany stations");
 const boundaries = /\/regions-100m[^/]*\.gz$/;

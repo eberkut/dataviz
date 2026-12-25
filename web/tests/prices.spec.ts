@@ -1,6 +1,6 @@
 import type { Data } from "../src/projects/prices/schema";
 import { expect, type Page } from "@playwright/test";
-import { AxeBuilder } from "@axe-core/playwright";
+import { expectAccessible } from "./accessibility";
 import { readFileSync } from "node:fs";
 import {
   blockedScripts,
@@ -9,25 +9,9 @@ import {
   test,
   waitForPrices,
 } from "./site";
-
-const fixtures =
-  JSON.parse(readFileSync(".prepared/build.json", "utf8")).profile ===
-  "fixtures";
+import { fixtures, fixtureTest, productionTest } from "./prepared";
 
 const data: Data = JSON.parse(readFileSync(".prepared/prices.json", "utf8"));
-
-async function accessible(page: Page) {
-  const result = await new AxeBuilder({ page }).analyze();
-  const serious = result.violations.filter((v) =>
-    ["serious", "critical"].includes(v.impact ?? ""),
-  );
-  expect(
-    serious.map((v) => [
-      v.id,
-      v.nodes.slice(0, 3).map((n) => [n.target, n.failureSummary]),
-    ]),
-  ).toEqual([]);
-}
 
 test("keyboard and touch changes survive navigation and sharing", async ({
   page,
@@ -184,7 +168,7 @@ test("the catalogue keeps the month when correcting an expired link", async ({
     "href",
     /sha256=[a-f0-9]{64}/,
   );
-  await accessible(page);
+  await expectAccessible(page, { seriousOnly: true });
 });
 
 test("an invalid catalogue month returns to the annual overview", async ({
@@ -201,14 +185,14 @@ test("an invalid catalogue month returns to the annual overview", async ({
 
 test("accessible comparison and source details", async ({ page }) => {
   await openPrices(page);
-  await accessible(page);
+  await expectAccessible(page, { seriousOnly: true });
   await page.locator("#prime").press("ArrowRight");
   await page.locator("#week").selectOption("2026-06-04");
   await page.locator("#paired summary").click();
-  await accessible(page);
+  await expectAccessible(page, { seriousOnly: true });
   await page.locator('a[href="#sources"]:visible').first().click();
   await expect(page.locator("#sources")).toHaveJSProperty("open", true);
-  await accessible(page);
+  await expectAccessible(page, { seriousOnly: true });
 });
 
 async function download(page: Page, selector: string, extension: string) {
@@ -286,19 +270,16 @@ test("PNG includes the wheel and an opaque footer", async ({ page }) => {
 });
 
 test("slow enhancement keeps the static result available", async ({ page }) => {
-  let resume!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    resume = resolve;
-  });
+  const gate = Promise.withResolvers<void>();
   await page.route("**/*.js", async (route) => {
-    await gate;
+    await gate.promise;
     await route.fallback();
   });
   await page.goto("a-prix-mur/", { waitUntil: "commit" });
   try {
     await expect(page.locator("#harvest")).toBeVisible();
   } finally {
-    resume();
+    gate.resolve();
   }
   await page.waitForFunction(
     () => performance.getEntriesByName("chart-ready").length > 0,
@@ -346,13 +327,11 @@ test("narrow screens, long labels and enlarged text fit the viewport", async ({
   }
 });
 
-test("fixture layout", async ({ page, browserName }) => {
+fixtureTest("fixture layout", async ({ page, browserName }) => {
   await page.addInitScript(() => {
     Date.now = () => Date.parse("2026-12-22T12:00:00Z");
   });
-  test.skip(
-    browserName !== "chromium" || !fixtures || process.env.SCREENSHOTS !== "1",
-  );
+  test.skip(browserName !== "chromium" || process.env.SCREENSHOTS !== "1");
   await openPrices(page);
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -434,7 +413,7 @@ test("collection and credits are accessible, missing routes return 404", async (
 }) => {
   for (const path of ["./", "about/"]) {
     await page.goto(path);
-    await accessible(page);
+    await expectAccessible(page, { seriousOnly: true });
   }
   const missing = await request.get("not-a-publication/");
   expect(missing.status()).toBe(404);
@@ -630,24 +609,26 @@ test("the affordability ranking keeps sparse products out of the top group", asy
   expect(shares[0]).toBeGreaterThanOrEqual(0);
 });
 
-test("inspecting a date beyond the survey leaves the chosen week intact", async ({
-  page,
-}) => {
-  test.skip(!fixtures, "The frozen edition ends two weeks before year-end.");
-  await openPrices(page);
-  const week = page.locator("#week");
-  await week.selectOption("2023-06-15");
-  const original = page.url();
-  const pending = page.locator('#wheel path[data-date="2026-12-24"]');
-  await pending.dispatchEvent("click");
-  await expect(page.locator("#outside")).toContainText(/hors période|relevé/i);
-  await expect(page.locator("#focus")).toContainText("15/06/2023");
-  await expect(week).toHaveValue("2023-06-15");
-  expect(page.url()).toBe(original);
-  await page.locator("#next-week").click();
-  await expect(page.locator("#outside")).toBeEmpty();
-  await expect(page.locator("#inspection")).toContainText("22/06/2023");
-});
+fixtureTest(
+  "inspecting a date beyond the survey leaves the chosen week intact",
+  async ({ page }) => {
+    await openPrices(page);
+    const week = page.locator("#week");
+    await week.selectOption("2023-06-15");
+    const original = page.url();
+    const pending = page.locator('#wheel path[data-date="2026-12-24"]');
+    await pending.dispatchEvent("click");
+    await expect(page.locator("#outside")).toContainText(
+      /hors période|relevé/i,
+    );
+    await expect(page.locator("#focus")).toContainText("15/06/2023");
+    await expect(week).toHaveValue("2023-06-15");
+    expect(page.url()).toBe(original);
+    await page.locator("#next-week").click();
+    await expect(page.locator("#outside")).toBeEmpty();
+    await expect(page.locator("#inspection")).toContainText("22/06/2023");
+  },
+);
 
 test("the annual view follows a change of product and premium", async ({
   page,
@@ -805,23 +786,23 @@ test("the format example opens the paired weeks directly", async ({ page }) => {
   await expect(page.locator("#commun")).toBeChecked();
 });
 
-test("old comparisons keep their last year beside the fraction in both overviews", async ({
-  page,
-}) => {
-  test.skip(fixtures);
-  await page.goto(prices.slug + "?marche=12");
-  const link = page
-    .locator("#catalogue .crop")
-    .filter({ hasText: "Courgette longue verte bio" });
-  await expect(link).toHaveAccessibleName(
-    /5 semaines sur 5.*Dernière comparaison en 2022/,
-  );
-  await expect(link.locator("small")).toBeVisible();
-  await page.locator("#figures-panel summary").click();
-  const cell = page
-    .locator(".crop-row")
-    .filter({ hasText: "Courgette longue verte bio" })
-    .locator('[data-period="12"]');
-  await expect(cell.locator("small")).toContainText("2022");
-  await expect(cell).toHaveAccessibleName(/Dernière comparaison en 2022/);
-});
+productionTest(
+  "old comparisons keep their last year beside the fraction in both overviews",
+  async ({ page }) => {
+    await page.goto(prices.slug + "?marche=12");
+    const link = page
+      .locator("#catalogue .crop")
+      .filter({ hasText: "Courgette longue verte bio" });
+    await expect(link).toHaveAccessibleName(
+      /5 semaines sur 5.*Dernière comparaison en 2022/,
+    );
+    await expect(link.locator("small")).toBeVisible();
+    await page.locator("#figures-panel summary").click();
+    const cell = page
+      .locator(".crop-row")
+      .filter({ hasText: "Courgette longue verte bio" })
+      .locator('[data-period="12"]');
+    await expect(cell.locator("small")).toContainText("2022");
+    await expect(cell).toHaveAccessibleName(/Dernière comparaison en 2022/);
+  },
+);

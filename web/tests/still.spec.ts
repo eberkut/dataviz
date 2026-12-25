@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
+import { expectAccessible } from "./accessibility";
 import { test } from "./site";
 
 const route = "are-we-there-yet/still-running/";
@@ -61,10 +62,7 @@ test("the heatmap supports taps and table access on phones", async ({
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
-  const audit = await new AxeBuilder({ page }).include(".still").analyze();
-  expect(
-    audit.violations.filter((v) => ["critical", "serious"].includes(v.impact!)),
-  ).toEqual([]);
+  await expectAccessible(page, { scope: ".still", seriousOnly: true });
 });
 
 test("typed times use the same bounds as links, and moving invalidates exports", async ({

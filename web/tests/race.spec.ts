@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
+import { expectAccessible } from "./accessibility";
 import { test } from "./site";
 
 const route = "are-we-there-yet/first-back-or-first-green/";
@@ -151,10 +151,7 @@ test("race table remains readable at narrow widths", async ({ page }) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
-  const audit = await new AxeBuilder({ page }).include(".race").analyze();
-  expect(
-    audit.violations.filter((v) => ["critical", "serious"].includes(v.impact!)),
-  ).toEqual([]);
+  await expectAccessible(page, { scope: ".race", seriousOnly: true });
 });
 
 test("the decision stays in view and separates a blind pick from a checked answer", async ({

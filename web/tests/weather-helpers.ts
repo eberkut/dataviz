@@ -1,11 +1,7 @@
-import { readFileSync } from "node:fs";
 import { expect, type Page, type Route } from "@playwright/test";
 import { blockedScripts, projects } from "./site";
 
 export const path = projects.find((p) => p.id === "weather")!.slug;
-export const production =
-  JSON.parse(readFileSync(".prepared/build.json", "utf8")).profile ===
-  "production";
 
 export async function openWeather(page: Page, query = "") {
   await page.goto(path + query);
