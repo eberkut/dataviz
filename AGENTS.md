@@ -10,6 +10,10 @@ Identify the reader’s question, the comparison the evidence supports and the m
 misreading. For a consequential design choice, try alternatives with the same observations.
 Preserve the publication’s own visual identity and editorial voice.
 
+For a new story, follow [Developing a publication](docs/design.md#developing-a-publication).
+Reproduce the finding from source records and compare rendered prototypes before choosing
+a production design. Seek an independent editorial and visual review of the finished page.
+
 Follow the [visual and editorial review](CONTRIBUTING.md#visual-and-editorial-review).
 Inspect the hierarchy, typography, marks and controls on phone and desktop layouts in a
 browser. Report what you saw, which states you tried and what remains uncertain. Distinguish

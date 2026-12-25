@@ -12,8 +12,42 @@ The table gives the exact rates at one deadline. Draw both lines against the sam
 you can see where they part company. Keep the first answer’s pass rate in view as a reference.
 Now the reader can try a deadline of their own and see what the extra time buys.
 
-Use this guide while sketching the page, then
-[review the result in a browser](../CONTRIBUTING.md#visual-and-editorial-review).
+## Developing a publication
+
+What would someone learn here that they could easily miss in the headline figure? A useful
+story might explain why an average hides a difference, help someone make a decision or give
+them a way to investigate a place they know.
+
+Design for the whole dataset. An opening example can invite people in. Set it aside and ask
+what they can see across the collection of observations. Can they spot a pattern, find a case
+of their own and see how it fits? An overview can show the distribution without listing every
+item. Let readers move between the overview and the detail without losing their place.
+
+1. **Establish the finding.** Recalculate the opening result from the original records,
+   independently of the proposed example. Vary plausible assumptions about who counts, the
+   period and the denominator. Look for counterexamples. How often does the pattern hold?
+   Narrow the claim or set the story aside if the evidence cannot support it.
+2. **Study the subject.** Look at the objects, places and practices behind the measurements.
+   How do people who work with them spot the difference you want to show? Find an outstanding
+   example of [visual journalism](#study-a-design-decision) that solves a similar problem.
+   Explain which design choice makes it work and try that choice with your observations.
+3. **Render competing designs.** Use the same real observations in each
+   [prototype](#sketch-the-discovery). Vary what a reader sees first and what they can do
+   next. Show the opening and the result of one meaningful action in a browser at desktop
+   and phone widths.
+4. **Choose a design.** Compare the prototypes side by side. Which makes the finding easiest
+   to see? Try a case you did not use to design either prototype. Can a reader follow what
+   changed and tell whether the result is typical? Which design makes exploration more
+   enjoyable? What invites another look?
+   Explain what the chosen design makes clearer and what readers lose by giving up the
+   strongest alternative. If none improves on a small table, try the table.
+5. **Build the publication.** Follow the [architecture guide](architecture.md#adding-a-publication)
+   and run the [checks](../CONTRIBUTING.md#checks). Use the opening result and a contrasting
+   case to check that the comparison survives changes of input, layout and output format.
+6. **Seek an independent review.** Ask someone who did not design the page to
+   [review the finished story](../CONTRIBUTING.md#visual-and-editorial-review). If they draw
+   a stronger conclusion than the data support, find the words or marks that led them there.
+   Check any revisions in the browser.
 
 ## Find the question
 
