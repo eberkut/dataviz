@@ -154,36 +154,6 @@ def test_redirect_policy(host):
         w._check_host(httpx2.Request("GET", host))
 
 
-def test_worked_examples_match_the_published_cohorts():
-    method = Path("docs/methodology/waiting.md").read_text()
-    edition = json.loads(storage.read(w.REFERENCE))
-    for key, label, cap in (("mini", "mini-SWE-agent", 25), ("openHands", "OpenHands", 40)):
-        lanes = edition["rewind"][key]
-        current = {i for i, (_, *flips) in enumerate(lanes) if sum(k <= cap for k in flips) % 2}
-        final = {i for i, (_, *flips) in enumerate(lanes) if len(flips) % 2}
-        steps = sum(lane[0] for lane in lanes)
-        saved = sum(max(lane[0] - cap, 0) for lane in lanes)
-        assert (
-            f"| {label} at {cap} | {len(current)} | {len(final - current)} "
-            f"| {len(current - final)} | {len(final)} | {saved / steps:.1%} of {steps:,} |"
-        ) in method
-    race = edition["race"]
-    assert (
-        f"| Random single attempt | {race['passes']:,} | {race['groups'] * 5:,} attempts |"
-        in method
-    )
-    for label, count in (
-        ("First return", race["byDelay"][0]),
-        ("Any pass within two more minutes", race["byDelay"][2]),
-        ("Any pass within five more minutes", race["byDelay"][5]),
-        ("Any pass by the end", race["ever"]),
-    ):
-        assert f"| {label} | {count:,} | {race['groups']:,} groups |" in method
-    counts = edition["grid"][10][9][:4]
-    assert json.dumps(counts, separators=(",", ":")) in method
-    assert f"{sum(counts) // 4:,} runs" in method
-
-
 @pytest.mark.parametrize("column", ["task_name", "agent", "model"])
 def test_missing_group_identity(parquet, column):
     del parquet

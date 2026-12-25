@@ -11,9 +11,11 @@ import pytest
 from typer.core import TyperGroup
 from typer.main import get_command
 
+from dataviz import storage
 from dataviz.__main__ import app
 from dataviz.pipelines.prices.snapshot import parse
 from dataviz.pipelines.prices.source import counts
+from dataviz.pipelines.waiting.reproduce import REFERENCE
 
 ROOT = Path.cwd()
 DOCUMENTS = [
@@ -113,6 +115,36 @@ def test_price_method_example():
             assert f"€{value / 100:.2f}/kg" in step
     assert "0,25 €/kg" in exercise
     assert "Comparer les mêmes semaines" in exercise
+
+
+def test_worked_examples_match_the_published_cohorts():
+    method = Path("docs/methodology/waiting.md").read_text()
+    edition = json.loads(storage.read(REFERENCE))
+    for key, label, cap in (("mini", "mini-SWE-agent", 25), ("openHands", "OpenHands", 40)):
+        lanes = edition["rewind"][key]
+        current = {i for i, (_, *flips) in enumerate(lanes) if sum(k <= cap for k in flips) % 2}
+        final = {i for i, (_, *flips) in enumerate(lanes) if len(flips) % 2}
+        steps = sum(lane[0] for lane in lanes)
+        saved = sum(max(lane[0] - cap, 0) for lane in lanes)
+        assert (
+            f"| {label} at {cap} | {len(current)} | {len(final - current)} "
+            f"| {len(current - final)} | {len(final)} | {saved / steps:.1%} of {steps:,} |"
+        ) in method
+    race = edition["race"]
+    assert (
+        f"| Random single attempt | {race['passes']:,} | {race['groups'] * 5:,} attempts |"
+        in method
+    )
+    for label, count in (
+        ("First return", race["byDelay"][0]),
+        ("Any pass within two more minutes", race["byDelay"][2]),
+        ("Any pass within five more minutes", race["byDelay"][5]),
+        ("Any pass by the end", race["ever"]),
+    ):
+        assert f"| {label} | {count:,} | {race['groups']:,} groups |" in method
+    grid_counts = edition["grid"][10][9][:4]
+    assert json.dumps(grid_counts, separators=(",", ":")) in method
+    assert f"{sum(grid_counts) // 4:,} runs" in method
 
 
 def test_active_projects_have_documentation():

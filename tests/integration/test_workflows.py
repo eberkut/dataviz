@@ -143,11 +143,76 @@ def test_ci_validation_jobs_run_independently():
     )
 
 
+def test_ci_documentation_scope():
+    jobs = dict(workflows())["ci"]["jobs"]
+    checkout, scope, setup, docs, full = jobs["python"]["steps"]
+    assert checkout["with"]["fetch-depth"] == 2
+    assert scope["if"] == "github.event_name == 'pull_request'"
+    assert setup["with"]["web"] == "${{ steps.scope.outputs.docs != 'true' }}"
+    assert docs["if"] == "steps.scope.outputs.docs == 'true'"
+    assert docs["run"] == "uv run pytest tests/integration/test_documentation.py"
+    assert full["if"] == "steps.scope.outputs.docs != 'true'"
+    for key in ("frontend", "dependencies", "browsers", "lighthouse"):
+        steps = jobs[key]["steps"]
+        assert steps[:2] == [checkout, scope]
+        assert steps[2]["if"] == full["if"]
+        if key in {"frontend", "dependencies"}:
+            assert all(step["if"] == full["if"] for step in steps[3:])
+
+
+@pytest.mark.parametrize(
+    ("paths", "docs_only"),
+    [
+        ([], False),  # No parent available for comparison.
+        (["README.md"], True),
+        (["docs/design.md", "docs/methodology/prices.md"], True),
+        (["docs/example.py"], False),
+        (["data/prices/README.md"], False),
+        (["README.md", ".github/workflows/ci.yml"], False),
+    ],
+)
+def test_ci_classifies_changed_paths(tmp_path, paths, docs_only):
+    scope = dict(workflows())["ci"]["jobs"]["python"]["steps"][1]
+    for path in paths:
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.touch()
+    output = tmp_path / "output"
+    output.touch()
+    bash = shutil.which("bash")
+    git = shutil.which("git")
+    assert bash
+    assert git
+    script = """
+    git init -q
+    git config user.name test
+    git commit -qm base --allow-empty
+    if (( $# )); then
+      git add -- "$@"
+      git commit -qm change
+    fi
+    """
+    subprocess.run(  # noqa: S603 - Run the workflow guard in an isolated test repository.
+        [bash, "-ec", script + scope["run"], "scope", *paths],
+        cwd=tmp_path,
+        env={
+            "PATH": str(Path(git).parent),
+            "HOME": str(tmp_path),
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "EMAIL": "test@example.invalid",
+            "GITHUB_OUTPUT": "output",
+            "GITHUB_STEP_SUMMARY": "summary",
+        },
+        check=True,
+    )
+    assert output.read_text() == ("docs=true\n" if docs_only else "")
+
+
 def test_ci_browser_profiles():
     steps = dict(workflows())["ci"]["jobs"]["browsers"]["steps"]
     builds = [step for step in steps if step.get("run") == "npm --prefix web run build"]
     assert len(builds) == 1
-    assert "if" not in builds[0]
+    assert builds[0]["if"] == "steps.scope.outputs.docs != 'true'"
     chromium, full = (step for step in steps if "run test:e2e" in step.get("run", ""))
     assert chromium["if"] == "github.event_name == 'push'"
     assert "--project=chromium" in chromium["run"]
@@ -162,8 +227,6 @@ def test_lighthouse_measures_production_and_skips_documentation_only_changes():
     jobs = dict(workflows())["ci"]["jobs"]
     browsers = jobs["browsers"]["steps"]
     steps = jobs["lighthouse"]["steps"]
-    (scope,) = (s for s in steps if s.get("id") == "scope")
-    assert scope in browsers
     (setup,) = (s for s in steps if s.get("uses") == "./.github/actions/setup")
     assert setup["if"] == "steps.scope.outputs.docs != 'true'"
     browser_commands = {s["run"] for s in browsers if "run" in s}
@@ -181,7 +244,7 @@ def test_only_tested_production_build_can_be_uploaded_to_pages():
     steps = jobs["ci"]["jobs"]["browsers"]["steps"]
     (index,) = (i for i, s in enumerate(steps) if "upload-pages-artifact@" in s.get("uses", ""))
     verify = steps[index - 2]
-    assert verify["if"] == "matrix.profile == 'production'"
+    assert verify["if"] == "matrix.profile == 'production' && steps.scope.outputs.docs != 'true'"
     assert "check-site --require-commit" in verify["run"]
     assert 'jq -e --arg sha "$GITHUB_SHA"' in verify["run"]
     assert all(i < index - 2 for i, s in enumerate(steps) if "run test:e2e" in s.get("run", ""))
