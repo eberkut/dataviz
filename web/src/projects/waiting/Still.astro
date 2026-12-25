@@ -13,8 +13,9 @@ const initial = compare(data[10][9]);
 
 <section class="still" aria-label="Wait or restart">
   <p>
-    The agent is still working. Would you wait or start over with the same
-    model? In this replay a restart is instant and discards all previous work.
+    Your coding agent is still working. Would you keep waiting or start over
+    with the same model? In this replay, restarting takes no time but discards
+    all the work so far.
   </p>
   <div class="still-layout">
     <div class="still-settings">
@@ -63,14 +64,13 @@ const initial = compare(data[10][9]);
         </button>
       </div>
       <div class="still-answer" role="status" aria-atomic="true">
+        <b id="still-result">Which choice passes more often?</b>
         <p id="still-sample">
           {initial.pairs / 4} active attempts · {initial.pairs} pairs
         </p>
-        <p>
-          We pair each ongoing run with four possible restarts. Tasks with more
-          unfinished runs carry more weight.
+        <p id="still-pairing">
+          We compare each ongoing run with four fresh attempts at the same task.
         </p>
-        <b id="still-result">Which strategy gets more passes?</b>
         <p id="still-difference"></p>
         <p id="still-interval"></p>
         <p id="still-sensitivity"></p>
@@ -108,53 +108,71 @@ const initial = compare(data[10][9]);
         <span>Wait ahead</span>
       </div>
       <p id="still-bands" hidden>
-        The top row is a tie. Below it, the stepped line marks the edge of the
-        waiting lead. Shades deepen at gaps of 4, 8 and 12 percentage points.
-        Grey means the cell’s 95% interval includes zero. The map counts each
-        run equally. Waiting tends to lead with little time left. With longer
-        deadlines, restarting often catches up.
+        Each run counts equally. Waiting tends to win with little time left. The
+        stepped line traces the edge of that advantage. Darker shades mark gaps
+        of 4, 8 and 12 percentage points. In grey cells the 95% interval
+        includes zero.
       </p>
       <p id="still-help">
-        Tap the plot or use arrow keys to change the times. Enter or Space takes
-        you to the time inputs.
+        Tap a square or use the arrow keys to change the times. Press Enter or
+        Space to edit the minutes.
       </p>
     </div>
   </div>
   <section class="still-layout still-weights" id="still-weights" hidden>
     <div class="still-settings">
-      <h2>When do the estimates disagree?</h2>
+      <h2>What if every task counted equally?</h2>
       <p>
-        What if a task with one unfinished run counted as much as a task with
-        hundreds? We average the gap within each task, then give each task equal
-        weight.
+        In the first map, a task with 100 unfinished runs counts 100 times as
+        much as a task with one. Averaging the gaps across tasks gives each task
+        equal weight.
+      </p>
+      <div class="still-estimates">
+        <div id="still-pair">
+          <p>
+            <span id="still-when"></span>
+            <br />
+            Wait minus restart · percentage points
+          </p>
+          <div class="gap-scale" aria-hidden="true">
+            <span>← Restart</span>
+            <span>0</span>
+            <span>Wait →</span>
+          </div>
+          <span>
+            By run <strong id="still-run-gap"></strong>
+          </span>
+          <span>
+            By task <strong id="still-task-gap"></strong>
+          </span>
+          <svg id="still-gap-plot" aria-hidden="true"></svg>
+          <div class="gap-scale" aria-hidden="true">
+            <span id="still-min"></span>
+            <span id="still-max"></span>
+          </div>
+        </div>
+        <p id="still-range"></p>
+      </div>
+      <p>
+        Solid and striped squares show where the two estimates favour different
+        strategies.
       </p>
       <p id="still-meaning">
         <span id="still-total"></span> <strong id="still-direction"></strong>
       </p>
       <p id="still-uncertain"></p>
       <p>
-        The same runs appear in many cells. Even a tiny difference can change
-        the sign. We calculated a 95% interval only for the gap that gives each
-        run equal weight.
+        Even a tiny difference can change the lead. Each row compares the same
+        runs at different deadlines.
       </p>
     </div>
     <div class="still-map">
       <div class="still-signs">
-        <span>Opposite signs, run interval excludes zero</span>
-        <span>Opposite signs, run interval includes zero</span>
-        <span>Same sign or a tie</span>
+        <span>Lead changes, 95% interval by run excludes zero</span>
+        <span>Lead changes, 95% interval by run includes zero</span>
+        <span>Same lead or a tie</span>
       </div>
       <StillMap reversals />
-      <div id="still-pair">
-        <p>Wait minus restart (percentage points)</p>
-        <div>
-          By run <strong id="still-run-gap"></strong>
-        </div>
-        <div>
-          By task <strong id="still-task-gap"></strong>
-        </div>
-      </div>
-      <p id="still-range"></p>
     </div>
   </section>
   <p class="still-note">
@@ -217,6 +235,8 @@ const initial = compare(data[10][9]);
 
   import {
     compare,
+    gapLimit,
+    gapMarks,
     signed,
     readStill,
     shade,
@@ -239,6 +259,9 @@ const initial = compare(data[10][9]);
   const { grid, edition }: { grid: GridData; edition: string } = JSON.parse(
     document.getElementById("snapshot")!.textContent!,
   );
+  const limit = gapLimit(grid, equalTaskGaps);
+  el("min").textContent = "−" + limit;
+  el("max").textContent = "+" + limit;
   const navigation = createNavigation(history);
   let state = readStill(pageParams());
   const url = () =>
@@ -294,10 +317,10 @@ const initial = compare(data[10][9]);
     const flips = wait + restart;
     const total = (grid.length - 1) * grid[0].length;
     el("total").textContent =
-      `The estimates have opposite signs in ${flips} of ${total.toLocaleString("en-US")} settings after the start.`;
+      `The estimates disagree in ${flips} of ${total.toLocaleString("en-US")} time settings after the start.`;
     el("direction").textContent = disagreementText(wait, restart);
     el("uncertain").textContent = flips
-      ? `In ${uncertain} of those ${flips}, the run-weighted interval includes zero.`
+      ? `In ${uncertain} of those ${flips}, the 95% interval across runs includes zero.`
       : "";
     // Draw hatching last so every negative band has the same non-colour cue.
     const hatch = "url(#still-hatch)";
@@ -334,6 +357,7 @@ const initial = compare(data[10][9]);
       " tasks · " +
       pairs.toLocaleString("en-US") +
       " pairs";
+    el("pairing").hidden = !!decision;
     el("weights").hidden =
       el("reading").hidden =
       el("examples").hidden =
@@ -359,12 +383,14 @@ const initial = compare(data[10][9]);
       readout.setAttribute("y", String(y + (elapsed > 24 ? -18 : 30)));
       readout.textContent = budgetLabel;
       surface.replaceChildren();
+      el("gap-plot").replaceChildren();
       el("boundary").removeAttribute("d");
       el("opposite").replaceChildren();
       el("result").removeAttribute("data-direction");
-      el("result").textContent = "Which strategy gets more passes?";
+      el("result").textContent = "Which choice passes more often?";
       for (const id of [
         "reading",
+        "when",
         "run-gap",
         "task-gap",
         "range",
@@ -383,14 +409,20 @@ const initial = compare(data[10][9]);
       return;
     }
     if (!surface.childElementCount) fill();
+    const equal = equalTaskGaps[elapsed][left - 1];
+    const alternative = taskEstimate(gap, equal);
     const outcome =
       elapsed === 0
         ? "Exact tie. Both choices start with the same pool."
         : direction === "unclear"
           ? "No clear advantage across runs."
-          : direction === "wait"
-            ? "Waiting leads across runs."
-            : "Restarting leads across runs.";
+          : alternative.reversed
+            ? direction === "wait"
+              ? "Waiting leads across runs. Counting each task equally favours restarting."
+              : "Restarting leads across runs. Counting each task equally favours waiting."
+            : direction === "wait"
+              ? "Waiting leads across runs."
+              : "Restarting leads across runs.";
     el("result").dataset.direction = elapsed === 0 ? "tie" : direction;
     el("result").textContent = outcome;
     el("choice").textContent = "You chose to " + decision + ".";
@@ -409,21 +441,21 @@ const initial = compare(data[10][9]);
     const delayed = left === 1 ? 0 : compare(grid[elapsed][left - 2]).restart;
     el("setup").textContent =
       `If restarting took one minute to set up, the fresh attempt would have ${left - 1} min to finish. Its pass rate would be ${delayed.toFixed(2)}%, giving a gap of ${signed(wait - delayed)} points. The main comparison assumes an instant restart.`;
-    const equal = equalTaskGaps[elapsed][left - 1];
-    const alternative = taskEstimate(gap, equal);
     el("locate").textContent =
-      `Compare weights · ${elapsed} min elapsed, ${left} left`;
+      `Edit time budget · ${elapsed} min elapsed, ${left} left`;
     el("reading").textContent =
       elapsed === 0
         ? "Exact tie under both weightings."
         : `Wait minus restart (points)\nBy run ${signed(gap)} · By task ${signed(equal)}\n95% interval by run: ${signed(lo)} to ${signed(hi)}`;
+    el("when").textContent = `${elapsed} min elapsed, ${left} left`;
+    el("gap-plot").innerHTML = gapMarks(limit, gap, equal, lo, hi);
     el("run-gap").textContent = signed(gap);
     el("task-gap").textContent = signed(equal);
 
     el("range").textContent =
       elapsed === 0
         ? "At the start, every run plays both roles equally often."
-        : `95% interval across runs: ${signed(lo)} to ${signed(hi)} points.${direction === "unclear" ? " No clear lead." : ""} No interval for equal task weights.`;
+        : `The line shows the 95% interval across runs: ${signed(lo)} to ${signed(hi)} points.${direction === "unclear" ? " No clear lead." : ""} No interval was calculated for the estimate by task.`;
     el("sensitivity").textContent = elapsed === 0 ? "" : alternative.text;
     el("sensitivity").toggleAttribute("data-reversed", alternative.reversed);
     document
@@ -554,12 +586,16 @@ const initial = compare(data[10][9]);
       ${horizontal}${vertical}${new XMLSerializer().serializeToString(copy)}`;
     }
     const result = decision
-      ? `<text x="65" y="730" font-weight="bold">${el("result").textContent} ${el("choice").textContent}</text>
-  <text x="65" y="770">Wait ${el("bars").querySelector("strong")!.textContent} · Restart ${el("bars").querySelectorAll("strong")[1].textContent} · ${el("difference").textContent}</text>
-  <text x="65" y="810">${el("interval").textContent}</text>
-  <text x="65" y="850">Each ongoing run counts once. Tasks with more unfinished runs carry more weight.</text>
-  <text x="65" y="890" font-weight="${el("sensitivity").hasAttribute("data-reversed") ? "bold" : "normal"}">${el("sensitivity").textContent}</text>
-  <text x="65" y="930">Instant restart, no work carried over. Four comparisons per ongoing run.</text>`
+      ? `<text x="65" y="826" font-size="19" font-weight="bold">${el("result").textContent}</text>
+  <text x="65" y="866">${el("choice").textContent} Wait ${el("bars").querySelector("strong")!.textContent} · Restart ${el("bars").querySelectorAll("strong")[1].textContent} across ongoing runs</text>
+  <text x="65" y="916">By run</text><text x="200" y="916">${el("run-gap").textContent}</text>
+  <text x="65" y="965">By task</text><text x="200" y="965">${el("task-gap").textContent}</text>
+  <svg x="340" y="884" width="790" height="98">${el("gap-plot").innerHTML}</svg>
+  <text x="340" y="1007">−${limit} Restart</text><text x="735" y="1007" text-anchor="middle">0</text><text x="1130" y="1007" text-anchor="end">Wait +${limit}</text>
+  <text x="65" y="1050">Each ongoing run counts once. ${el("difference").textContent}</text>
+  <text x="65" y="1090">${el("interval").textContent}</text>
+  <text x="65" y="1130" font-weight="${el("sensitivity").hasAttribute("data-reversed") ? "bold" : "normal"}">${el("sensitivity").textContent}</text>
+  <text x="65" y="1170">Instant restart, no work carried over. Four comparisons per ongoing run.</text>`
       : "";
     return frame(
       "Still Running?",
@@ -570,17 +606,18 @@ const initial = compare(data[10][9]);
     decision
       ? `${map(svg, 110, "Equal weight per run")}
   ${map(reversals.querySelector("svg")!, 680, "Where the estimates disagree")}
-  <text x="65" y="506">Left · Top row tied. The stepped edge bounds the green waiting lead.</text>
+  <text x="65" y="506">Left · Top row tied. The stepped line outlines the green waiting lead.</text>
   <text x="65" y="540">Stripes favour restarting. Grey means the 95% interval includes zero.</text>
   <text x="65" y="574">Shading changes at 4, 8 and 12 percentage points.</text>
-  <text x="65" y="630">Right · Navy marks opposite signs. Stripes mean the run interval includes zero.</text>
-  <text x="65" y="664">${el("total").textContent}</text>
-  <text x="65" y="698" font-weight="bold">${el("direction").textContent}</text>
-  <text x="65" y="732">${el("uncertain").textContent}</text>`
+  <text x="65" y="630">Right · Navy marks a change of lead when every task counts equally.</text>
+  <text x="65" y="664">Stripes mark changes where the 95% interval across runs includes zero.</text>
+  <text x="65" y="698">${el("total").textContent}</text>
+  <text x="65" y="732" font-weight="bold">${el("direction").textContent}</text>
+  <text x="65" y="766">${el("uncertain").textContent}</text>`
       : `${map(svg, 375, "Your time budget")}<text x="65" y="510">Choose wait or restart to reveal the results.</text>`
   }
-  <g transform="translate(0 68)">${result}</g></g>`,
-      decision ? 1043 : 550,
+  ${result}</g>`,
+      decision ? 1210 : 550,
     );
   }
   const invalidate = bindTools(url, exportStill);

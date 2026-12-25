@@ -1,4 +1,5 @@
 ---
+import ProjectLinks from "../../components/ProjectLinks.astro";
 import { href, type Project } from "../../lib/registry";
 import { data, editionLabel } from "./data";
 import { playback, position } from "./rewind";
@@ -29,13 +30,12 @@ const { passing: passed } = playback(
       runs would pass. Would you stop there?
     </p>
     <small>mini-SWE-agent · SWE-bench Verified · {editionLabel}</small>
-    <a class="primary" href={href(project.slug)}>
-      Explore {project.title} <span>↗</span>
-    </a>
+    <ProjectLinks project={project} />
   </div>
 </article>
 <style>
   .guide-feature {
+    --explore-hover: #364375;
     --ink: #1b2546;
     --red: #7d3925;
     color: var(--ink);
@@ -46,8 +46,5 @@ const { passing: passed } = playback(
   }
   small {
     color: #495473;
-  }
-  .primary:hover {
-    background: #364375;
   }
 </style>

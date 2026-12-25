@@ -85,7 +85,7 @@
   min-width: 8ch;
 }
 .race-lanes td:last-child {
-  min-width: 10ch;
+  min-width: 13ch;
 }
 .race-lanes thead th {
   padding-bottom: 0.3rem;
@@ -98,6 +98,35 @@
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
+}
+.race-ruler {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  min-height: 2lh;
+  gap: 0.6ch;
+  margin-top: 0.4rem;
+  line-height: 1.25;
+  color: #825306;
+}
+.race-ruler i {
+  flex: none;
+  margin-left: var(--now);
+  height: 0.8em;
+  border-inline: 2px solid;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px
+    no-repeat;
+}
+.race-ruler b {
+  text-align: left;
+  white-space: normal;
+}
+.race-lanes[data-revealed] .race-ruler {
+  color: var(--red);
+}
+.race-lanes[data-pass] .race-ruler {
+  color: #006857;
 }
 .race-track {
   height: clamp(2rem, 5vw, 3rem);
@@ -128,10 +157,35 @@
   transform: translateX(-50%);
 }
 .race-track span {
-  height: 45%;
+  height: 30%;
   background: var(--ink);
   border: 1px solid var(--ink);
   border-radius: 0 3px 3px 0;
+}
+.race-lanes[data-revealed] .race-track::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 var(--now);
+  border-left: 1px dashed var(--ink);
+}
+.race-lanes [data-milestone] .race-track span {
+  position: relative;
+}
+.race-lanes [data-milestone] .race-track span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translate(50%, -50%);
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  border: 2px solid var(--paper);
+  background: var(--red);
+  z-index: 1;
+}
+.race-lanes [data-result="Passed"] .race-track span::after {
+  background: #006857;
 }
 .race-lanes [data-result="Running"] span {
   position: relative;
@@ -338,7 +392,18 @@
   overflow-x: auto;
 }
 .race-lanes [data-late] .race-track span {
-  opacity: 0.5;
+  background: none;
+  height: 0;
+  border: 0;
+  border-top: 3px dashed #646d83;
+  border-radius: 0;
+}
+.race-lanes [data-late] .race-track span::after {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+.race-lanes [data-late] td:last-child {
+  color: #525c74;
 }
 @container (max-width: 16rem) {
   .race-controls {
@@ -388,7 +453,7 @@
     min-width: 7ch;
   }
   .race-lanes :is(th, td):last-child {
-    min-width: 8ch;
+    min-width: 11ch;
   }
   .race-lanes thead th {
     padding-bottom: 0.1rem;
@@ -400,7 +465,7 @@
     height: 1.45rem;
   }
   .race-track span {
-    height: 60%;
+    height: 40%;
   }
   .race-gaps {
     display: grid;
@@ -425,5 +490,59 @@
   }
   .race-lanes :is(th, td):nth-child(3) {
     min-width: 6ch;
+  }
+}
+#race-selection:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1.8fr;
+  align-items: center;
+  gap: 1.75rem;
+  margin: 1.4rem 0;
+  font-size: 0.91rem;
+}
+#race-selection strong {
+  display: block;
+  font-size: 1.05rem;
+  margin-bottom: 0.3rem;
+}
+.race-rescues {
+  display: grid;
+  grid-template-columns: 9.5rem auto 11rem;
+  gap: 0.7rem;
+  align-items: center;
+  margin: 0.55rem 0;
+}
+.race-meter {
+  background: #d4d8df;
+}
+.race-meter i {
+  display: block;
+  height: 0.9rem;
+  background: #006857;
+}
+.race-rescues b {
+  text-align: right;
+}
+@container (width < 58rem) {
+  #race-selection:not([hidden]) {
+    grid-template-columns: 1fr;
+    gap: 0.45rem;
+  }
+}
+@container (width < 35rem) {
+  .race-rescues {
+    grid-template-columns: 1fr auto;
+    gap: 0.2rem 0.4rem;
+  }
+  .race-meter {
+    grid-area: 2/1/3/-1;
+  }
+}
+@container (width < 21rem) {
+  .race-rescues {
+    grid-template-columns: 1fr;
+  }
+  .race-rescues b {
+    text-align: left;
   }
 }

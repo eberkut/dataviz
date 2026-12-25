@@ -8,6 +8,7 @@ import "./finder.css";
 import "./locator.css";
 import {
   answer,
+  dayField,
   lead,
   introduction,
   rainContext,
@@ -198,6 +199,7 @@ const periods = weeks(initial, state);
       <button id="broaden"></button>
     </div>
     <div id="supported">
+      <div id="day-field" inert set:html={dayField(state, initial, example)} />
       <p id="benefit">
         <span id="gain">{benefit(state, initial)}</span>{" "}
         <button hidden id="see-day"></button>
@@ -285,8 +287,7 @@ const periods = weeks(initial, state);
     <h2>Entre les averses</h2>
     <p id="rain-context">{rainContext(initial)}</p>
     <p id="day-context">
-      {siteLabel(site)} · Départ souhaité à 10 h (trait noir) · 3 h de marche ·
-      De 9 h à 11 h
+      {siteLabel(site)} · Départ souhaité à 10 h · 3 h de marche · De 9 h à 11 h
     </p>
     <div class="explorer">
       <div>
@@ -398,10 +399,11 @@ const periods = weeks(initial, state);
           toutes les six minutes. Chaque journée compte une seule fois.
         </p>
         <p>
-          Le cadre plein indique le départ au sec le plus proche dans la marge
-          choisie. À distance égale, on retient le plus tôt. Le cadre en
-          pointillé indique une possibilité hors marge, exclue du décompte avec
-          marge.
+          S’il a plu pendant la balade prévue, un cadre noir en indique les
+          horaires. En jaune, on voit le créneau sec le plus proche de l’heure
+          souhaitée dans la marge choisie. À distance égale, on retient le plus
+          tôt. Un cadre en pointillé signale un créneau sec hors marge. Il ne
+          compte que dans le résultat sans contrainte.
         </p>
         <p>
           Dans votre marge, on cherche l’heure fixe qui donne le plus de

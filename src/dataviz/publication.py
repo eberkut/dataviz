@@ -206,6 +206,9 @@ def _assets(route: str, pages: dict[str, BeautifulSoup], targets: set[str]) -> s
             raise ValueError(f"Unknown link {url}")
         elif target.fragment and (dest not in pages or not pages[dest].find(id=target.fragment)):
             raise ValueError(f"Broken anchor {url}")
+        elif tag.name == "use" and url.startswith("#") and target.fragment:
+            # An inline SVG reference reuses geometry already counted in the HTML.
+            continue
         elif tag.name != "a":
             assets.add(dest)
     return assets | _stylesheets(assets)

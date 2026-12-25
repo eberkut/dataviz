@@ -1,6 +1,9 @@
+import type { GridData } from "./data";
 import { expect, it } from "vitest";
 import {
   compare,
+  gapLimit,
+  gapMarks,
   disagreementText,
   readStill,
   shade,
@@ -40,10 +43,10 @@ it("compares successes across the same ordered pairs", () => {
 it("calls out opposite point estimates independently of interval classification", () => {
   expect(taskEstimate(6.5, -5.89)).toEqual({
     reversed: true,
-    text: "Equal task weights: −5.89 points. No interval calculated. Opposite signs.",
+    text: "Counting each task equally: −5.89 points. No interval calculated.",
   });
   expect(taskEstimate(-0.002, 0.003).text).toContain(
-    "Equal task weights: +0.0030 points.",
+    "Counting each task equally: +0.0030 points.",
   );
   for (const [gap, equal] of [
     [1, 2],
@@ -73,4 +76,14 @@ it("describes both directions of disagreement without assuming this edition’s 
   expect(disagreementText(2, 3)).toContain(
     "2 favour waiting and 3 favour restarting",
   );
+});
+
+it("keeps the run interval and both point estimates on one scale", () => {
+  const grid: GridData = [[[1, 1, 1, 1, -17, 9, 0]]];
+  expect(gapLimit(grid, [[1]])).toBe(20);
+  expect(gapLimit(grid, [[-23]])).toBe(25);
+  const marks = gapMarks(20, 6, -4, 2, 10);
+  expect(marks).toContain('cx="65%" cy="25%"');
+  expect(marks).toContain('cx="40%" cy="75%"');
+  expect(marks).toContain('x1="55%" x2="75%"');
 });

@@ -1,5 +1,8 @@
 import {
   clock,
+  dayOutcome,
+  dayKey,
+  arrows,
   edition,
   comparison,
   departureModes,
@@ -48,6 +51,7 @@ function comparisonPanel(
   first: Study,
   second: Study,
   labels: string[],
+  selected: string | null,
 ) {
   const {
     coverage,
@@ -57,7 +61,11 @@ function comparisonPanel(
     slots,
     both,
     sameTime,
-  } = comparison(first, second);
+    onlyA,
+    onlyB,
+    neither,
+    example,
+  } = comparison(first, second, selected);
   const title = `<text x="60" y="38" font-size="29" font-weight="bold">Dates communes · ${coverage.complete} sur ${coverage.total} · années couvertes · ${coverage.years}</text>`;
   const columns = (values: (string | number)[], y: number) =>
     values
@@ -96,11 +104,72 @@ function comparisonPanel(
     ? `<g font-size="23">
     <text x="60" y="${y}" font-weight="bold">Sans contrainte · Balade possible aux deux stations · ${both} j sur ${coverage.complete}</text>
     <text x="60" y="${y + 32}">Même heure de départ possible · ${sameTime} j. Horaires différents nécessaires · ${both - sameTime} j.</text>
+    <text x="60" y="${y + 64}">Première station seulement · ${onlyA.length} j. Seconde seulement · ${onlyB.length} j. Aucune des deux · ${neither} j.</text>
     </g>`
     : "";
+  if (coverage.eligible) y += 107;
+  let detail = "";
+  if (coverage.eligible && example) {
+    detail += `<text x="60" y="${y}" font-weight="bold">Départs possibles le ${date(example[0].date)} · sans contrainte</text>`;
+    y += 33;
+    for (const [i, row] of example.entries()) {
+      const starts = startRanges(row.starts).map(({ first, last }) =>
+        first === last ? hour(first) : hour(first) + "–" + hour(last),
+      );
+      if (!starts.length) starts.push("aucun départ au sec");
+      detail += `<text x="60" y="${y}">${i === 0 ? "Première" : "Seconde"} station</text>`;
+      for (let j = 0; j < starts.length; j += 3) {
+        detail += `<text x="300" y="${y}">${starts.slice(j, j + 3).join(" ou ")}</text>`;
+        y += 32;
+      }
+    }
+  }
   return {
-    height: y + (coverage.eligible ? 75 : 0),
-    svg: title + heading + rows.join("") + overlap,
+    height: y,
+    svg:
+      title +
+      heading +
+      rows.join("") +
+      overlap +
+      `<g font-size="22">${detail}</g>`,
+  };
+}
+
+function field(result: Study, state: State, day: Day) {
+  const mark = (kind: ReturnType<typeof dayOutcome>) => {
+    switch (kind) {
+      case "onTime":
+        return '<circle r="7" fill="#7295a7"/>';
+      case "beyond":
+        return `<circle r="7" stroke="${orange}" stroke-width="2" fill="none"/>`;
+      case "rain":
+        return `<path d="M-9 7l7-14M-3 7l7-14M3 7l7-14" stroke="${navy}" stroke-width="3"/>`;
+      case "gap":
+        return `<path d="M-7 -7L7 7M-7 7L7 -7" stroke="${navy}" stroke-width="3"/>`;
+      default:
+        return `<circle r="12" fill="${teal}"/><text y="6" fill="white" text-anchor="middle" font-weight="bold" font-size="19">${arrows[kind]}</text>`;
+    }
+  };
+  const labels = dayKey(result).filter(([, count]) => count);
+  const height = 220 + 34 * Math.ceil(labels.length / 3);
+  const legend = labels
+    .map(
+      ([kind, count, label], i) =>
+        `<g transform="translate(${72 + 360 * (i % 3)} ${222 + Math.floor(i / 3) * 34})">${mark(kind)}<text x="20" y="6" font-size="21">${count} ${label}</text></g>`,
+    )
+    .join("");
+  const grid = result.rows
+    .map((row, i) => {
+      const yearIndex = Math.floor(i / state.days);
+      const x = 60 + Math.floor(yearIndex / 5) * 273;
+      const y = 55 + (yearIndex % 5) * 30;
+      const index = i % state.days;
+      return `${index === 0 ? `<text x="${x}" y="${y + 7}" font-size="20">${row.date.slice(0, 4)}</text>` : ""}<g transform="translate(${x + 72 + index * 29} ${y})">${row.date === day.date ? '<rect x="-14" y="-14" width="28" height="28" rx="3" fill="#ffe59c"/>' : ""}${mark(dayOutcome(row, result))}</g>`;
+    })
+    .join("");
+  return {
+    height,
+    svg: `<g transform="translate(0 487)"><text x="60" y="16" font-size="21">Un point par jour, dans l’ordre des dates · En jaune, le ${date(day.date)}${result.counts.flex > result.counts.fixed ? " · Flèches dans la marge" : ""}</text>${grid}${legend}</g>`,
   };
 }
 
@@ -170,6 +239,9 @@ export function weatherImage(
   <path d="M0 1004v9" stroke="${navy}"/><text y="1040" text-anchor="middle">${9 + i} h</text></g>`,
   ).join("");
   const walk = day.flex ?? day.any;
+  const frame = (start: number, dashed = false) =>
+    `<rect x="${60 + 2 * (start - 540)}" y="954" width="${2 * duration}" height="56" stroke="${navy}" stroke-width="5" fill="none"${dashed ? ' stroke-dasharray="12 7"' : ""}/>`;
+  const compareWalks = !day.fixed && walk !== null;
   const dayResult = !day.complete
     ? "Journée incomplète, exclue du calcul"
     : walk === null
@@ -194,10 +266,20 @@ export function weatherImage(
   }
   const offset = lines.length * 34;
   const panel =
-    other && comparisonPanel(site, other.site, result, other.result, labels);
-  const panelTop = 1108 + offset;
+    other &&
+    comparisonPanel(
+      site,
+      other.site,
+      result,
+      other.result,
+      labels,
+      state.selected,
+    );
+  const shift = compareWalks ? 108 : 0;
+  const panelTop = 1108 + offset + shift;
   const footer = panelTop + (panel?.height ?? 12);
-  const height = extra + footer + 196;
+  const fieldPlot = field(result, state, day);
+  const height = extra + footer + 196 + fieldPlot.height;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${height}" viewBox="0 0 1200 ${height}" fill="${navy}" font-family="Arial, sans-serif" font-size="25">
   <title>Dehors quand même · ${escape(siteLabel(site))} · ${edition}</title>
   <defs><pattern id="absent" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M0 8L8 0" stroke="${navy}" stroke-width="2"/></pattern></defs>
@@ -214,6 +296,8 @@ export function weatherImage(
   ${bars}
   <text x="60" y="440" font-size="22">${total} dates complètes sur ${coverage.total} · ${coverage.years} années · 0 mm pendant toute la balade</text>
   <text x="60" y="468" font-size="22">Dans chaque plage horaire, on choisit le départ après coup, en sachant quand il a plu.</text>
+  ${fieldPlot.svg}
+  <g transform="translate(0 ${fieldPlot.height})">
   <rect y="482" width="1200" height="395" fill="#eaf5fa"/>
   <text x="60" y="531" font-size="24" font-weight="bold">${bestNote}</text>
   <text x="1140" y="531" text-anchor="end" font-size="22" fill="${orange}">– – Sans contrainte · ${counts.any} j</text>
@@ -228,11 +312,20 @@ export function weatherImage(
   <text x="60" y="823" font-size="23">Point jaune · ${hour(departure)}. ${best.count && best.start !== departure ? "Losange · meilleur départ dans la marge." : ""} ${benchmark}</text>
   <text x="60" y="858" font-size="23">${comparisonNote}</text>
   <text x="60" y="932" font-size="30" font-weight="bold">${date(day.date)}</text>
+  ${
+    compareWalks
+      ? `<text x="1140" y="932" text-anchor="end">Pluie pendant la balade · ${clock(departure)} – ${clock(departure + duration)}</text>
+  ${strip}
+  ${frame(departure)}`
+      : ""
+  }
+  <g transform="translate(0 ${shift})">
   <text x="1140" y="932" text-anchor="end">${dayResult}</text>
   ${strip}${hours}
-  ${walk === null ? "" : `<rect x="${60 + 2 * (walk - 540)}" y="954" width="${2 * duration}" height="56" stroke="${navy}" stroke-width="5" fill="none"${day.flex === null ? ' stroke-dasharray="12 7"' : ""}/>`}
+  ${day.complete ? frame(walk ?? departure, walk !== null && day.flex === null) : ""}
   <text x="60" y="1086">0 mm en jaune · Pluie en bleu · Données manquantes hachurées · Pas de 6 min</text>
   ${lines.join("")}
+  </g>
   ${panel ? `<g transform="translate(0 ${panelTop})">${panel.svg}</g>` : ""}
   <g transform="translate(0 ${footer})" font-size="22">
     <rect width="1200" height="196" fill="#eaf5fa"/>
@@ -241,6 +334,7 @@ export function weatherImage(
     <text x="60" y="119">Météo-France · précipitations en 6 minutes · Licence Ouverte 2.0 · extraction du ${date(retrieved)}</text>
     <text x="1140" y="159" text-anchor="end">Données · ${escape(digest.slice(0, 12))}</text>
     <text x="60" y="159" font-weight="bold">Dehors quand même · eberkut.github.io/dataviz/dehors-quand-meme/</text>
+  </g>
   </g>
   </g>
 </svg>`;

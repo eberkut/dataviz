@@ -1,0 +1,43 @@
+---
+import { href, type Project } from "../lib/registry";
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const english = project.lang === "en";
+const url = href(project.slug);
+const sources = english ? "Sources and methods" : "Sources et méthode";
+---
+
+<div class="project-links">
+  <a class="primary" href={url}>
+    {english ? "Explore" : "Explorer"} {project.title}{" "}
+    <span aria-hidden="true">↗</span>
+  </a>
+  <a
+    class="sources"
+    href={url + "#sources"}
+    aria-label={sources + " · " + project.title}
+  >
+    {sources}
+  </a>
+</div>
+
+<style>
+  .project-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+    margin-top: auto;
+  }
+  .primary:hover {
+    background: var(--explore-hover, #285b40);
+  }
+  .sources {
+    padding-block: 0.6rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+</style>

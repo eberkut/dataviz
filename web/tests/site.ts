@@ -44,7 +44,8 @@ export const test = base.extend({
 });
 
 export async function openPrices(page: Page) {
-  await page.goto(prices.slug);
+  // Keep the paired example explicit, independently of the catalogue landing page.
+  await page.goto(prices.slug + "?produit=courgette&mois=6");
   await waitForPrices(page);
 }
 

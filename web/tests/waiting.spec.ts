@@ -127,7 +127,7 @@ test("the rendered guide keeps source names and licenses separate", async ({
 });
 
 for (const [path, query, result, answer] of [
-  ["rewind", "step=40&framework=openHands&reveal=1", "rw-result", "219 pass"],
+  ["rewind", "step=40&framework=openHands&reveal=1", "rw-count", "219 pass"],
   [
     "first-back-or-first-green",
     "case=8&delay=5&decision=wait",

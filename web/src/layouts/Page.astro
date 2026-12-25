@@ -2,7 +2,7 @@
 import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource-variable/fraunces/wght.css";
 import "../styles/site.css";
-import { href, repository, projects, routes, pages } from "../lib/registry";
+import { href, repository, routes, pages } from "../lib/registry";
 import build from "../../.prepared/build.json";
 interface Props {
   title: string;
@@ -89,17 +89,16 @@ const canonical = new URL(href(path), Astro.site);
     <main id="main" class="wrap">
       <slot />
     </main>
-    <footer class="wrap">
-      {current && path !== current.slug && (
-        <a href={href(current.slug)}>← {current.title}</a>
-      )}
-      {(current ? [current] : projects).map((project) => (
-        <a href={href(project.slug) + "#sources"} lang={project.lang}>
-          {project.lang === "en" ? "Sources and methods" : "Sources et méthode"}
-          {!current && projects.length > 1 && " · " + project.title}
+    {current && (path !== current.slug || !current.experiments.length) && (
+      <footer class="wrap">
+        {path !== current.slug && (
+          <a href={href(current.slug)}>← {current.title}</a>
+        )}
+        <a href={href(current.slug) + "#sources"}>
+          {english ? "Sources and methods" : "Sources et méthode"}
         </a>
-      ))}
-      <a href={repository}>GitHub ↗</a>
-    </footer>
+        <a href={repository}>GitHub ↗</a>
+      </footer>
+    )}
   </body>
 </html>

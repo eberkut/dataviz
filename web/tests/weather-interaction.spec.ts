@@ -47,8 +47,10 @@ test("a later start cannot recover a morning that required leaving earlier", asy
   await expect(answer).toHaveText(["90", "97", "121"]);
   await page.locator("#year").selectOption("2023");
   await page.locator('#calendar [data-date="2023-01-16"]').click();
+  await expect(page.locator("#detail")).toContainText("Au sec, hors marge");
   await expect(page.locator("#detail")).toContainText("En partant à 11 h");
   await page.locator("#flex").selectOption("any");
+  await expect(page.locator("#detail strong")).toHaveText(["Pluie", "Au sec"]);
   await expect(page.locator("#detail")).not.toContainText("En partant à");
   await expect(page.locator("#detail")).toContainText(/11\s*(h|:)\s*06/);
   await page.locator("#best").click();
@@ -184,6 +186,7 @@ for (const failure of ["offline", "damaged"]) {
     await chooseStation(page, pleyber);
     await expect(page.locator("#problem")).toBeVisible();
     await expect(page.locator("#results")).toBeHidden();
+    await expect(page.locator("#detail")).toBeHidden();
     await page.locator("#retry").click();
     await expect(page.locator("#results")).toBeVisible();
     await expect(page.locator("#problem")).toBeHidden();
@@ -299,7 +302,9 @@ test("an unsupported site still explains the window on a particular date", async
   );
   await openWeather(page, query + "&flex=any");
   await expect(page.locator("#day-context")).toContainText("De 9 h à 15 h");
-  await expect(page.locator("#detail")).toContainText("Balade de 11 h 54");
+  await expect(page.locator("#detail .walk-timing")).toContainText(
+    "11 h 54 – 14 h 54",
+  );
 });
 
 test("failed comparison keeps the primary and a nearby retry", async ({
@@ -471,7 +476,7 @@ test("history exposes outcomes and jumps to excluded and shifted days by keyboar
     .press("Enter");
   await expect(detail).toBeFocused();
   await expect(detail).toContainText("16 janvier 2008");
-  await expect(detail).toContainText("Balade de");
+  await expect(detail.locator("strong")).toHaveText(["Pluie", "Au sec"]);
   await expect(page).toHaveURL(/jour=2008-01-16/);
 });
 

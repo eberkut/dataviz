@@ -80,7 +80,9 @@ and coverage. The analytical digest identifies changes to usable observations. S
 the exact file, even when only provenance changed. See the [refresh rules](runbooks/prices.md).
 
 The [model](../web/src/projects/prices/model.ts) compares integer cents per kilogram with a premium.
-The [calendar](../web/src/projects/prices/calendar.ts) reuses D3 paths as the threshold changes. The
+Astro renders the opening [calendars](../web/src/projects/prices/calendar.ts) and all annual and
+monthly counts. The browser draws the remaining calendars when the reader first opens the annual
+catalogue. Both use the same weekly paths and price comparisons. The
 [paired view](../web/src/projects/prices/paired.ts) aligns both formats on common weeks. Only an
 explicit week selection pins a date in the URL and [export](../web/src/projects/prices/export.ts).
 Check [individual quotes](../tests/unit/test_prices.py),
@@ -156,9 +158,11 @@ rules, calculation, visual design and refresh schedule.
    candidate.
 3. Add the slug, language, title, question, image, preview and fixture notice to the
    [route registry](../web/src/lib/projects.json). Put the model, controls, styles and teaser in
-   `web/src/projects/<id>/`. The [homepage](../web/src/pages/index.astro) loads `Teaser.astro`
-   for each active ID in registry order. The registry also drives the sitemap, footer, downloads,
-   cold-load tests and Lighthouse URLs.
+   `web/src/projects/<id>/`. The [homepage](../web/src/pages/index.astro) loads `Teaser.astro` for
+   each active ID in registry order. Include
+   [ProjectLinks](../web/src/components/ProjectLinks.astro) in the teaser so readers can open the
+   story or go straight to its sources. The registry also drives the sitemap, downloads, cold-load
+   tests and Lighthouse URLs.
 4. Compose `web/src/pages/<slug>.astro` with [Page](../web/src/layouts/Page.astro) and Snapshot.
    Use [the URL helper](../web/src/lib/registry.ts) for internal links. Render the initial answer
    from the same model the browser uses. Include a download link and a `#sources` section. Keep

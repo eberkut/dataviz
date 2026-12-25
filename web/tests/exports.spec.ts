@@ -63,6 +63,11 @@ test("the plot, weekly detail and SVG agree with the approved June prices", asyn
     expect(card.description).toContain(exception);
   }
   expect(card.labels).toContain("Une colonne par semaine commune");
+  const overlap =
+    "Les deux formats dans le budget · " +
+    (await page.locator("#overlap b").innerText());
+  expect(card.labels).toContain(overlap);
+  expect(card.description).toContain(overlap);
   for (const count of await page.locator(".budget-row b").allTextContents())
     expect(card.labels).toContain(count);
   expect(card.labels).toContain(date.split("-").reverse().join("/"));

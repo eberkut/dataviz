@@ -30,6 +30,7 @@ it("renders an independent French document with a fixed curve, dry window and pr
   ])
     expect(image).toContain(text);
   expect(image).not.toContain("Dates communes");
+  expect(image).not.toContain("Pluie pendant la balade");
   // For a 3-hour walk the entire axis spans 09:00 to 15:00, with 10:00 one sixth along.
   expect(image).toMatch(/<polyline points="120,570 [^"]* 1080,570"/);
   expect(image).toContain('<circle cx="280" cy="570"');
@@ -47,6 +48,7 @@ it("limits station comparisons to complete dates and escapes names as text", () 
   });
   expect(image).toContain("De 10 h à 11 h");
   expect(image).toContain("Dates communes · 19 sur 20");
+  expect(image).toContain("Aucune des deux · 0 j");
   expect(image.match(/>19<\/text>/g)).toHaveLength(6);
   expect(image).toContain("Centre &amp; &lt;script&gt;");
   expect(image).not.toContain("<script>");
@@ -70,6 +72,8 @@ it("distinguishes no dry spell from missing evidence", () => {
     result: empty,
   });
   expect(image).toContain("Aucun créneau sec");
+  expect(image).toContain('<rect x="180" y="954" width="360" height="56"');
+  expect(image).not.toContain('stroke-dasharray="12 7"');
   expect(image).toContain("Comparaison impossible");
   expect(image).not.toContain("Avec la marge");
   expect(() => weatherImage(source, site, next, empty, empty.rows[0])).toThrow(
@@ -110,6 +114,7 @@ it("distinguishes a dry walk outside the margin and marks the last partial week"
   );
   const day = report.rows.find((d) => d.date === "2023-01-16")!;
   const image = weatherImage(source, site, state, report, day);
+  expect(image).toContain("Pluie pendant la balade · 10 h 00 – 13 h 00");
   expect(image).toContain("Hors marge · en pointillé · 11 h 06 – 14 h 06");
   expect(image).toMatch(/<rect x="312" [^>]+stroke-dasharray=/);
   expect(image).not.toContain("fin des relevés");
@@ -179,4 +184,30 @@ it("expands the canvas for long names in the heading and both comparison rows", 
   expect(height(render("X".repeat(60)))).toBeGreaterThan(
     height(render("Lanvéoc")),
   );
+});
+
+it("prints the selected exception with all departure windows, even when one site has none", () => {
+  const selected = {
+    ...state,
+    date: "01-01",
+    duration: 60,
+    selected: "2006-01-02",
+  };
+  const a = grid.slice(),
+    b = grid.slice();
+  a.fill(2, 0, 180);
+  b.fill(2, 90, 180);
+  for (const i of [90, 110, 130, 150, 170]) a.fill(1, i, i + 10);
+  a[160] = 1; // Extend the fourth window by one six-minute observation.
+  const first = study(a, selected);
+  const svg = weatherImage(source, site, selected, first, first.rows[1], {
+    site: other,
+    result: study(b, selected),
+  });
+  expect(svg).toContain(
+    "Départs possibles le 2 janvier 2006 · sans contrainte",
+  );
+  expect(svg).toContain("9 h ou 11 h ou 13 h");
+  expect(svg).toContain("15 h–15 h 06 ou 17 h");
+  expect(svg).toContain("aucun départ au sec");
 });

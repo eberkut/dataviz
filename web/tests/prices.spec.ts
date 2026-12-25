@@ -2,7 +2,13 @@ import type { Data } from "../src/projects/prices/schema";
 import { expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
-import { blockedScripts, openPrices, test } from "./site";
+import {
+  blockedScripts,
+  openPrices,
+  prices,
+  test,
+  waitForPrices,
+} from "./site";
 
 const fixtures =
   JSON.parse(readFileSync(".prepared/build.json", "utf8")).profile ===
@@ -123,6 +129,16 @@ test("static fallback retries the requested comparison after a script outage", a
   });
   await page.goto("a-prix-mur/?produit=aubergine&mois=4&prime=0.25");
   await expect(page.locator("#fallback")).toBeVisible();
+  await expect(page.locator("#catalogue-fallback")).toBeVisible();
+  await expect(page.locator("#harvest a[data-key][href]")).toHaveCount(0);
+  await expect(page.locator("#choose-crop")).toBeHidden();
+  await page.locator("#catalogue-panel summary").click();
+  await expect(page.locator(".crop svg").first()).toBeHidden();
+  await expect(page.locator(".crop .monthly-count").first()).toHaveText(
+    /^(\d+\/\d+|—)$/,
+  );
+  await page.locator("#figures-panel summary").click();
+  await expect(page.locator("#figures .crop-row").first()).toBeVisible();
   await expect(page.locator("#summary")).toContainText(/vrac/i);
   await expect(page.locator("#prime")).toBeHidden();
   await page.locator("#weekly > summary").click();
@@ -133,6 +149,54 @@ test("static fallback retries the requested comparison after a script outage", a
   await expect(page.locator("#produit")).toHaveValue("aubergine");
   await expect(page.locator("#mois")).toHaveValue("4");
   await expect(page.locator("#prime")).toHaveValue("25");
+});
+
+test("the opening calendars stay in place when the picker becomes available", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 823 });
+  await page.route("**/*.js", (route) => {
+    blockedScripts.add(route.request());
+    return route.abort();
+  });
+  await page.goto(prices.slug);
+  const calendars = page.locator(".highlights");
+  await expect(calendars).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const top = () => calendars.evaluate((el) => el.getBoundingClientRect().top);
+  const before = await top();
+  await page.unroute("**/*.js");
+  await page.reload();
+  await waitForPrices(page);
+  expect(Math.abs((await top()) - before)).toBeLessThan(1);
+});
+
+test("the catalogue keeps the month when correcting an expired link", async ({
+  page,
+}) => {
+  await page.goto(prices.slug + "?marche=9&edition=old");
+  await waitForPrices(page);
+  await page.locator("#unavailable a").click();
+  await expect(page.locator("#unavailable")).toBeHidden();
+  await expect(page.locator("#harvest-month")).toHaveValue("9");
+  await expect(page).toHaveURL(/\?marche=9$/);
+  await expect(page.locator("#figures a").first()).toHaveAttribute(
+    "href",
+    /sha256=[a-f0-9]{64}/,
+  );
+  await accessible(page);
+});
+
+test("an invalid catalogue month returns to the annual overview", async ({
+  page,
+}) => {
+  await page.goto(prices.slug + "?marche=13&edition=old");
+  await waitForPrices(page);
+  await expect(page.locator("#harvest-month")).toHaveValue("0");
+  await expect(page.locator("#unavailable a")).toHaveAttribute(
+    "href",
+    new URL(page.url()).pathname,
+  );
 });
 
 test("accessible comparison and source details", async ({ page }) => {
@@ -232,7 +296,7 @@ test("slow enhancement keeps the static result available", async ({ page }) => {
   });
   await page.goto("a-prix-mur/", { waitUntil: "commit" });
   try {
-    await expect(page.locator("#summary")).toBeVisible();
+    await expect(page.locator("#harvest")).toBeVisible();
   } finally {
     resume();
   }
@@ -484,7 +548,10 @@ test("organic courgettes keep their own weeks from the selector and monthly tabl
   );
   const count = pairs.filter(([fr, other]) => fr! <= other!).length;
   const expected = pairs.length ? count + "/" + pairs.length : "—";
-  const product = page.getByRole("combobox", { name: "Produit", exact: true });
+  const product = page.getByRole("combobox", {
+    name: "Fruit ou légume",
+    exact: true,
+  });
   const link = page
     .locator("#products")
     .getByRole("link", { name: organic.name, exact: true });

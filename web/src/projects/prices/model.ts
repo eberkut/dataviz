@@ -36,6 +36,27 @@ export const french = (date: string) => date.split("-").reverse().join("/");
 export function courgettePack(key: string) {
   return packs.find((pack) => key === "courgette-" + pack);
 }
+export function individual(state: State, key: string, month: number): State {
+  const pack = courgettePack(key);
+  return {
+    ...state,
+    month,
+    matched: false,
+    thursday: undefined,
+    product: pack ? "courgette" : key,
+    pack: pack ?? "vrac",
+  };
+}
+export function seriesCalendar(data: Data, key: string) {
+  const rows = observations(data, individual(initial, key, initial.month));
+  const byMonth = months.map((_, i) =>
+    totals(rows.filter((row) => row.month === i + 1)),
+  );
+  const support = byMonth.map((item) => item.total);
+  const best = support.indexOf(Math.max(...support)) + 1;
+  return { rows, annual: totals(rows), byMonth, best };
+}
+
 export function products(data: Data) {
   const options = data.series
     .filter((series) => !courgettePack(series.key))
@@ -326,14 +347,6 @@ export function stats(data: Data, s: State) {
 export function roundedMean(mean: number | null) {
   if (mean === null) return null;
   return Math.sign(mean) * Math.round(Math.abs(mean)) || 0;
-}
-
-export function juneYears(data: Data) {
-  const dates = stats(data, initial)
-    .rows.filter((w) => w.status !== "missing" && w.status !== "excluded")
-    .map((w) => w.date.slice(0, 4));
-  if (!dates.length) return "";
-  return dates[0] === dates.at(-1) ? dates[0] : dates[0] + "–" + dates.at(-1);
 }
 
 export function headline(data: Data, state: State) {

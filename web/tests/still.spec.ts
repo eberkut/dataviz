@@ -156,7 +156,7 @@ test("one status explains both estimates and keeps the reader’s choice separat
   await expect(status).not.toContainText("reverse");
   await compare.press("Enter");
   await expect(status).toContainText(
-    "Equal task weights: −5.89 points. No interval calculated.",
+    "Counting each task equally: −5.89 points. No interval calculated.",
   );
   await expect(status).toContainText("You chose to wait.");
   await expect(page).toHaveURL(/elapsed=30&left=10&decision=wait/);
@@ -166,7 +166,7 @@ test("one status explains both estimates and keeps the reader’s choice separat
   await page.locator("#still-left").fill("17");
   await expect(status).toContainText("+4.88");
   await expect(status).toContainText(
-    "Equal task weights: −9.82 points. No interval calculated.",
+    "Counting each task equally: −9.82 points. No interval calculated.",
   );
   await page.locator("#still-reset").click();
   await expect(status).not.toContainText("Restarting");
@@ -185,6 +185,9 @@ test("elapsed time changes task support, and weighting can reverse the gap", asy
   );
   await expect(page.locator("#still-difference")).toContainText("+6.50");
   await expect(page.locator("#still-sensitivity")).toContainText("−5.89");
+  await expect(page.locator("#still-result")).toContainText(
+    "Counting each task equally favours restarting.",
+  );
   await expect(page.locator("#still-restart")).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -203,7 +206,7 @@ test("elapsed time changes task support, and weighting can reverse the gap", asy
     "79 tasks",
     "Each ongoing run counts once",
     "+6.50",
-    "Equal task weights: −5.89 points. No interval calculated. Opposite signs.",
+    "Counting each task equally: −5.89 points. No interval calculated.",
     "You chose to restart.",
   ])
     expect(svg).toContain(value);
@@ -278,6 +281,13 @@ test("the disagreement map tracks both estimates and never reveals them before a
   );
   await expect(page.locator("#still-pair")).toContainText("+6.50");
   await expect(page.locator("#still-pair")).toContainText("−5.89");
+  const dots = page.locator("#still-gap-plot circle");
+  await expect(dots).toHaveCount(2);
+  const positions = await dots.evaluateAll((nodes) =>
+    nodes.map((n) => parseFloat(n.getAttribute("cx")!)),
+  );
+  expect(positions[0]).toBeGreaterThan(50);
+  expect(positions[1]).toBeLessThan(50);
   const cells = await region.first().evaluate((path: SVGPathElement) =>
     [
       [95, 305],
@@ -298,6 +308,7 @@ test("the disagreement map tracks both estimates and never reveals them before a
   await page.locator("#still-reset").click();
   await expect(map).toBeHidden();
   await expect(region).toHaveCount(0);
+  await expect(dots).toHaveCount(0);
 });
 
 test("opposite estimates can still leave the lead uncertain", async ({
@@ -319,7 +330,7 @@ test("a reversal does not establish a lead when the run interval includes zero",
   );
   await expect(page.locator("#still-reading")).toContainText("−3.82 to +4.31");
   await expect(page.locator("#still-sensitivity")).toHaveText(
-    "Equal task weights: −12.75 points. No interval calculated. Opposite signs.",
+    "Counting each task equally: −12.75 points. No interval calculated.",
   );
   const overlay = page.locator("#still-opposite path").last();
   expect(
@@ -334,7 +345,7 @@ test("a reversal does not establish a lead when the run interval includes zero",
     (await page.locator("#view-download").getAttribute("href"))!,
   );
   expect(svg).toContain(
-    "Equal task weights: −12.75 points. No interval calculated.",
+    "Counting each task equally: −12.75 points. No interval calculated.",
   );
   expect(svg).toContain("247 of those 486");
   expect(svg).toContain(

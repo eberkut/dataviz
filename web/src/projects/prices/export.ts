@@ -171,10 +171,13 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
     paragraph("Une colonne par semaine commune · en vert, dans le budget", 25);
     const pair = pairedWeeks(data, state);
     const column = pair.common.findIndex((w) => w.date === state.thursday);
-    for (const { label, marks, count } of pair.withinBudget(state.premium)) {
+    const { rows, joined, both } = pair.withinBudget(state.premium);
+    const overlap = `Les deux formats dans le budget · ${both}/${joined.length}`;
+    description.append(" " + overlap + ".");
+    const step = Math.min(50, 795 / joined.length);
+    for (const { label, marks, count } of rows) {
       y += 48;
       text(margin, label, 29, { "font-weight": 700 });
-      const step = Math.min(50, 795 / marks.length);
       marks.forEach((met, i) =>
         root.append(
           svgElement("rect", {
@@ -182,31 +185,52 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
             y: y - 25,
             width: step - 5,
             height: 28,
-            rx: 4,
-            stroke: ink,
+            rx: 14,
+            stroke: met ? "#156044" : ink,
             "stroke-width": 2,
             fill: met ? "#156044" : paper,
           }),
         ),
       );
-      if (column >= 0)
-        root.append(
-          svgElement("rect", {
-            x: margin + 122 + column * step,
-            y: y - 28,
-            width: step + 1,
-            height: 34,
-            rx: 6,
-            stroke: ink,
-            "stroke-width": 2,
-            fill: "none",
-          }),
-        );
       text(width - margin, count + "/" + marks.length, 29, {
         "text-anchor": "end",
         "font-weight": 700,
       });
     }
+    joined.forEach((met, i) => {
+      if (!met) return;
+      const x = margin + 125 + i * step;
+      root.append(
+        svgElement("rect", {
+          x: x - 1,
+          y: y - 59,
+          width: step - 3,
+          height: 48,
+          fill: "#156044",
+        }),
+        svgElement("circle", {
+          cx: x + (step - 5) / 2,
+          cy: y - 35,
+          r: 5,
+          fill: "#e2eb8b",
+        }),
+      );
+    });
+    if (column >= 0)
+      root.append(
+        svgElement("rect", {
+          x: margin + 122 + column * step,
+          y: y - 76,
+          width: step + 1,
+          height: 82,
+          rx: 12,
+          stroke: ink,
+          "stroke-width": 2,
+          fill: "none",
+        }),
+      );
+    y += 12;
+    paragraph(overlap, 27, 700);
   }
   y += 25;
   const chart = calendar(wheel, y);

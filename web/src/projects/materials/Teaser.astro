@@ -1,12 +1,12 @@
 ---
+import ProjectLinks from "../../components/ProjectLinks.astro";
 import { href, type Project } from "../../lib/registry";
-import { data, initial } from "./data";
-import { product } from "./model";
+import { data } from "./data";
+
 interface Props {
   project: Project;
 }
 const { project } = Astro.props;
-const copper = product(data, initial).TOTAL.t!;
 ---
 
 <article class="feature ore-feature" lang="en">
@@ -19,18 +19,16 @@ const copper = product(data, initial).TOTAL.t!;
     </p>
     <h2>{project.question}</h2>
     <p>
-      For copper alone, an estimated{" "}
-      <b>{(copper / 1e6).toFixed(1)} million tonnes of ore</b> in {initial.year}
-      . How much of that footprint came from construction?
+      Trace the metal ores mined around the world for the goods and services
+      people use in the European Union.
     </p>
     <small>Eurostat · 2010–{data.latestCommonYear}</small>
-    <a class="primary" href={href(project.slug)}>
-      Explore {project.title} <span>↗</span>
-    </a>
+    <ProjectLinks project={project} />
   </div>
 </article>
 <style>
   .ore-feature {
+    --explore-hover: #00685e;
     --ink: #172f32;
     --red: #9f3f1e;
     color: var(--ink);
@@ -41,8 +39,5 @@ const copper = product(data, initial).TOTAL.t!;
   }
   small {
     color: #465958;
-  }
-  .primary:hover {
-    background: #00685e;
   }
 </style>

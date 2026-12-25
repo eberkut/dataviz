@@ -4,6 +4,9 @@ import {
   departures,
   hour,
   startRanges,
+  dayOutcome,
+  dayKey,
+  arrows,
   comparison,
   type Day,
   type State,
@@ -77,7 +80,7 @@ export function answer(state: State, result: Study) {
   return departures(state)
     .map((label, i) => {
       const n = [counts.fixed, counts.flex, counts.any][i];
-      return `<div class="score"><b>${departureModes[i]}</b> <span>${label}</span> <strong>${n}</strong> <small>sur ${coverage.complete}</small><i style="--pct:${(100 * n) / coverage.complete}%"></i></div>`;
+      return `<div class="score"><b>${departureModes[i]}</b> <span>${label}</span> <strong>${n}</strong> <small>sur ${coverage.complete}</small></div>`;
     })
     .join("");
 }
@@ -195,7 +198,11 @@ export function pickDay(r: Study, s: State) {
     r.rows[0]
   );
 }
-function band(d: Day, s: State, detail = false) {
+function band(
+  d: Day,
+  s: State,
+  mode: "calendar" | "requested" | "dry" = "calendar",
+) {
   let wet = "",
     missing = "";
   for (let i = 0; i < 90;) {
@@ -207,10 +214,34 @@ function band(d: Day, s: State, detail = false) {
     if (value === 0) missing += path;
     if (value === 2) wet += path;
   }
-  const start = d.flex ?? (detail ? d.any : null);
+  const requested = mode === "requested";
+  const start = requested
+    ? s.departure
+    : (d.flex ?? (mode === "dry" ? d.any : null));
+  const frame = requested
+    ? 'fill="none" stroke="#152c39" stroke-width="2.5"'
+    : 'stroke="#923b13" stroke-width="1.6" ' +
+      (d.flex === null
+        ? 'fill="none" stroke-dasharray="5 3"'
+        : 'fill="#f8c451"');
   return `<svg aria-hidden="true" viewBox="0 0 90 10" preserveAspectRatio="none"><path fill="#2370ac" d="${wet}"/><path fill="url(#missing-rain)" d="${missing}"/>
- ${start === null ? "" : `<rect x="${(start - 540) / 6}" width="${s.duration / 6}" y="1" height="8" ${d.flex === null ? 'fill="none" stroke-dasharray="5 3"' : 'fill="#f8c451"'} stroke="#923b13" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`}</svg>`;
+ ${start === null ? "" : `<rect x="${(start - 540) / 6}" width="${s.duration / 6}" y="1" height="8" ${frame} vector-effect="non-scaling-stroke"/>`}</svg>`;
 }
+
+function walkTiming(d: Day, s: State) {
+  const ruler =
+    '<div class="ruler"><span>9 h</span><span>12 h</span><span>15 h</span><span>18 h</span></div>';
+  if (!d.complete) return `<div class="daylight">${band(d, s)}${ruler}</div>`;
+  const walk = d.flex ?? d.any;
+  const row = (start: number, result: string, mode: "requested" | "dry") =>
+    `<div><span>${hour(start)}</span> – <span>${hour(start + s.duration)}</span> <strong>${result}</strong></div>${band(d, s, mode)}`;
+  return `<div class="daylight walk-timing">
+    ${d.fixed ? "" : row(s.departure, "Pluie", "requested")}
+    ${walk === null ? "" : row(walk, d.flex === null ? "Au sec, hors marge" : "Au sec", "dry")}
+    ${ruler}
+  </div>`;
+}
+
 export function dayDetail(d: Day, s: State) {
   let text = "Relevés incomplets. Cette journée est écartée.";
   if (d.complete && !d.starts.length) text = "Aucun départ au sec.";
@@ -230,14 +261,12 @@ export function dayDetail(d: Day, s: State) {
     if (nearMiss && d.starts.length === 1)
       text += ", six minutes au-delà de la marge";
     text += ".";
-    if (d.flex !== null)
-      text += ` Balade de ${hour(d.flex)} à ${hour(d.flex + s.duration)}.`;
-    else if (!nearMiss || d.starts.length > 1)
+    if (d.flex === null && (!nearMiss || d.starts.length > 1))
       text += " Aucun départ dans la marge choisie.";
     if (nearMiss)
-      text += ` En partant à ${hour(d.any - 6)}, la balade aurait inclus un relevé de pluie.`;
+      text += ` En partant à ${hour(d.any - 6)}, on aurait eu de la pluie.`;
   }
-  return `<b>${dayLabel(d.date)}</b><div class="daylight">${band(d, s, true)}<i style="left:${(s.departure - 540) / 5.4}%"></i></div><div class="ruler"><span>9 h</span><span>12 h</span><span>15 h</span><span>18 h</span></div><p>${text}</p>`;
+  return `<b>${dayLabel(d.date)}</b>${walkTiming(d, s)}<p>${text}</p>`;
 }
 // A period belongs to its starting year, even when it runs into January.
 export function weeks(r: Study, s: State) {
@@ -261,6 +290,43 @@ function outcome(d: Day) {
   if (d.flex !== null) return "départ possible en décalant dans la marge";
   if (d.any !== null) return "départ possible uniquement hors marge";
   return "aucun départ au sec";
+}
+export function dayField(s: State, r: Study, selected: Day) {
+  const mark = (kind: ReturnType<typeof dayOutcome>) =>
+    kind === "earlier" || kind === "later" || kind === "either"
+      ? `<i class="shift" aria-hidden="true">${arrows[kind]}</i>`
+      : `<i class="${kind}"></i>`;
+  const key = dayKey(r)
+    .filter(([, n]) => n)
+    .map(
+      ([kind, count, label]) => `<span>${mark(kind)}${count} ${label}</span>`,
+    )
+    .join("");
+  const grid = weeks(r, s)
+    .map(({ rows }) => {
+      const year = rows[0].date.slice(0, 4);
+      const marks = rows
+        .map((d) => {
+          const kind = dayOutcome(d, r);
+          const title =
+            dayLabel(d.date) +
+            " · " +
+            (kind === "earlier" || kind === "later" || kind === "either"
+              ? {
+                  earlier: "départ avancé uniquement",
+                  later: "départ retardé uniquement",
+                  either: "départ avancé ou retardé",
+                }[kind] + " dans la marge"
+              : outcome(d));
+          return `<button data-date="${d.date}" aria-label="${title}" title="${title}" tabindex="${d === selected ? 0 : -1}" aria-pressed="${d === selected}">${mark(kind)}</button>`;
+        })
+        .join("");
+      return `<div><span>${year}</span>${marks}</div>`;
+    })
+    .join("");
+  return `<div class="field-key">${key}</div>
+    <div class="day-grid${s.days === 1 ? " single" : ""}">${grid}</div>
+    <small class="field-help">Un point par jour, dans l’ordre des dates. ${r.counts.flex > r.counts.fixed ? "Les flèches indiquent les décalages possibles dans la marge. " : ""}<span>Choisissez un jour pour voir les averses.</span></small>`;
 }
 export function calendar(rows: Day[], s: State, day: Day | null, heading = "") {
   let html = heading ? "<h3>" + heading + "</h3>" : "";
@@ -287,13 +353,13 @@ function pairedExample(rows: [Day, Day], names: string[], slots: number) {
           `<i style="left:${(100 * (first - 540)) / (6 * slots)}%;width:${(100 * ((last - first) / 6 + 1)) / slots}%"></i>`,
       )
       .join("");
-    return `<div><b>${names[i]}</b> · ${label}</div><div class="start-track" aria-hidden="true">${marks}</div>`;
+    return `<div><b>${names[i]}</b> · ${label || "aucun départ au sec"}</div><div class="start-track" aria-hidden="true">${marks}</div>`;
   });
-  return `<p>Départs possibles le ${dayLabel(rows[0].date)}</p>${starts.join("")}`;
+  return `<div class="paired-day">${starts.join("")}<div class="paired-hours"><span>9 h</span><span>${hour(540 + (slots - 1) * 6)}</span></div></div>`;
 }
 
 export function pair(site: Site, r: Study, other: Site, b: Study, s: State) {
-  const shared = comparison(r, b);
+  const shared = comparison(r, b, s.selected);
   const labels = departures(s);
   const names = [site, other].map((value) => escapeText(siteLabel(value)));
   const header = [r, b]
@@ -334,16 +400,45 @@ export function pair(site: Site, r: Study, other: Site, b: Study, s: State) {
   const difference = distinct
     ? `Il fallait partir à des heures différentes ${days(distinct)}.`
     : "";
-  const example = shared.different
-    ? pairedExample(shared.different, names, r.curve.length)
+  const groups = [
+    ["Horaires différents", shared.different],
+    [names[0] + " seulement", shared.onlyA],
+    [names[1] + " seulement", shared.onlyB],
+  ] as const;
+  const selected = shared.example;
+  const options = groups
+    .filter(([, dates]) => dates.length)
+    .map(
+      ([label, dates]) =>
+        `<optgroup label="${label.replaceAll('"', "&quot;")}">${dates
+          .map(
+            (datesPair) =>
+              `<option value="${datesPair[0].date}"${datesPair === selected ? " selected" : ""}>${dayLabel(datesPair[0].date)}</option>`,
+          )
+          .join("")}</optgroup>`,
+    )
+    .join("");
+  const example = selected
+    ? `<label>Comparer les départs possibles<select id="paired-date">${options}</select></label><p>Aucune heure de départ ne convenait aux deux stations ce jour-là.</p>` +
+      pairedExample(selected, names, r.curve.length)
     : "";
+  const exceptions = (
+    [
+      [names[0] + " seulement", shared.onlyA.length],
+      [names[1] + " seulement", shared.onlyB.length],
+      ["Aucune des deux stations", shared.neither],
+    ] as const
+  )
+    .map(([label, n]) => `<div><span>${label}</span><b>${days(n)}</b></div>`)
+    .join("");
   return (
     header +
     `
     <table><caption>Jours au sec · ${support}</caption><thead><tr><th>Départ</th>${stations}</tr></thead><tbody>${rows}</tbody></table>
     <p>Les dates, la durée et les plages de départ sont identiques. L’heure de départ peut varier d’une station à l’autre.</p>
-    <section class="overlap"><h3>Sans contrainte, les mêmes jours ?</h3>
+    <section class="overlap"><h3>Sans contrainte, les mêmes jours&nbsp;?</h3>
     <p>${overlap}${timing}${difference}</p>
+    <div class="exceptions">${exceptions}</div>
     ${example}
     </section>
     <p>Sur les ${shared.slots.toLocaleString("fr-FR")} relevés par station aux dates communes, ${shared.provisional[0].toLocaleString("fr-FR")} n’ont eu qu’un premier contrôle (code 9) à ${names[0]} et ${shared.provisional[1].toLocaleString("fr-FR")} à ${names[1]}.</p>`

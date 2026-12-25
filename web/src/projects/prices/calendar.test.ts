@@ -1,10 +1,40 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../../../../tests/fixtures/prices.json";
 import { snapshot } from "./schema";
-import { calendar, labelPosition } from "./calendar";
+import {
+  calendar,
+  calendarMarks,
+  calendarPaths,
+  labelPosition,
+} from "./calendar";
+import { seriesCalendar } from "./model";
 
 const data = snapshot.parse(fixture);
 describe("calendar", () => {
+  it("draws only comparable weeks, keeping equal prices with cheaper ones", () => {
+    const series = data.series[0]!;
+    const sample = {
+      ...data,
+      weeks: data.weeks.slice(0, 4),
+      series: [
+        {
+          ...series,
+          values: [
+            [100, 100],
+            [100, null],
+            [90, 100],
+            [120, 100],
+          ],
+        },
+      ],
+    } satisfies typeof data;
+    const paths = calendarPaths(sample);
+    const { rows } = seriesCalendar(sample, series.key);
+    expect(calendarMarks(rows, paths)).toEqual({
+      lower: paths.get(sample.weeks[0]!)! + paths.get(sample.weeks[2]!)!,
+      higher: paths.get(sample.weeks[3]!),
+    });
+  });
   it("places January clockwise from noon and opposite July", () => {
     const january = labelPosition(0);
     const july = labelPosition(6);

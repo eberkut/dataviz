@@ -19,11 +19,11 @@ test("Rewind keeps future results out of the decision, then reveals the regressi
   await page.getByRole("button", { name: "Show the finish" }).click();
   await expect(page.locator("#rw-history")).toContainText("31–71 fail");
   await expect(page.locator("#rw-result")).toHaveText(
-    "162 passed at the finish. 86 passed at both points, 4 lost a pass and 76 gained one.",
+    "By the finish, 4 lost a pass and 76 gained one. 86 passed at both points.",
   );
   await expect(page.locator("#rw-savings")).toContainText("55.4% of 27,569");
   await page.reload();
-  await expect(page.locator("#rw-result")).toContainText("162 pass");
+  await expect(page.locator("#rw-count")).toContainText("162 pass");
   await page.goBack();
   await expect(page.locator("#rw-result")).toBeEmpty();
   await marker.focus();
@@ -55,12 +55,11 @@ test("Rewind restores framework at narrow widths with accessible lane details", 
     route + "?step=40&framework=openHands&lane=2&reveal=1&edition=2026-12",
   );
   await expect(page.locator("#rw-count")).toHaveText(
-    "177 of 500 would pass with a limit of 40 steps",
+    "177 of 500 pass with a 40-step limit. 219 pass at the finish.",
   );
   await expect(page.locator("#rw-history")).toContainText("18–36 pass");
-  await expect(page.locator("#rw-result")).toContainText("219 pass");
   await expect(page.locator("#rw-result")).toContainText(
-    "175 passed at both points, 2 lost a pass and 44 gained one",
+    "2 lost a pass and 44 gained one. 175 passed at both points",
   );
   await page.getByText("Step history for the eight examples").click();
   await page.getByText("How the replay works").click();
@@ -126,7 +125,22 @@ test("the selected task and the cohort follow the same cutoff after reveal", asy
   await expect(page.locator("#rw-trend")).toHaveAccessibleName(
     /At 25 steps, 90.*At 50, 142.*At 75, 157/,
   );
-  await page.locator("#rw-step").press("End");
+  const step = page.locator("#rw-step");
+  await expect(step).toHaveAttribute(
+    "aria-valuetext",
+    /From step 24 to 25, 2 gained a pass and 3 lost a pass/,
+  );
+  await step.fill("42");
+  await expect(page.locator("#rw-pair")).toHaveText("Step 41 → 42");
+  await expect(page.locator("#rw-gained")).toHaveText("1");
+  await expect(page.locator("#rw-lost")).toHaveText("1");
+  await expect(page.locator("#rw-event-cursor")).toHaveAttribute("x1", "42");
+  await step.fill("96");
+  await expect(page.locator("#rw-value")).toHaveText("162");
+  await expect(page.locator("#rw-result")).toContainText(
+    "1 lost a pass and 1 gained one",
+  );
+  await step.press("End");
   await expect(page.locator("#rw-value")).toHaveText("162");
   await expect(page.locator("#rw-result")).toContainText("0 lost a pass");
   await page.locator("#rw-step").press("ArrowLeft");
@@ -134,6 +148,8 @@ test("the selected task and the cohort follow the same cutoff after reveal", asy
   await expect(page.locator("#rw-cursor")).toHaveAttribute("x1", "99");
   await page.locator("#rw-reveal").click();
   await expect(summary).toBeHidden();
+  await expect(step).not.toHaveAttribute("aria-valuetext");
+  await expect(page.locator("#rw-events")).toBeHidden();
   await expect(page.locator("#rw-trend")).toBeHidden();
 });
 
