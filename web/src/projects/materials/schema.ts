@@ -52,7 +52,7 @@ const products = z.record(z.enum(Object.values(codes)), product).refine(
 
 const yearKey = z.string().regex(/^\d{4}$/);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
-export const dataset = z.strictObject({
+const dataset = z.strictObject({
   schemaVersion: z.literal(2),
   edition: yearKey,
   retrieved: z.iso.date(),
@@ -75,10 +75,8 @@ function complete(rows: Record<string, Record<string, Cell>>) {
   );
 }
 
-export function parse(raw: unknown): Data {
+export function parseSnapshot(raw: unknown): Data {
   const data = dataset.parse(raw);
-  if (data.retrieved > new Date().toISOString().slice(0, 10))
-    throw Error("Future materials retrieval date");
   const retrieved = Number(data.retrieved.slice(0, 4));
   // Integer year keys enumerate in ascending order. The tables can end in different years.
   for (const table of [data.products, data.countries]) {
@@ -95,7 +93,16 @@ export function parse(raw: unknown): Data {
       complete(data.products[year]) &&
       complete(data.countries[year]),
   );
-  if (latest !== data.edition || latest !== String(data.latestCommonYear))
+  const latestCommonYear = Number(latest);
+  if (latest !== data.edition || latestCommonYear !== data.latestCommonYear)
     throw Error("Incorrect latest common year");
+  return { ...data, latestCommonYear };
+}
+
+// Only the build can rely on the system clock to check the retrieval date.
+export function parse(raw: unknown): Data {
+  const data = parseSnapshot(raw);
+  if (data.retrieved > new Date().toISOString().slice(0, 10))
+    throw Error("Future materials retrieval date");
   return data;
 }

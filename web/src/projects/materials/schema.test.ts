@@ -50,6 +50,7 @@ describe("Eurostat snapshot", () => {
   });
 
   it("requires contiguous series and an independently reproducible cutoff", () => {
+    expect(() => parse({ ...data, latestCommonYear: data.edition })).toThrow();
     const sample = structuredClone(data);
     delete sample.products[2012];
     expect(() => parse(sample)).toThrow("calendar");

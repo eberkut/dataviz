@@ -1,7 +1,7 @@
 import { createNavigation } from "../../lib/navigation";
 import { bindViewTools } from "../../lib/view-tools";
 import { materialsImage } from "./export";
-import { dataset } from "./schema";
+import { parseSnapshot } from "./schema";
 import {
   type Country,
   type Metal,
@@ -21,7 +21,7 @@ function get<T extends HTMLElement = HTMLElement>(id: string) {
 }
 function readSnapshot() {
   try {
-    return dataset.parse(JSON.parse(get("snapshot").textContent!));
+    return parseSnapshot(JSON.parse(get("snapshot").textContent!));
   } catch (cause) {
     get("view-static").textContent =
       "The interactive figures could not be verified. Only the starting example is available.";

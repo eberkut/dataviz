@@ -436,8 +436,8 @@ test("invalid embedded figures leave the static comparison intact", async ({
     await page.route("**/what-we-unearth/", async (request) => {
       const response = await request.fetch();
       const body = (await response.text()).replace(
-        /"schemaVersion":2/,
-        '"schemaVersion":"invalid"',
+        /"latestCommonYear":\d{4}/,
+        '"latestCommonYear":2010',
       );
       await request.fulfill({ response, body });
     });
