@@ -67,11 +67,29 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - &scope
+        name: Detect documentation-only pull requests
+        id: scope
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- . \
+            ':(exclude,top,glob)*.md' ':(exclude,glob)docs/**/*.md'; then
+            echo 'docs=true' >> "$GITHUB_OUTPUT"
+            echo 'Documentation only. Running repository and documentation checks.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: ./.github/actions/setup
+        with:
+          web: ${{ steps.scope.outputs.docs != 'true' }}
+      - name: Check documentation
+        if: steps.scope.outputs.docs == 'true'
+        run: uv run pytest tests/integration/test_documentation.py
       - name: Check Python and documentation
+        if: &full-validation steps.scope.outputs.docs != 'true'
         run: |
           uv run ty check --error-on-warning
           uv run pytest --cov=dataviz --cov-branch --cov-report=term-missing
@@ -83,13 +101,16 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
+      - *checkout
+      - *scope
+      - &web-setup
+        uses: ./.github/actions/setup
+        if: *full-validation
       - name: Run frontend unit tests with coverage
+        if: *full-validation
         run: npm --prefix web run test
       - name: Check the frontend against the fixture
+        if: *full-validation
         run: |
           uv run --no-default-groups python -m dataviz prepare --profile fixtures
           npm --prefix web run check
@@ -104,17 +125,19 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *scope
       - uses: ./.github/actions/setup
+        if: *full-validation
         with:
           web: node
       - name: Audit Python dependencies
+        if: *full-validation
         run: |
           uv export --locked --all-groups --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt" >/dev/null
           uv run --only-group audit pip-audit --no-deps --disable-pip -r "$RUNNER_TEMP/requirements.txt"
       - name: Audit npm dependencies
+        if: *full-validation
         run: npm --prefix web audit --audit-level=high
 
   browsers:
@@ -128,29 +151,20 @@ jobs:
       matrix:
         profile: ${{ fromJSON(github.event_name == 'push' && '["production"]' || '["fixtures","production"]') }}
     steps:
-      - &browser-checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      - &browser-scope
-        name: Detect documentation-only pull requests
-        id: scope
-        if: github.event_name == 'pull_request'
-        run: |
-          if git diff --quiet HEAD^1 HEAD -- . ':(exclude)docs/**' ':(exclude,top,glob)*.md'; then
-            echo 'docs=true' >> "$GITHUB_OUTPUT"
-          fi
-      - uses: ./.github/actions/setup
+      - *checkout
+      - *scope
+      - *web-setup
       - name: Prepare the offline example
-        if: matrix.profile == 'fixtures'
+        if: matrix.profile == 'fixtures' && steps.scope.outputs.docs != 'true'
         run: uv run --no-default-groups python -m dataviz prepare --profile fixtures
       - name: Prepare the selected edition
-        if: matrix.profile == 'production'
+        if: &production matrix.profile == 'production' && steps.scope.outputs.docs != 'true'
         run: &prepare-production >-
           uv run --no-default-groups python -m dataviz prepare
           --profile production --manifest data/snapshots.json
-      - run: &build-site npm --prefix web run build
+      - &build-site
+        if: *full-validation
+        run: npm --prefix web run build
       - name: Install Chromium
         if: github.event_name == 'push'
         run: &install-chromium web/node_modules/.bin/playwright install --with-deps chromium
@@ -166,7 +180,7 @@ jobs:
           SCREENSHOTS: ${{ matrix.profile == 'fixtures' && '1' || '0' }}
         run: npm --prefix web run test:e2e
       - name: Verify the publication tree
-        if: matrix.profile == 'production'
+        if: *production
         run: |
           uv run --no-default-groups python -m dataviz check-site --require-commit
           jq -e --arg sha "$GITHUB_SHA" '.revision == $sha and .profile == "production"' web/dist/build.json
@@ -212,20 +226,18 @@ jobs:
     permissions:
       contents: read
     steps:
-      - *browser-checkout
-      - *browser-scope
-      - uses: ./.github/actions/setup
-        if: &measure steps.scope.outputs.docs != 'true'
+      - *checkout
+      - *scope
+      - *web-setup
       - name: Prepare the selected edition
-        if: *measure
+        if: *full-validation
         run: *prepare-production
-      - run: *build-site
-        if: *measure
+      - *build-site
       - name: Install Chromium
-        if: *measure
+        if: *full-validation
         run: *install-chromium
       - name: Measure the selected edition
-        if: *measure
+        if: *full-validation
         run: npm --prefix web run lighthouse
       - name: Report local Lighthouse results
         if: always() && hashFiles('web/.lighthouseci/assertion-results.json') != ''

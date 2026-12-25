@@ -202,8 +202,11 @@ The [CI workflow](.github/workflows/ci.yml) runs seven checks on pull requests.
 | Lighthouse | Per-page scores in the summary and HTML reports in `lighthouse-reports` |
 
 Both browser jobs finish independently. Download `browser-diagnostics-<profile>` for failure
-traces and screenshots. Pull requests limited to `docs/` and root Markdown still build both
-profiles and verify the production tree. They skip Playwright and Lighthouse measurements.
+traces and screenshots.
+
+For pull requests that change only `.md` files at the root or under `docs/`, Repository runs
+in full and Python runs the documentation tests. The other five checks report the scope in
+their job summaries and skip their usual work.
 
 Weekly and manual runs exercise both profiles. On a push to `main`, CI runs the repository,
 Python and frontend checks and tests production in Chromium. It skips the dependency audit
