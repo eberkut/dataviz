@@ -76,27 +76,41 @@ function complete(rows: Record<string, Record<string, Cell>>) {
 }
 
 export function parseSnapshot(raw: unknown): Data {
-  const data = dataset.parse(raw);
-  const retrieved = Number(data.retrieved.slice(0, 4));
+  const {
+    schemaVersion,
+    edition,
+    retrieved,
+    sha256,
+    latestCommonYear: declaredYear,
+    products,
+    countries,
+  } = dataset.parse(raw);
+  const retrievalYear = Number(retrieved.slice(0, 4));
   // Integer year keys enumerate in ascending order. The tables can end in different years.
-  for (const table of [data.products, data.countries]) {
+  for (const table of [products, countries]) {
     if (
       !Object.keys(table).every(
-        (year, i) => +year === firstYear + i && +year <= retrieved,
+        (year, i) => +year === firstYear + i && +year <= retrievalYear,
       )
     )
       throw Error("Unexpected materials calendar");
   }
-  const latest = Object.keys(data.products).findLast(
+  const latest = Object.keys(products).findLast(
     (year) =>
-      data.countries[year] &&
-      complete(data.products[year]) &&
-      complete(data.countries[year]),
+      countries[year] && complete(products[year]) && complete(countries[year]),
   );
   const latestCommonYear = Number(latest);
-  if (latest !== data.edition || latestCommonYear !== data.latestCommonYear)
+  if (latest !== edition || latestCommonYear !== declaredYear)
     throw Error("Incorrect latest common year");
-  return { ...data, latestCommonYear };
+  return {
+    schemaVersion,
+    edition,
+    retrieved,
+    sha256,
+    latestCommonYear,
+    products,
+    countries,
+  };
 }
 
 // Only the build can rely on the system clock to check the retrieval date.
