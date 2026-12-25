@@ -23,6 +23,7 @@ import {
   products,
   queryOf,
   latestObservation,
+  lastComparisonYear,
   readState,
   stats,
 } from "./model";
@@ -30,6 +31,12 @@ import { snapshot } from "./schema";
 
 const data = snapshot.parse(fixture);
 describe("weekly comparison", () => {
+  it("counts only closed survey months when dating old comparisons", () => {
+    expect(lastComparisonYear("2026-12-17", "2024-12-05")).toBeNull();
+    expect(lastComparisonYear("2026-12-31", "2024-12-05")).toBe(2024);
+    expect(lastComparisonYear("2026-12-17", "2022-11-24")).toBe(2022);
+    expect(lastComparisonYear("2026-12-17")).toBeNull();
+  });
   it.each([
     [0, true, 16, 17, 3, 17],
     [25, true, 17, 17, 13, 17],

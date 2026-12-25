@@ -197,7 +197,7 @@ test("the published ore rankings and selected uses match the Eurostat edition", 
     await expect(cells).toHaveCount(64);
     const [leader, value] = ranked[0]!;
     await expect(cells.first()).toHaveAttribute("data-row", leader);
-    await expect(cells.first().locator("td").first()).toContainText(
+    await expect(cells.first().locator("td").nth(1)).toContainText(
       value.t!.toLocaleString("en-GB"),
     );
     await expect(page.locator(".use").first()).toHaveAttribute(

@@ -180,7 +180,60 @@ td {
 #sources details:last-of-type {
   margin-bottom: 1rem;
 }
+#chart .use span:first-child:has(em) {
+  display: grid;
+  grid-template-columns: 1.75em 1fr;
+}
+#chart .use em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--red);
+}
+.rank-break {
+  padding: 0.65rem 0 0.4rem;
+  border-top: 1px dashed var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.compact-only {
+  display: none;
+}
 @container (max-width:50rem) {
+  .compact-only {
+    display: block;
+  }
+  #chart .extra:not(:has(.use[aria-pressed="true"])),
+  #chart:not(:has(.extra .use[aria-pressed="true"])) .rank-break {
+    display: none;
+  }
+  .leaders h3 {
+    margin: 1rem 0 0.55rem;
+  }
+  .leaders > div {
+    border-top: 1px solid var(--rule);
+    padding: 0.5rem 0;
+    font-size: 0.88rem;
+  }
+  .leaders small {
+    display: block;
+    color: var(--red);
+  }
+  .leaders strong {
+    display: block;
+  }
+  #chart .leaders button {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    min-height: 2.4rem;
+    color: var(--left);
+    margin-right: 0.75rem;
+    text-align: left;
+  }
+  #chart .leaders button[aria-pressed="true"] {
+    font-weight: 800;
+    color: var(--red);
+  }
+
   #sources,
   #countries {
     grid-template-columns: minmax(0, 1fr);
@@ -439,6 +492,9 @@ select {
 #products th:not(:first-child) {
   text-align: right;
 }
+#product-table tr > :nth-child(2) {
+  text-align: left;
+}
 #products td,
 #products th {
   overflow-wrap: anywhere;
@@ -535,7 +591,7 @@ select {
 #chart .use:hover span:first-child {
   text-decoration: underline;
 }
-.gold {
+.ore-example {
   display: flex;
   align-items: center;
   gap: 1.2rem 2rem;
@@ -544,17 +600,17 @@ select {
   border-left: 4px solid #ca9024;
   padding-left: 1rem;
 }
-.gold h3 {
+.ore-example h3 {
   font:
     600 1.35rem/1.1 "Fraunces Variable",
     serif;
   margin: 0 0 0.4rem;
 }
-.gold p {
+.ore-example p {
   max-width: 70ch;
   text-wrap: pretty;
 }
-.gold button {
+.ore-example button {
   flex-shrink: 0;
   max-width: 100%;
 }
@@ -573,7 +629,7 @@ select {
   .views {
     gap: 1.15rem;
   }
-  .gold {
+  .ore-example {
     flex-wrap: wrap;
   }
 }
@@ -606,4 +662,8 @@ select {
   max-width: 66ch;
   text-wrap: pretty;
   margin-top: 0.35rem;
+}
+
+.mining-example {
+  border-color: var(--left);
 }

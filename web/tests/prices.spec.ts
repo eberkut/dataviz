@@ -797,3 +797,31 @@ test("the product catalogue groups all options and handles months without matche
     await expect(page.locator("#products")).toBeHidden();
   }
 });
+
+test("the format example opens the paired weeks directly", async ({ page }) => {
+  await page.goto(prices.slug);
+  await page.locator("#format-example").click();
+  await expect(page.locator("#paired-period")).toBeVisible();
+  await expect(page.locator("#commun")).toBeChecked();
+});
+
+test("old comparisons keep their last year beside the fraction in both overviews", async ({
+  page,
+}) => {
+  test.skip(fixtures);
+  await page.goto(prices.slug + "?marche=12");
+  const link = page
+    .locator("#catalogue .crop")
+    .filter({ hasText: "Courgette longue verte bio" });
+  await expect(link).toHaveAccessibleName(
+    /5 semaines sur 5.*Dernière comparaison en 2022/,
+  );
+  await expect(link.locator("small")).toBeVisible();
+  await page.locator("#figures-panel summary").click();
+  const cell = page
+    .locator(".crop-row")
+    .filter({ hasText: "Courgette longue verte bio" })
+    .locator('[data-period="12"]');
+  await expect(cell.locator("small")).toContainText("2022");
+  await expect(cell).toHaveAccessibleName(/Dernière comparaison en 2022/);
+});

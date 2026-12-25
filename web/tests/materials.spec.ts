@@ -30,10 +30,11 @@ test("the starting comparison and its exact figures work without scripts", async
     await page.locator("#numbers summary").click();
     await expect(page.locator("#product-table tbody tr")).toHaveCount(64);
     await expect(page.locator('[data-row="CPA_F"] td')).toHaveText([
+      "1",
       "124,286,046",
       "18.6%",
     ]);
-    await expect(page.locator('[data-row="CPA_C18"] td').first()).toHaveText(
+    await expect(page.locator('[data-row="CPA_C18"] td').nth(1)).toHaveText(
       "-80,483",
     );
     await page.locator("#history summary").click();
@@ -558,4 +559,46 @@ test("the spoken comparison identifies an unavailable share", async ({
   await expect(page.locator("#announce")).toContainText(
     /2010.*Share unavailable/,
   );
+});
+
+test("the top eight and the other ore leaders stay distinct on narrow screens", async ({
+  page,
+}) => {
+  await page.goto(route + "?metal=copper&year=2020&category=CPA_B");
+  const mining = page.locator('.use[data-use="CPA_B"]');
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 820 });
+    await expect(mining).toContainText(/56\s*Mining and quarrying/);
+    await expect(page.locator(".rank-break")).toBeVisible();
+    await expect(page.locator("[data-leader]:visible")).toHaveCount(
+      width === 1440 ? 0 : 12,
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  await page.setViewportSize({ width: 390, height: 820 });
+  await expect(page.locator(".leaders")).toContainText("Rank 56 for copper");
+  await page.locator('[data-leader="uranium"]').press("Enter");
+  await expect(page.locator("#metal")).toHaveValue("uranium");
+  await expect(mining).toBeFocused();
+  await expect(page.locator(".rank-break")).toBeHidden();
+  await page.locator("#later-year").click();
+  await expect(page.locator(".leaders h3")).toContainText("2021");
+});
+
+test("Back keeps the inactive product comparison without adding it to the country URL", async ({
+  page,
+}) => {
+  await page.goto(route + "?metal=silver&year=2023&category=CPA_C29");
+  const products = page.locator('[data-view="products"]');
+  await page.locator('[data-view="countries"]').click();
+  await products.click();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/metal=/);
+  await products.click();
+  await expect(page.locator("#metal")).toHaveValue("silver");
+  await expect(page.locator("#category")).toHaveValue("CPA_C29");
+  await page.locator("#mining-link").click();
+  await expect(page.locator("#history p")).toContainText(/2020.*10,470,859/);
 });

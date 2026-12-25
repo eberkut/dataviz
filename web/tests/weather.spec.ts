@@ -390,3 +390,21 @@ test("the sources footer keeps the selected stations and quality figures", async
   await expect(page).toHaveURL(url);
   await expect(quality).toHaveText(original!);
 });
+
+test("a committed departure survives immediate reload", async ({ page }) => {
+  await page.goto(path);
+  const slider = page.locator("#departure");
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
+  await slider.press("ArrowRight");
+  expect(page.url()).toContain("depart=10-06");
+  await page.reload();
+  await expect(slider).toHaveValue("606");
+});
+
+test("the six-minute comparison opens on the shared date", async ({ page }) => {
+  test.skip(!full);
+  await page.goto(path);
+  await page.getByRole("link", { name: /à six minutes près/ }).click();
+  await expect(page.locator("#pair")).toContainText(/13 h 06|13:06/);
+  await expect(page.locator("#pair")).toContainText(/13 h 12|13:12/);
+});

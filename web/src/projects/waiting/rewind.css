@@ -88,6 +88,14 @@
   color: #434e6a;
   margin: 0.25rem 0 0.85rem;
 }
+#rw-offset:not([hidden]) {
+  display: block;
+  padding: 0;
+  border: none;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .rw-chart {
   border-block: 1px solid;
   position: relative;

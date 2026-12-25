@@ -1,7 +1,7 @@
 ---
 import "./weather.css";
 import Coast from "./Coast.astro";
-import { margins, readState, type Study } from "./model";
+import { margins, readState, writeState, type Study } from "./model";
 import { siteLabel } from "./stations";
 import type { Site } from "./stations";
 import "./finder.css";
@@ -38,6 +38,12 @@ const { site, sites, initial, retrieved, area, expanded, digest } = Astro.props;
 const state = readState(new URLSearchParams(), [site.id]);
 const openingLead = expanded ? lead(initial) : introduction;
 const example = pickDay(initial, state);
+const sharedDay = writeState({
+  ...state,
+  compare: "75114001",
+  selected: "2008-01-16",
+});
+sharedDay.set("revision", digest);
 const periods = weeks(initial, state);
 ---
 
@@ -345,6 +351,13 @@ const periods = weeks(initial, state);
   <section id="comparison" hidden>
     <div>
       <h2>Et ailleurs&nbsp;?</h2>
+      {expanded && sites.some((s) => s.id === "75114001") && (
+        <p>
+          <a href={"?" + sharedDay + "#pair"}>
+            La Rochelle et Paris · Le 16 janvier 2008, à six minutes près
+          </a>
+        </p>
+      )}
       <p id="scenario"></p>
       <label>
         <span id="compare-label"></span>

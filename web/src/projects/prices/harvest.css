@@ -47,6 +47,11 @@
   scroll-margin-top: 5rem;
   background: #efefdd;
 }
+.crop-row a small {
+  display: block;
+  font-weight: 700;
+  color: #713824;
+}
 .crop-row a::after {
   content: "";
   position: absolute;

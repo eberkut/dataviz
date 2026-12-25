@@ -21,6 +21,12 @@ describe("Eurostat snapshot", () => {
     expect(() => parse(sample)).toThrow("Inconsistent metal ore total");
   });
 
+  it("checks national footprints against the EU product total in earlier years", () => {
+    const sample = structuredClone(data);
+    sample.countries[2010].FR.RMC.t! += 30;
+    expect(() => parse(sample)).toThrow("Inconsistent national footprints");
+  });
+
   it("keeps missing values and flags without filling in a remainder", () => {
     const sample = structuredClone(data);
     const row = sample.products[2010].MF21;

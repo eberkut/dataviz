@@ -136,6 +136,7 @@ test("the open method keeps worked answers hidden before a choice and on Back", 
   await expect(tie).toBeHidden();
   await page.locator("#still-wait").click();
   await expect(example).toBeVisible();
+  await expect(page.locator("#still-leverage")).toBeVisible();
   await expect(tie).toBeVisible();
   await page.goBack();
   await expect(page.getByText(/The 95% interval applies/)).toBeVisible();

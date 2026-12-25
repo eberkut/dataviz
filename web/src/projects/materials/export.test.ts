@@ -24,6 +24,9 @@ describe("standalone materials image", () => {
     expect(svg).toContain("2024 · 124,286,046");
     expect(svg).toContain("2010–" + data.latestCommonYear);
     expect(svg).toContain("Eurostat · doi:10.2908/ENV_AC_RMEFD");
+    expect(svg).toContain(
+      "Eurostat is not responsible for these calculations or their interpretation.",
+    );
     expect(svg).toContain("SHA-256 0123456789ab");
     expect(svg).not.toMatch(/href=|<script|<foreignObject/);
   });

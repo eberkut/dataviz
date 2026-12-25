@@ -62,6 +62,9 @@ const initial = playback(data, state);
     handpicked runs.{" "}
     <span id="rw-units" hidden>
       Each block below the curve marks a change since the previous step.
+      <button id="rw-offset" hidden>
+        Step 41 → 42 · See what changed behind a flat count
+      </button>
     </span>
   </p>
   <div class="rw-chart" style="--step:25%">
@@ -307,6 +310,7 @@ const initial = playback(data, state);
     agent.value = state.framework;
     step.value = String(state.step);
     el("number").textContent = step.value;
+    el("offset").hidden = state.framework !== "mini";
     el("grade").textContent = state.reveal ? "Final" : "At " + step.value;
     el("trend").hidden = el("units").hidden = !state.reveal;
     if (state.reveal) {
@@ -410,6 +414,11 @@ const initial = playback(data, state);
     if (clamped !== state.step) change({ step: clamped });
   }
   step.addEventListener("input", () => move(step.valueAsNumber));
+  el("offset").onclick = () => {
+    if (state.step !== 42) change({ step: 42 }, true);
+    step.focus({ preventScroll: true });
+    el("trend").scrollIntoView({ block: "center" });
+  };
   el("less").onclick = () => move(state.step - 1);
   el("more").onclick = () => move(state.step + 1);
   el("reveal").onclick = () => change({ reveal: !state.reveal }, true);

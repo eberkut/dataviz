@@ -1,7 +1,8 @@
 ---
+import build from "../../../.prepared/build.json";
 import { data, start, end } from "./data";
 import { calendarMarks, calendarPaths, labelPosition } from "./calendar";
-import { months, seriesCalendar } from "./model";
+import { months, seriesCalendar, queryOf, initial } from "./model";
 import "./harvest.css";
 
 const paths = calendarPaths(data);
@@ -179,6 +180,16 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
       </a>
     ))}
   </div>
+  <p class="enhanced">
+    <a
+      id="format-example"
+      href={
+        queryOf(initial, data.edition, build.datasets.prices.sha256) + "#paired"
+      }
+    >
+      Courgettes en juin · Quand le filet change la réponse →
+    </a>
+  </p>
   <details id="catalogue-panel">
     <summary>
       Comparer les {overview.length} produits{" "}
@@ -251,7 +262,8 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
         Sur les semaines où les deux prix sont connus, combien de fois le prix
         français était-il inférieur ou égal à celui du produit importé ? Les
         cases hachurées reposent sur moins de cinq semaines. Un tiret indique
-        qu’aucune comparaison n’est possible.
+        qu’aucune comparaison n’est possible. Pour les comparaisons anciennes,
+        l’année du dernier relevé commun figure sous le résultat.
       </p>
       {groups.map(([market, title]) => (
         <div>
@@ -266,7 +278,7 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
             .map((item) => (
               <div class="crop-row">
                 <span>{item.name}</span>
-                {item.byMonth.map(({ count, total }, i) =>
+                {item.byMonth.map(({ count, total, recency }, i) =>
                   total ? (
                     <a
                       data-label={labels[i]}
@@ -279,6 +291,12 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
                         {item.name} · {months[i]} ·{" "}
                       </span>
                       {count}/{total} <span class="spoken">semaines</span>
+                      {recency && (
+                        <small>
+                          <span class="spoken">Dernière comparaison en </span>
+                          {recency}
+                        </small>
+                      )}
                     </a>
                   ) : (
                     <span data-label={labels[i]}>

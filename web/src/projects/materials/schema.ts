@@ -95,6 +95,16 @@ export function parseSnapshot(raw: unknown): Data {
     )
       throw Error("Unexpected materials calendar");
   }
+  for (const [year, rows] of Object.entries(products)) {
+    if (
+      countries[year] &&
+      !reconciles(
+        rows.MF2.TOTAL,
+        Object.values(countries[year]).map((row) => row.RMC),
+      )
+    )
+      throw Error("Inconsistent national footprints");
+  }
   const latest = Object.keys(products).findLast(
     (year) =>
       countries[year] && complete(products[year]) && complete(countries[year]),

@@ -31,6 +31,16 @@ describe("browser history", () => {
     );
   });
 
+  it("commits the final slider value immediately without duplicating history", () => {
+    const { navigation, history } = setup();
+    navigation.replace("?v=2");
+    navigation.flush();
+    expect(history.replaceState).toHaveBeenCalledWith(null, "", "?v=2");
+    navigation.flush();
+    vi.runAllTimers();
+    expect(history.replaceState).toHaveBeenCalledTimes(1);
+  });
+
   it("flushes the slider and records focus before intentional navigation", () => {
     const { navigation, history } = setup();
     navigation.replace("?v=1");

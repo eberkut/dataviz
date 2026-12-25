@@ -1,7 +1,9 @@
 ---
 import ProjectLinks from "../../components/ProjectLinks.astro";
 import { href, type Project } from "../../lib/registry";
-import { data } from "./data";
+import { data, initial } from "./data";
+import { overview } from "./view";
+const { leader, leadCount } = overview(data, initial);
 
 interface Props {
   project: Project;
@@ -19,8 +21,8 @@ const { project } = Astro.props;
     </p>
     <h2>{project.question}</h2>
     <p>
-      Trace the metal ores mined around the world for the goods and services
-      people use in the European Union.
+      In {data.latestCommonYear}, {leader} accounted for more metal ore than any
+      other use in the EU. Why did it lead for only {leadCount} of the 12 ores?
     </p>
     <small>Eurostat · 2010–{data.latestCommonYear}</small>
     <ProjectLinks project={project} />
