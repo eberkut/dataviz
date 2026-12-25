@@ -58,7 +58,11 @@ Dependency audits and fresh downloads need a network connection.
 | Page or chart | [Interface and data](#interface-and-data) | [Visual and editorial review](#visual-and-editorial-review) |
 | Automation or dependency | [Workflow lint and audits](#automation-and-dependencies) | Permissions, artifacts, failure paths and affected builds |
 
-The unit tests use local examples and can run before data preparation.
+Use small local inputs for rules that can be tested in isolation, such as ranking or route
+validation. Unit tests can run before data preparation. Reserve full builds for integration
+tests that cross boundaries, such as checking a download against its selected edition.
+Use Playwright for reader interactions and the [live smoke test](web/tests/smoke.spec.ts)
+for deployment checks against the checkout.
 
 ```bash
 uv run pytest -q tests/unit
@@ -93,6 +97,11 @@ changing that pipeline with `uv run pytest tests/benchmarks --benchmark-enable -
 Vitest requires 100% statement, branch, function and line coverage of the
 [configured modules](web/vitest.config.ts). Playwright checks the built pages in Chromium,
 Firefox and WebKit, including shared links, SVG contents and PNG pixels. Leave port 4321 free.
+
+The [Chromium performance test](web/tests/performance.spec.ts) times 20 changes per interactive
+page, from input to the second animation frame. Each value must follow the control’s step and
+change its displayed readout. Compare the median and 95th percentile on the same machine and
+build profile.
 
 ```bash
 uv run python -m dataviz prepare --profile fixtures

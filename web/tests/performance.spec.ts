@@ -3,6 +3,15 @@ import { gzipSync } from "node:zlib";
 import { expect } from "@playwright/test";
 import { test, openPrices, projects, prices } from "./site";
 
+const readouts: Record<string, string> = {
+  prime: "amount",
+  "rw-step": "rw-number",
+  "race-delay": "race-minutes",
+  "still-left": "still-sample",
+  departure: "time",
+  "ore-year": "year-value",
+};
+
 // Playwright routing disables the HTTP cache. Include the document and every
 // loaded resource. Preview may serve uncompressed bytes, so report both sizes.
 const stories = projects.flatMap((story) => [
@@ -73,26 +82,43 @@ for (const story of [undefined, ...stories]) {
         await page.locator("#still-wait").click();
       const timings = await page
         .locator(
-          "#prime, #rw-step, #race-delay, #still-left, #departure, #ore-year",
+          Object.keys(readouts)
+            .map((id) => "#" + id)
+            .join(","),
         )
-        .evaluate(async (element) => {
+        .evaluate(async (element, outputs) => {
           const slider = element as HTMLInputElement;
+          const output = document.getElementById(outputs[slider.id])!;
           const min = Number(slider.min);
-          const stride = (Number(slider.max) - min) / 20;
+          const step = Number(slider.step || 1);
+          const steps = Math.floor((Number(slider.max) - min) / step);
+          if (steps < 1) throw Error("No values to sample for " + slider.id);
+          // Short ranges (e.g. publication years) need more than one pass.
+          const intervals = Math.min(20, steps);
           const results = [];
           const frame = () =>
             new Promise((resolve) => requestAnimationFrame(resolve));
-          for (let i = 0; i < 20; i++) {
+          for (let i = 0; results.length < 20; i++) {
+            const index = i % (intervals + 1);
+            const value = min + step * Math.round((index * steps) / intervals);
+            if (value === slider.valueAsNumber) continue;
             await frame();
+            const before = output.textContent;
             const start = performance.now();
-            slider.valueAsNumber = min + stride * (i + 1);
+            slider.valueAsNumber = value;
             slider.dispatchEvent(new Event("input", { bubbles: true }));
             await frame();
             await frame();
             results.push(performance.now() - start);
+            if (
+              !slider.validity.valid ||
+              slider.valueAsNumber !== value ||
+              output.textContent === before
+            )
+              throw Error(`No valid update for ${slider.id} at ${value}`);
           }
           return results.sort((a, b) => a - b);
-        });
+        }, readouts);
       console.log(
         "Chromium, 1440 × 900, unthrottled, input to second frame (ms)",
         {

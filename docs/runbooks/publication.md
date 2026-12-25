@@ -104,11 +104,12 @@ request failed. An invalid index means the response could not be read as a build
 A deployment mismatch includes the observed profile, revision, edition and digest.
 
 The [Chromium smoke test](../../web/tests/smoke.spec.ts) compares the full build index and each
-download with the checkout. It checks the `build-revision` metadata on the homepage and every active
-publication at their usual URLs. Each page has up to 90 seconds to serve the expected revision. If
-the index matches but a page still serves older HTML, compare the page revisions in the summary and
-retry after CDN propagation. The summary counts errors from stale pages separately. A failed asset
-request on the expected revision fails the test.
+download with the checkout. It checks the `build-revision` metadata at the canonical URL of the
+homepage, each publication and every experiment. It checks shared links separately. Each visit
+allows up to 90 seconds for the expected revision to appear. If the index matches but a page still
+serves older HTML, compare the page revisions in the summary and retry after CDN propagation.
+The summary counts errors from stale pages separately. A failed asset request on the expected
+revision fails the test.
 
 In Rewind, the probe calculates the passing counts at steps 25 and 26 from the selected
 recordings. It advances the playhead and reveals the lost pass for Django #11276. Two shared links
@@ -120,8 +121,9 @@ has no freshness deadline.
 For What We Unearth, the probe ranks final uses for all metal ores, copper, iron and tin.
 It checks the leading use, its share, the construction figures and the national totals for France
 against the downloaded data. It compares the data digest with the checkout.
-From 15 December UTC a warning appears if the latest common year is more than two years behind
-or the files predate the November release window. Check both tables before replacing the edition.
+The warning appears on 15 December UTC three years after the latest complete common year.
+For example, the 2024 edition reaches that deadline on 15 December 2027. Downloading unchanged
+tables leaves the deadline intact. Check both tables before replacing the edition.
 
 For Dehors quand même, the probe checks the weather manifest and the digest of the
 La Rochelle grid. It recalculates the January counts from the downloaded readings for

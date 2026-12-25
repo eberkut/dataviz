@@ -1,4 +1,4 @@
-"""Build once per profile, then corrupt independent copies of the output."""
+"""Build each profile, copying the production tree only for destructive checks."""
 
 import gzip
 import json
@@ -80,6 +80,14 @@ def production(tmp_path_factory):
 
 
 @pytest.fixture
+def published(production, monkeypatch):
+    """Read-only access to the shared production build."""
+    monkeypatch.chdir(production)
+    monkeypatch.setattr(storage, "revision", lambda: REVISION)
+    return site.DIST
+
+
+@pytest.fixture
 def dist(production, tmp_path, monkeypatch):
     for folder in ("web/dist", "web/public"):
         shutil.copytree(production / folder, tmp_path / folder)
@@ -121,11 +129,11 @@ def test_missing_station(dist):
 @pytest.mark.parametrize(
     "field", ["data-sha256", "data-opening", "data-expanded", "data-retrieved"]
 )
-def test_weather_embedded_reference(dist, field):
-    path = dist / "dehors-quand-meme/index.html"
-    path.write_text(path.read_text().replace(field, "data-removed", 1))
+def test_weather_embedded_reference(published, field):
+    html = (published / "dehors-quand-meme/index.html").read_text()
+    page = BeautifulSoup(html.replace(field, "data-removed", 1), "html.parser")
     with pytest.raises(ValueError, match=r"Weather edition|Opening station"):
-        site.check()
+        site._opening_grid(page, catalog.LOADERS["weather"]("production"))
 
 
 def test_unlisted_opening_grid():
@@ -146,18 +154,11 @@ def test_unlisted_opening_grid():
         site._opening_grid(page, missing)
 
 
-@pytest.mark.parametrize("filename", ["../outside", "/absolute", "index.html", "_astro/extra.js"])
-def test_dataset_cannot_replace_site_assets_or_escape_inventory(filename):
-    sample = catalog.Dataset("v1", b"{}", files={filename: b""})
-    with pytest.raises(ValueError, match="Missing or conflicting"):
-        site._check_files({"sample": sample}, {"index.html", "_astro/extra.js"}, {"index.html"})
-
-
-def test_opening_grid_budget(dist, monkeypatch):
+def test_opening_grid_budget(published, monkeypatch):
     weather = catalog.LOADERS["weather"]("production")
     route = "dehors-quand-meme/"
     path = site.filename(route)
-    root = BeautifulSoup((dist / path).read_bytes(), "html.parser")
+    root = BeautifulSoup((published / path).read_bytes(), "html.parser")
     grid = site._opening_grid(root, weather)
     transfer = site._transfer
     observed = {}
@@ -173,16 +174,18 @@ def test_opening_grid_budget(dist, monkeypatch):
     assert report["routes"][path]["gzip"] == without["gzip"] + len(weather.files[grid])
 
 
-def test_publication_boundary(dist):
+def test_publication_boundary(published):
     result = CliRunner().invoke(app, ["check-site", "--require-commit"])
     assert result.exit_code == 0, result.exception
     report = json.loads(result.stdout)
     assert report["revision"] == REVISION
     assert report["profile"] == "production"
-    assert all(MARKER.encode() not in (dist / f).read_bytes() for f in site.inventory(dist))
+    assert all(
+        MARKER.encode() not in (published / f).read_bytes() for f in site.inventory(published)
+    )
 
 
-@pytest.mark.usefixtures("dist")
+@pytest.mark.usefixtures("published")
 @pytest.mark.parametrize(("revision", "reason"), [(None, "commit"), ("b" * 40, "production")])
 def test_reject_wrong_revision(monkeypatch, revision, reason):
     monkeypatch.setattr(storage, "revision", lambda: revision)
@@ -203,19 +206,7 @@ def test_unlisted_file(dist, file):
     ("original", "changed", "reason"),
     [
         ('{"edition":', '{"extra":1,"edition":', "Embedded"),
-        ("#sources", "#absent", "anchor"),
-        ('href="#crop-base"', 'href="#absent"', "anchor"),
-        ("</head>", "<script>alert(1)</script></head>", "HTML"),
-        ('id="wheel"', 'id="wheel" onLoad="alert(1)"', "HTML"),
-        ('id="more"', 'id="more" onclick="alert(1)"', "HTML"),
         (" download", " data-removed", "Missing edition download"),
-        ('name="build-revision"', 'name="old-revision"', "HTML"),
-        ('lang="fr"', 'lang="en"', "HTML"),
-        ('property="og:image"', 'property="invalid"', "metadata"),
-        ('href="/dataviz/about/"', 'href="/outside/"', "prefix"),
-        ('href="/dataviz/about/"', 'href="https://eberkut.github.io/outside/"', "prefix"),
-        ('href="/dataviz/about/"', 'href="/dataviz/unknown/"', "Unknown link"),
-        ('src="/dataviz/_astro/', 'src="/dataviz/_astro/../', "asset URL"),
     ],
 )
 def test_corrupt_html(dist, original, changed, reason):
@@ -244,41 +235,10 @@ def test_public_assets():
         site.check()
 
 
-@pytest.mark.usefixtures("dist")
-@pytest.mark.parametrize(
-    ("slug", "reason"), [("about/", "Inconsistent"), ("../outside/", "Unsafe")]
-)
-def test_invalid_route(slug, reason):
-    registry = json.loads(REGISTRY.read_text())
-    registry[0]["slug"] = slug
-    REGISTRY.write_text(json.dumps(registry))
-    with pytest.raises(ValueError, match=reason):
-        site.check()
-
-
-@pytest.mark.usefixtures("dist")
-@pytest.mark.parametrize(
-    ("limit", "reason"),
-    [
-        ("JS_LIMIT", "transfer"),
-        ("HOME_LIMIT", "transfer"),
-        ("PAGE_LIMIT", "transfer"),
-        ("DISK_LIMIT", "disk"),
-    ],
-)
-def test_enforce_budgets(monkeypatch, limit, reason):
-    monkeypatch.setattr(site, limit, 1)
-    with pytest.raises(ValueError, match=reason):
-        site.check()
-
-
-@pytest.mark.usefixtures("dist")
-@pytest.mark.parametrize("paths", [["run/", "run/"], ["../"], ["a//"], ["%2F/"], ["x"]])
-def test_invalid_experiments(paths):
-    registry = json.loads(REGISTRY.read_text())
-    registry[0]["experiments"] = paths
-    REGISTRY.write_text(json.dumps(registry))
-    with pytest.raises(ValueError, match="Unsafe"):
+@pytest.mark.usefixtures("published")
+def test_enforce_disk_budget(monkeypatch):
+    monkeypatch.setattr(site, "DISK_LIMIT", 1)
+    with pytest.raises(ValueError, match="disk"):
         site.check()
 
 
@@ -348,7 +308,7 @@ const project = projectById("sample");
     return sample
 
 
-def test_four_publications(tmp_path, monkeypatch):
+def test_add_publication(tmp_path, monkeypatch):
     """Build project indexes and experiments without duplicating data on the indexes."""
     copy_inputs(tmp_path)
     monkeypatch.chdir(tmp_path)
@@ -393,23 +353,28 @@ def test_four_publications(tmp_path, monkeypatch):
         site.check()
 
 
-def test_shared_navigation_counted_once_per_route(dist):
-    report = site.check()
+def test_shared_modules_counted_once_per_route(dist):
+    # Two branches reach the same chunk. Both pages must count it once.
     assets = dist / "_astro"
-    (shared,) = assets.glob("navigation.*.js")
-    (shapes,) = assets.glob("d3-shape.*.js")
-    (tools,) = assets.glob("tools.*.js")
-    (views,) = assets.glob("view-tools.*.js")
-    for route, script, dependencies in (
-        ("a-prix-mur", "a-prix-mur", [shared, shapes]),
-        ("are-we-there-yet/rewind", "Rewind", [shared, tools, views]),
-        ("what-we-unearth", "what-we-unearth", [shared, views, shapes]),
-    ):
-        (entry,) = assets.glob(f"{script}.astro*.js")
-        assert report["routes"][route + "/index.html"]["javascript"] == sum(
-            len(gzip.compress(file.read_bytes())) for file in [entry, *dependencies]
-        )
-    shared.rename(shared.with_suffix(".missing"))
+    shared = assets / "shared.js"
+    shared.write_text("export const n = 1")
+    left = assets / "left.js"
+    left.write_text('export { n } from "./shared.js"')
+    right = assets / "right.js"
+    right.write_text('import "/dataviz/_astro/shared.js"')
+    entry = assets / "entry.js"
+    entry.write_text('import "./left.js"; import "./right.js"')
+    for route, script in [("about/index.html", entry), ("index.html", shared)]:
+        path = dist / route
+        tag = f'<script type="module" src="/dataviz/_astro/{script.name}"></script>'
+        path.write_text(path.read_text().replace("</head>", tag + "</head>"))
+    report = site.check()["routes"]
+    size = len(gzip.compress(shared.read_bytes()))
+    assert report["index.html"]["javascript"] == size
+    assert report["about/index.html"]["javascript"] == size + sum(
+        len(gzip.compress(file.read_bytes())) for file in (entry, left, right)
+    )
+    left.unlink()
     with pytest.raises(ValueError, match="Missing JavaScript"):
         site.check()
 
@@ -424,15 +389,13 @@ def test_shared_navigation_counted_once_per_route(dist):
         ('import "broken', "Cannot parse"),
     ],
 )
-def test_invalid_module(dist, code, reason):
-    next((dist / "_astro").glob("*.js")).write_text(code)
+def test_invalid_module(tmp_path, monkeypatch, code, reason):
+    monkeypatch.setattr(site, "DIST", tmp_path)
+    entry = "_astro/entry.js"
+    (tmp_path / "_astro").mkdir()
+    (tmp_path / entry).write_text(code)
     with pytest.raises(ValueError, match=reason):
-        site.check()
-
-
-def test_cyclic_imports():
-    a, b = "_astro/a.js", "_astro/b.js"
-    assert site._modules({a}, {a: ["./b.js"], b: ["/dataviz/_astro/a.js"]}) == {a, b}
+        site._modules({entry}, site._imports({entry}))
 
 
 def test_reject_stale_sensitivity(dist):

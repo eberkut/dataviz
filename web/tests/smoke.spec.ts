@@ -9,6 +9,9 @@ const live = process.env.LIVE === "1";
 const weather = projects.find((project) => project.id === "weather")!;
 
 async function openRevision(page: Page, path: string, revision: string) {
+  // A test may visit several pages while the CDN is updating.
+  const timeout = live ? 90000 : 10000;
+  if (live) test.setTimeout(test.info().timeout + timeout);
   let attempts = 0;
   let staleFailures = 0;
   let observed = "unavailable";
@@ -35,7 +38,7 @@ async function openRevision(page: Page, path: string, revision: string) {
         },
         {
           message: "Expected HTML revision for " + path,
-          timeout: live ? 90000 : 10000,
+          timeout,
           intervals: live ? [15000] : [100],
         },
       )
@@ -156,7 +159,6 @@ const materials = projects.find((project) => project.id === "materials")!;
 test("the published ore rankings and selected uses match the Eurostat edition", async ({
   page,
 }) => {
-  if (live) test.setTimeout(120000);
   const { bytes, sha256 } = payload(materials.id);
   const data: import("../src/projects/materials/model").Data = JSON.parse(
     bytes.toString(),
@@ -217,19 +219,20 @@ test("the published ore rankings and selected uses match the Eurostat edition", 
   );
 });
 
-for (const project of projects) {
-  if (project === prices || project === weather || project === materials)
-    continue;
-  test("published HTML revision for " + project.id, async ({ page }) => {
-    if (live) test.setTimeout(120000);
-    await openRevision(page, project.slug, expectedRevision());
-  });
+for (const { slug, experiments } of projects) {
+  for (const suffix of ["", ...experiments]) {
+    const path = slug + suffix;
+    // The price and weather checks already open their canonical URLs.
+    if (path === prices.slug || path === weather.slug) continue;
+    test("published HTML revision for " + path, async ({ page }) => {
+      await openRevision(page, path, expectedRevision());
+    });
+  }
 }
 
 test("the published price file, answer and selected format agree", async ({
   page,
 }) => {
-  if (live) test.setTimeout(240000);
   const revision = expectedRevision();
   const { bytes: expected, sha256: digest } = payload(prices.id);
   const data: Data = JSON.parse(expected.toString());
@@ -299,7 +302,6 @@ test("the published price file, answer and selected format agree", async ({
 test("the published replay follows the selected edition through a change in grade", async ({
   page,
 }) => {
-  if (live) test.setTimeout(120000);
   const data = await openExperiment(page, "rewind/?step=25");
   const at = (step: number) =>
     data.rewind.mini.filter(
@@ -360,7 +362,6 @@ async function openExperiment(page: Page, path: string) {
 test("the published race changes when a passing answer arrives between deadlines", async ({
   page,
 }) => {
-  if (live) test.setTimeout(120000);
   await openExperiment(
     page,
     "first-back-or-first-green/?case=8&delay=5&decision=wait",
@@ -375,7 +376,6 @@ test("the published race changes when a passing answer arrives between deadlines
 test("the published wait comparison changes with the remaining budget", async ({
   page,
 }) => {
-  if (live) test.setTimeout(120000);
   await openExperiment(
     page,
     "still-running/?elapsed=10&left=10&decision=restart",
@@ -391,7 +391,6 @@ test("the published wait comparison changes with the remaining budget", async ({
 test("the published walk uses the selected station grid and a change of departure", async ({
   page,
 }) => {
-  if (live) test.setTimeout(240000);
   const { bytes, sha256 } = payload(weather.id);
   const manifest = JSON.parse(bytes.toString());
   const revision = expectedRevision();
