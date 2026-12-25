@@ -144,9 +144,10 @@ missing-page response when changing routes.
 
 ### Visual and editorial review
 
-For a new publication, [sketch the comparison](docs/design.md) before
-[adding a route](docs/architecture.md#adding-a-publication). For a label change, check the
-affected views and exports. Use the parts of this review that apply to the change.
+For a new publication, [compare prototypes](docs/design.md#developing-a-publication) before
+[adding a route](docs/architecture.md#adding-a-publication). For an existing page, use the parts
+of this review that apply to the change. A label change may only need a check of the affected
+views and exports.
 
 1. State the reader’s question. Try an ordinary case and one that changes the conclusion.
    Compare sketches with the same observations. Which difference is easiest to see in each?
@@ -165,6 +166,18 @@ affected views and exports. Use the parts of this review that apply to the chang
 5. Reload a shared link, then use Back and Forward. Read the credits. Inspect the export at
    full size and phone width. After an authorized deployment,
    [verify the same comparison on the live site](docs/runbooks/publication.md#live-verification).
+
+For an independent review of a new publication, let the reviewer explore the production build
+before explaining the intended finding. Ask them to describe the opening in their own words,
+find a case of their own beyond any featured examples and explain how it fits the wider
+pattern. Can they do this without being told which controls to use? What would they show
+someone else? Which detail would they remember?
+
+Then compare the page with an outstanding published graphic that tackles a similar question.
+Point to a [design choice](docs/design.md#study-a-design-decision) that makes the reference
+worth studying. How does each piece direct attention and reward a second look? Where, if
+anywhere, does the new page fall short? What would you change? Does it let readers discover
+anything they would miss in the other piece?
 
 Report the most consequential observation and how you checked it. For example, “At 390 px the
 year button moved when the introduction wrapped. Two taps at the same coordinates now move

@@ -142,9 +142,9 @@ components. Country comparisons use all metal ores and share one scale across ye
 
 ## Adding a publication
 
-Start with [Designing a publication](design.md). Try the central comparison with real
-observations before choosing a data structure. Identify which selections a shared link must
-restore and which values the initial HTML, accessible description and export will need.
+Once you have [compared prototypes and chosen a design](design.md#developing-a-publication),
+use the working comparison to define the data structure. Identify which selections a shared
+link must restore and which values the initial HTML, accessible description and export will need.
 
 Choose one lowercase ID for the pipeline, dataset and site. The ID stays stable if the title or
 public slug changes. The collection builds and deploys together. Each publication owns its source
