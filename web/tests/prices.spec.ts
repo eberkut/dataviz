@@ -132,6 +132,11 @@ test("static fallback retries the requested comparison after a script outage", a
   await expect(page.locator("#catalogue-fallback")).toBeVisible();
   await expect(page.locator("#harvest a[data-key][href]")).toHaveCount(0);
   await expect(page.locator("#choose-crop")).toBeHidden();
+  await page.locator("#catalogue-panel summary").click();
+  await expect(page.locator(".crop svg").first()).toBeHidden();
+  await expect(page.locator(".crop .monthly-count").first()).toHaveText(
+    /^(\d+\/\d+|—)$/,
+  );
   await page.locator("#figures-panel summary").click();
   await expect(page.locator("#figures .crop-row").first()).toBeVisible();
   await expect(page.locator("#summary")).toContainText(/vrac/i);
@@ -144,6 +149,26 @@ test("static fallback retries the requested comparison after a script outage", a
   await expect(page.locator("#produit")).toHaveValue("aubergine");
   await expect(page.locator("#mois")).toHaveValue("4");
   await expect(page.locator("#prime")).toHaveValue("25");
+});
+
+test("the opening calendars stay in place when the picker becomes available", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 823 });
+  await page.route("**/*.js", (route) => {
+    blockedScripts.add(route.request());
+    return route.abort();
+  });
+  await page.goto(prices.slug);
+  const calendars = page.locator(".highlights");
+  await expect(calendars).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const top = () => calendars.evaluate((el) => el.getBoundingClientRect().top);
+  const before = await top();
+  await page.unroute("**/*.js");
+  await page.reload();
+  await waitForPrices(page);
+  expect(Math.abs((await top()) - before)).toBeLessThan(1);
 });
 
 test("the catalogue keeps the month when correcting an expired link", async ({
@@ -160,6 +185,18 @@ test("the catalogue keeps the month when correcting an expired link", async ({
     /sha256=[a-f0-9]{64}/,
   );
   await accessible(page);
+});
+
+test("an invalid catalogue month returns to the annual overview", async ({
+  page,
+}) => {
+  await page.goto(prices.slug + "?marche=13&edition=old");
+  await waitForPrices(page);
+  await expect(page.locator("#harvest-month")).toHaveValue("0");
+  await expect(page.locator("#unavailable a")).toHaveAttribute(
+    "href",
+    new URL(page.url()).pathname,
+  );
 });
 
 test("accessible comparison and source details", async ({ page }) => {

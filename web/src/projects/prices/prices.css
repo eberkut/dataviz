@@ -21,7 +21,7 @@
   max-width: 154px;
   height: auto;
 }
-.overview .mast img {
+.mast:has(~ #harvest:not([hidden])) img {
   width: 26%;
   max-width: 16rem;
 }
@@ -773,6 +773,9 @@ body:has(#fallback:not([hidden])) .enhanced {
   }
   .mast h1 {
     font-size: clamp(1.47rem, 6.6vw, 2rem);
+  }
+  .mast:has(~ #harvest:not([hidden])) h1 {
+    max-width: 9em;
   }
   .mast img {
     width: 22%;

@@ -1,15 +1,13 @@
 ---
 import { data, start, end } from "./data";
-import { calendar, labelPosition } from "./calendar";
+import { calendarMarks, calendarPaths, labelPosition } from "./calendar";
 import { months, seriesCalendar } from "./model";
 import "./harvest.css";
 
-const paths = calendar(data);
-const dates = new Map(paths.map(({ date, path }) => [date, path]));
-const missing = paths
-  .filter(({ date }) => date <= data.weeks.at(-1)!)
-  .map(({ path }) => path)
-  .join("");
+const paths = calendarPaths(data);
+const missing = Array.from(paths, ([date, path]) =>
+  date <= end ? path : "",
+).join("");
 const groups = [
   ["2502", "Légumes"],
   ["2503", "Fruits"],
@@ -31,18 +29,13 @@ const labels = [
 const overview = data.series
   .map((series) => {
     const { rows, annual, byMonth, best } = seriesCalendar(data, series.key);
-    const marks = (status: string) =>
-      rows
-        .filter((row) => row.status === status)
-        .map((row) => dates.get(row.date))
-        .join("");
     return {
       ...series,
+      rows,
       annual,
       byMonth,
       best,
-      lower: marks("lower"),
-      higher: marks("higher"),
+      count: annual.total ? annual.count + "/" + annual.total : "—",
     };
   })
   .sort((a, b) => a.name.localeCompare(b.name, "fr"));
@@ -69,10 +62,6 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
 ---
 
 <section id="harvest" tabindex="-1">
-  <p id="catalogue-fallback">
-    Le calendrier et le tableau restent consultables. Activez JavaScript pour
-    ouvrir le détail par produit, puis <a href="">rechargez la page</a>.
-  </p>
   <div class="market-intro">
     <p>
       {onion && clementine ? (
@@ -93,22 +82,28 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
         </>
       )}
     </p>
-    <form id="choose-crop" class="enhanced">
-      <label for="crop-picker">Choisir un fruit ou un légume</label>
-      <select id="crop-picker" required>
-        <option value="">Sélectionner un produit…</option>
-        {groups.map(([market, title]) => (
-          <optgroup label={title}>
-            {overview
-              .filter((item) => item.market === market)
-              .map((item) => (
-                <option value={item.key}>{item.name}</option>
-              ))}
-          </optgroup>
-        ))}
-      </select>
-      <button>Voir les prix</button>
-    </form>
+    <div class="crop-choice">
+      <p id="catalogue-fallback">
+        Pour voir les prix par produit, activez JavaScript et{" "}
+        <a href="">rechargez la page</a>.
+      </p>
+      <form id="choose-crop">
+        <label for="crop-picker">Choisir un fruit ou un légume</label>
+        <select id="crop-picker" required>
+          <option value="">Sélectionner un produit…</option>
+          {groups.map(([market, title]) => (
+            <optgroup label={title}>
+              {overview
+                .filter((item) => item.market === market)
+                .map((item) => (
+                  <option value={item.key}>{item.name}</option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+        <button>Voir les prix</button>
+      </form>
+    </div>
   </div>
   <div class="market-key">
     <span>
@@ -140,13 +135,21 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
       >
         <rect width="7" height="10" fill="#b13c23" />
       </pattern>
-      {overview.map((item) => (
-        <g id={"calendar-" + item.key}>
-          <use href="#crop-base" />
-          <path fill="#156044" d={item.lower} />
-          <path fill="url(#crop-stripes)" d={item.higher} />
-        </g>
-      ))}
+      {overview.map((item) => {
+        const marks = featured.some((example) => example.item === item)
+          ? calendarMarks(item.rows, paths)
+          : undefined;
+        return (
+          <g
+            id={"calendar-" + item.key}
+            data-deferred={marks ? undefined : item.key}
+          >
+            <use href="#crop-base" />
+            <path fill="#156044" d={marks?.lower} />
+            <path fill="url(#crop-stripes)" d={marks?.higher} />
+          </g>
+        );
+      })}
     </defs>
   </svg>
   <div class="orchard highlights">
@@ -178,7 +181,8 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
   </div>
   <details id="catalogue-panel">
     <summary>
-      Comparer les {overview.length} produits sur un mois ou sur l’année
+      Comparer les {overview.length} produits{" "}
+      <span class="enhanced">sur un mois ou sur l’année</span>
     </summary>
     <div id="catalogue" tabindex="-1">
       <div class="catalogue-menu">
@@ -199,8 +203,8 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
         supérieur. Un tiret signale qu’aucune semaine n’est comparable.
       </p>
       <p class="rings-help">
-        Le total au centre porte sur toutes les semaines comparables de la
-        période.
+        Sur combien de semaines comparables le prix français était-il inférieur
+        ou égal au prix importé ?
       </p>
       {groups.map(([market, title]) => (
         <section>
@@ -223,15 +227,15 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
                       </text>
                     ))}
                     <text class="tally" y="0">
-                      {item.annual.total
-                        ? item.annual.count + "/" + item.annual.total
-                        : "—"}
+                      {item.count}
                     </text>
                   </svg>
                   <span>{item.name}</span>
                   <span class="spoken">{item.annual.result}</span>
                   <span class="monthly-bar" aria-hidden="true"></span>
-                  <b class="monthly-count" aria-hidden="true"></b>
+                  <b class="monthly-count" aria-hidden="true">
+                    {item.count}
+                  </b>
                   <small hidden></small>
                 </a>
               ))}

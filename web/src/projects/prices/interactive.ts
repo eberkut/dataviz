@@ -1,3 +1,4 @@
+import { calendarMarks, calendarPaths } from "./calendar";
 import { shareView } from "../../lib/download";
 import { pairedWeeks } from "./paired";
 import { createNavigation } from "../../lib/navigation";
@@ -68,8 +69,32 @@ element("choose-crop").onsubmit = (event) => {
   const link = element<HTMLAnchorElement>("crop-" + picker.value);
   location.assign(link.href);
 };
-const overviewUrl = () =>
-  market.value === "0" ? location.pathname : "?marche=" + market.value;
+function overviewUrl() {
+  const month = Number(market.value);
+  return Number.isInteger(month) && month >= 1 && month <= months.length
+    ? "?marche=" + month
+    : location.pathname;
+}
+
+// The four opening calendars already have their paths. Draw the rest once,
+// including when a shared monthly view switches back to the full year.
+function drawCatalogue() {
+  if (!catalogue.open || market.value !== "0") return;
+  const pending = document.querySelectorAll<SVGGElement>(
+    "#harvest g[data-deferred]",
+  );
+  if (!pending.length) return;
+  const paths = calendarPaths(data);
+  for (const group of pending) {
+    const view = individual(initial, group.dataset.deferred!, initial.month);
+    const marks = calendarMarks(observations(data, view), paths);
+    const [lower, higher] = group.querySelectorAll("path");
+    lower!.setAttribute("d", marks.lower);
+    higher!.setAttribute("d", marks.higher);
+    delete group.dataset.deferred;
+  }
+}
+catalogue.addEventListener("toggle", drawCatalogue);
 
 function showMonth(value: string) {
   market.value = value;
@@ -77,6 +102,7 @@ function showMonth(value: string) {
   const month = Number(market.value);
   const harvest = element("catalogue");
   if (month) catalogue.open = true;
+  else drawCatalogue();
   harvest.classList.toggle("single-month", !!month);
   for (const link of harvest.querySelectorAll<HTMLAnchorElement>(".crop")) {
     const target = month || Number(link.dataset.default);

@@ -1,4 +1,5 @@
 import { arc } from "d3";
+import type { Row } from "./model";
 import type { Data } from "./schema";
 const turn = Math.PI * 2;
 export function calendar(data: Data) {
@@ -44,4 +45,17 @@ export function calendar(data: Data) {
 export function labelPosition(i: number) {
   const theta = ((i + 0.5) * turn) / 12;
   return { x: 210 * Math.sin(theta), y: -210 * Math.cos(theta) };
+}
+
+export function calendarPaths(data: Data) {
+  return new Map(calendar(data).map(({ date, path }) => [date, path]));
+}
+
+export function calendarMarks(rows: Row[], paths: ReadonlyMap<string, string>) {
+  const marks = { lower: "", higher: "" };
+  for (const { date, status } of rows) {
+    if (status === "lower" || status === "higher")
+      marks[status] += paths.get(date)!;
+  }
+  return marks;
 }
