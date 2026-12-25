@@ -39,6 +39,13 @@ describe("EU final uses", () => {
     );
   });
 
+  it("separates other leaders from the top eight and retains their actual ranks", () => {
+    const { chart, table } = overview(data, state("metal=copper&year=2020"));
+    expect(chart).toMatch(/rank-break[\s\S]*<em>56<\/em>Mining and quarrying/);
+    expect(chart.match(/data-leader=/g)).toHaveLength(12);
+    expect(table).toContain('<td>9</td><th scope="row">Real estate');
+  });
+
   it("uses each ore's published total for circle area regardless of the selected ore", () => {
     const { chart } = overview(data, state("metal=lead&category=CPA_C27"));
     expect(chart).toMatch(

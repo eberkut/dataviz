@@ -165,6 +165,11 @@ At 30 minutes the ten tasks with the most ongoing attempts account for 48.34% of
 With ten minutes left, those tasks contribute 5.08 points of the 6.50-point gap. Giving each
 represented task equal weight reverses the sign. Both calculations use the same pairs.
 
+To see why, count ongoing runs by task at 30 minutes. The 33 tasks with fewer than ten
+ongoing runs contribute just 120 of 4,040 runs. With ten minutes left, restarting leads
+on 22 of those tasks and ties on eleven. Together they carry 3% of the weight by run and
+42% by task.
+
 At that same elapsed time, the estimates have opposite signs at every whole-minute deadline
 from 5 through 28 minutes left. The run-weighted interval excludes zero with 5 to 17
 minutes left and includes zero from 18 through 28. No interval was calculated for

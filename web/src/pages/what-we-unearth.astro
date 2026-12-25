@@ -18,6 +18,10 @@ import { overview } from "../projects/materials/view";
 import "../projects/materials/materials.css";
 import "../projects/materials/history.css";
 import "../projects/materials/national.css";
+// Only this source revision has been checked against the separate demand components.
+const checkedMiningExample =
+  data.sha256.env_ac_rmefd ===
+  "18af740dd4e091e57fcf70792b74d007aa50ff844e53cf09a2d137b463f85548";
 const opening = overview(data, initial);
 const project = projectById("materials");
 const latest = data.latestCommonYear;
@@ -46,9 +50,9 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
       <p class="eyebrow">{project.title}</p>
       <h1 id="question">{project.question}</h1>
       <p>
-        In {latest}, {opening.leader} accounted for more metal ore than any
-        other use in the EU. It ranked first for {opening.leadCount} of the 12
-        ore categories.
+        Follow the ore mined worldwide for what the EU buys and builds. In{" "}
+        {latest}, {opening.leader} led overall but ranked first for only{" "}
+        {opening.leadCount} of the 12 ore categories.
       </p>
     </div>
     <img src={href(project.image)} alt="" width="640" height="304" />
@@ -126,14 +130,15 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
       Uranium and thorium
     </p>
 
-    <aside class="gold">
+    <aside class="ore-example" aria-labelledby="gold-title">
       <div>
-        <h3>How much gold goes into furniture?</h3>
+        <h3 id="gold-title">How much gold goes into furniture?</h3>
         <p>
           Eurostat gives no separate figure for furniture. It groups furniture
           with other manufactured goods, including jewellery. Together they
           accounted for <strong id="gold-share">{opening.goldShare}</strong> of
           the EU’s gold ore footprint in <span id="gold-year">{latest}</span>.
+          Gold held as an asset is excluded.
         </p>
       </div>
       <button id="gold-link" class="enhance" hidden>
@@ -159,6 +164,23 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
         Compare silver’s top two uses →
       </button>
     </div>
+    {checkedMiningExample && (
+      <aside class="ore-example mining-example" aria-labelledby="mining-title">
+        <div>
+          <h3 id="mining-title">Why did mining itself rank first?</h3>
+          <p>
+            In 2020, mining and quarrying accounted for 53.9% of the EU
+            footprint for uranium and thorium ores. Of the 10.47 million tonnes
+            assigned to mining, <strong>99.9%</strong> came from a single
+            accounting entry combining changes in inventories and net purchases
+            of valuables. Eurostat gives no split between the two.
+          </p>
+        </div>
+        <button id="mining-link" class="enhance" hidden>
+          See the 2020 spike →
+        </button>
+      </aside>
+    )}
     <label class="enhance pick-use" hidden>
       Explore a final use
       <select id="category">
@@ -226,10 +248,10 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
       <details>
         <summary>How is ore assigned to a final use?</summary>
         <p>
-          The chart shows the eight largest uses by weight, the leading use of
-          each ore and your selection. The size of a circle represents a share
-          of the total in its column. The bars rank uses by tonnes of the ore
-          selected above.
+          The bars show the eight largest uses by weight and your selection. On
+          wider screens, the matrix also includes the leading use of each ore.
+          The size of a circle represents a share of the total in its column.
+          The bars rank uses by tonnes of the ore selected above.
         </p>
         <p>
           Wiring installed in a new building counts towards construction. The

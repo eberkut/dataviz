@@ -20,6 +20,8 @@ the chart withholds the leader for that ore and the download labels the ranking 
 
 The [matrix](../../web/src/projects/materials/view.ts) shows the eight highest-ranked uses,
 the leading use of each ore and the selected product. Bars show tonnes for the selected ore.
+Ranks refer to all 64 uses. Narrow screens group ores by their leading use below the bars.
+Choose an ore in a group to see its leader and ranking for the same year.
 Each circle’s area represents the product’s share of the ore in its column. Divide the
 product estimate by Eurostat’s `TOTAL` for that ore and year. Equal areas can represent very
 different tonnages. A missing or zero total gives no share.
@@ -52,8 +54,20 @@ intervals for these estimates. Small differences in rank may be inconclusive.
 
 Eurostat combines furniture and other manufactured goods in `CPA_C31_32`. The
 [CPA classification](https://ec.europa.eu/eurostat/documents/6495078/19716404/CPA2008structureexplanatorynotesEN.pdf/f655ffea-01f4-47db-108e-4d35da5991d9?t=1722511832285#page=140)
-includes jewellery under 32.12. The combined estimate for gold ore cannot identify
-the share attributable to jewellery alone.
+includes jewellery under 32.12. The combined estimate for gold ore cannot identify the share
+attributable to jewellery alone.
+[Eurostat’s definition of raw material consumption](https://ec.europa.eu/eurostat/cache/metadata/en/env_ac_rme_esms.htm)
+excludes gold held as an asset.
+
+### Why mining led for uranium and thorium in 2020
+
+In the December 2026 product table, select `MF228`, mining and quarrying (`CPA_B`), EU-27
+and 2020. The footprint of 10,470,859 t (`RMC`) includes 10,459,919 t of inventory changes
+and net acquisitions of valuables (`RMC_P52_53`). The table combines those two components.
+Consumption (`RMC_P3`) and fixed capital formation (`RMC_P51G`) account for 10,543 t and
+397 t respectively. These are contributions to demand, not quantities used to operate mines.
+The page shows this example only for the verified product file. Recheck all four entries
+and the 19,433,657 t denominator before updating the source digest in the page.
 
 ### Why some values are negative
 
@@ -95,7 +109,9 @@ Use the published `MF2` and `TOTAL` values directly. Adding an aggregate to its 
 double count extraction. The parser excludes the intermediate subtotals `MF22` and `MF226`.
 It checks each complete breakdown against the published total, allowing half a tonne of
 rounding per term, including the total. The largest permitted whole-tonne discrepancies are
-32 t across 64 products and 6 t across 12 ores. A missing term prevents that check.
+32 t across 64 products and 6 t across 12 ores. For each shared year, the sum of the 27 national
+footprints must also agree with the EU total in the product table to within 14 t. A missing term
+prevents that check.
 
 The common period starts in 2010 and ends at the latest year with every selected input in both
 tables. The 24 December 2026 download includes 2025 domestic extraction for all 27 countries

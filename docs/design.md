@@ -70,6 +70,10 @@ landscape from population counts. The shape of a city changes with the distribut
 people. Imagine redistributing the same population evenly. If the picture barely changes,
 what else could the observations determine?
 
+What would the sketch make someone believe? Try the same question with the phone layout and
+the exported image. If a shorter ranking jumps from eighth to fifty-sixth, show the break and
+the ranks. A reader should be able to explain why those two rows sit together.
+
 Bring a reference to the sketch review. Pick a specific decision you admire and try it with
 your own observations. Change the composition enough to test a different idea. For a story
 about seasonal prices, fill one screen with the whole year and another with a single week’s

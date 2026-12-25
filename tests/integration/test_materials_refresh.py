@@ -84,6 +84,9 @@ def _bulk(spec, years=(2010, 2011)):
         for field in spec.fields:
             key = ",".join([*spec.filters.values(), item, field])
             amount = len(s.FINAL_USES) if field == "TOTAL" else 1
+            if field == "RMC" and item == "DE":
+                # Allocate the remaining EU demand after one unit per other country.
+                amount = len(s.FINAL_USES) * len(s.ORES) - len(spec.items) + 1
             value = str(amount * len(s.ORES) if item == "MF2" else amount)
             lines.append("\t".join([key, *([value] * len(years))]))
     return ("\n".join(lines) + "\n").encode()
@@ -257,6 +260,17 @@ def test_recompute_contract_before_loading(key, reason):
         for parent in (row, payload["products"]["2010"], payload["products"]):
             parent.pop(key, None)
     with pytest.raises(ValueError, match=reason):
+        s.Materials.model_validate_json(json.dumps(payload))
+
+
+@pytest.mark.usefixtures("archive")
+def test_country_totals_reconcile_even_before_the_latest_year():
+    payload = json.loads(db.load()[1])
+    france = payload["countries"]["2010"]["FR"]["RMC"]
+    france["t"] = 1014
+    s.Materials.model_validate_json(json.dumps(payload))
+    france["t"] += 1
+    with pytest.raises(ValueError, match="reconcile"):
         s.Materials.model_validate_json(json.dumps(payload))
 
 

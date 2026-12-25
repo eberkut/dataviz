@@ -18,7 +18,7 @@ export function createNavigation(
     pending = undefined;
   }
 
-  function schedule(url: string, push?: Push) {
+  function schedule(url: string, push?: Push, immediate = false) {
     cancel();
     pending = { url, push };
     function write(delay = 250) {
@@ -41,7 +41,7 @@ export function createNavigation(
         if (delay <= 8000) timer = setTimeout(() => write(delay * 2), delay);
       }
     }
-    if (push) write();
+    if (push || immediate) write();
     else timer = setTimeout(write, 150);
   }
   return {
@@ -85,6 +85,9 @@ export function createNavigation(
             target.scrollIntoView();
           });
         });
+    },
+    flush() {
+      if (pending && !pending.push) schedule(pending.url, undefined, true);
     },
     replace(url: string) {
       // Keep a pending navigation distinct from the last committed page.

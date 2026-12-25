@@ -46,7 +46,7 @@ export const introduction =
 export function lead(result: Study) {
   if (!result.coverage.eligible) return introduction;
   const { fixed, flex } = result.counts;
-  return `Du 10 au 16 janvier, la station de La Rochelle n’a mesuré aucune pluie de 10 h à 13 h pendant ${fixed} des ${result.coverage.complete} journées étudiées. En partant entre 9 h et 11 h selon les averses, on pouvait marcher trois heures au sec ${flex} jours sur ${result.coverage.complete}.`;
+  return `Du 10 au 16 janvier, la station de La Rochelle n’a mesuré aucune pluie de 10 h à 13 h pendant ${fixed} des ${result.coverage.complete} journées étudiées. En choisissant après coup le départ entre 9 h et 11 h, on aurait pu marcher trois heures au sec ${flex} jours sur ${result.coverage.complete}.`;
 }
 
 export function rainContext(r: Study) {

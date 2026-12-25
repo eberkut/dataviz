@@ -37,10 +37,21 @@ export function overview(data: Data, s: State) {
     return { metal, row, top };
   });
   const best = rows[0];
-  const leaders = new Set(columns.map(({ top }) => top));
   const incomplete = rows.at(-1)!.cell.t === null;
+  const positions = new Map(rows.map(({ code }, i) => [code, i + 1]));
+  const groups = Map.groupBy(columns, ({ top }) => top);
+  const rank = (code: typeof s.category) =>
+    incomplete ? "" : `<em>${positions.get(code)}</em>`;
+  const compact = Array.from(
+    groups,
+    ([code, ores]) => `<div>
+    <strong>${code === null ? "Incomplete comparison" : categories[code]}</strong>
+    ${code !== null && !incomplete && positions.get(code)! > 8 ? `<small>Rank ${positions.get(code)} for ${metals[s.metal].toLowerCase()}</small>` : ""}
+    ${ores.map(({ metal }) => `<button data-leader="${metal}" aria-pressed="${s.metal === metal}">${metals[metal]}</button>`).join(" ")}
+  </div>`,
+  ).join("");
   const shown = rows.filter(
-    ({ code }, i) => i < 8 || leaders.has(code) || code === s.category,
+    ({ code }, i) => i < 8 || groups.has(code) || code === s.category,
   );
   const lo = Math.min(0, ...shown.map(({ cell }) => cell.t ?? 0));
   const hi = Math.max(0, ...shown.map(({ cell }) => cell.t ?? 0));
@@ -53,14 +64,16 @@ export function overview(data: Data, s: State) {
       : `${metals[s.metal]} · In ${s.year}, EU demand accounted for <strong>${tonnes(total)}</strong> of ore before refining. <strong>${categories[best.code]}</strong> ranked first at <strong>${tonnes(best.cell)}</strong> (${share(shareOfTotal)}).`;
   const gold = product(data, { ...s, metal: "gold" });
   const goldShare = share(ratio(gold.CPA_C31_32, gold.TOTAL));
-  const chart = `<div class="matrix-head"><div><b>Final use</b><span>Million tonnes (Mt)</span></div>
+  const chart = `<div class="matrix-head"><div><b>Final use · top eight</b><span>Million tonnes (Mt)</span></div>
  <div class="ore-head">${columns.map(({ metal }) => `<span data-ore="${metal}" class="${s.metal === metal ? "active" : ""}">${oreNames[metal]}</span>`).join("")}</div></div>
  ${shown
-   .map(({ code, cell }) => {
+   .map(({ code, cell }, index) => {
      const t = cell.t ?? 0;
-     return `<div class="matrix-row">
+     const extra = index >= 8;
+     return `${index === 8 ? '<div class="rank-break"><span class="dots-key">Other ore leaders or selected use</span><span class="compact-only">Your selection</span></div>' : ""}
+     <div class="matrix-row${extra ? " extra" : ""}">
  <button class="use" data-use="${code}" aria-pressed="${s.category === code}">
- <span>${categories[code]}</span><span class="track"><i style="left:${Math.min(pos(0), pos(t))}%;width:${Math.abs(pos(t) - pos(0))}%"></i></span>
+ <span>${rank(code)}${categories[code]}</span><span class="track"><i style="left:${Math.min(pos(0), pos(t))}%;width:${Math.abs(pos(t) - pos(0))}%"></i></span>
  <b>${tonnes(cell)}</b></button>
  <div class="dots">${columns
    .map(({ metal, row, top }) => {
@@ -72,7 +85,8 @@ export function overview(data: Data, s: State) {
    })
    .join("")}</div></div>`;
    })
-   .join("")}`;
+   .join("")}
+   <div class="compact-only leaders"><h3>Which use leads for each ore in ${s.year}?</h3>${compact}</div>`;
   const selected = categories[s.category];
   const details = columns
     .map(
@@ -87,6 +101,6 @@ export function overview(data: Data, s: State) {
     chart,
     goldShare,
     details: `<table><caption>${selected} · share of each ore’s EU footprint in ${s.year}</caption><thead><tr><th>Ore</th><th>Share</th><th>Leading use</th></tr></thead><tbody>${details}</tbody></table>`,
-    table: `<table><caption>${metals[s.metal]} · EU · ${s.year}${incomplete ? " · Incomplete ranking" : ""}</caption><thead><tr><th>Final use</th><th>Tonnes</th><th>Share</th></tr></thead><tbody>${rows.map(({ code, cell }) => `<tr data-row="${code}" class="${code === s.category ? "selected" : ""}"><th scope="row">${categories[code]}</th><td>${exact(cell)}</td><td>${share(ratio(cell, total))}</td></tr>`).join("")}</tbody></table>`,
+    table: `<table><caption>${metals[s.metal]} · EU · ${s.year}${incomplete ? " · Incomplete ranking" : ""}</caption><thead><tr><th>Rank</th><th>Final use</th><th>Tonnes</th><th>Share</th></tr></thead><tbody>${rows.map(({ code, cell }) => `<tr data-row="${code}" class="${code === s.category ? "selected" : ""}"><td>${incomplete ? "—" : positions.get(code)}</td><th scope="row">${categories[code]}</th><td>${exact(cell)}</td><td>${share(ratio(cell, total))}</td></tr>`).join("")}</tbody></table>`,
   };
 }

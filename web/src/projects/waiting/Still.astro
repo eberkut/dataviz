@@ -151,6 +151,11 @@ const initial = compare(data[10][9]);
             <span id="still-max"></span>
           </div>
         </div>
+        <p id="still-leverage" hidden>
+          The 33 tasks with fewer than ten ongoing runs account for just 120 of
+          4,040 runs. Their weight jumps from 3% to 42% when tasks count
+          equally. Restarting led on 22 of them and tied on the rest.
+        </p>
         <p id="still-range"></p>
       </div>
       <p>
@@ -452,6 +457,7 @@ const initial = compare(data[10][9]);
     el("run-gap").textContent = signed(gap);
     el("task-gap").textContent = signed(equal);
 
+    el("leverage").hidden = elapsed !== 30 || left !== 10;
     el("range").textContent =
       elapsed === 0
         ? "At the start, every run plays both roles equally often."

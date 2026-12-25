@@ -546,6 +546,8 @@ async function render(firstView = false) {
     : undefined;
   if (other)
     el("pair").innerHTML = pair(site, result, other.site, other.result, state);
+  if (firstView && other && location.hash === "#pair")
+    el("pair").scrollIntoView();
   if (result.coverage.eligible) {
     el("png").hidden = el("svg").hidden = false;
     image = () =>
@@ -586,6 +588,7 @@ select("flex").onchange = () => {
   });
 };
 input("later").onchange = () => update({ later: input("later").checked });
+input("departure").onchange = nav.flush;
 input("departure").oninput = () =>
   update({ departure: input("departure").valueAsNumber }, true);
 el("earlier").onclick = () => update({ departure: state.departure - 6 });

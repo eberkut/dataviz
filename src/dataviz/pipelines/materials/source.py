@@ -260,6 +260,11 @@ class Materials(BaseModel):
             raise ValueError("Invalid Eurostat provenance")
         _check_table(self.products, PRODUCTS, self.retrieved)
         _check_table(self.countries, COUNTRIES, self.retrieved)
+        for year in self.products.keys() & self.countries.keys():
+            _reconcile(
+                self.products[year]["MF2"]["TOTAL"],
+                [row["RMC"] for row in self.countries[year].values()],
+            )
         if str(self.latest) != self.edition or self.latest != latest_common(
             self.products, self.countries
         ):

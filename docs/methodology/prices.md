@@ -66,7 +66,11 @@ beside each bar show how much evidence supports it.
 Each series uses its own weeks. From **Toute l’année**, selecting a product opens its month
 with the most comparable weeks, using the earliest calendar month to break ties. Selecting a
 month first opens that month instead. The table gives direct access to every observed pairing.
-Hatching marks cells with fewer than five comparable weeks.
+Hatching marks cells with fewer than five comparable weeks. Both monthly overviews show the
+last year with a comparison if neither of the two most recent completed occurrences of that
+month had a pair. A month closes with its last survey Thursday. For example, on 17 December
+2026 the two completed Decembers are 2024 and 2025. The rule uses the edition’s final Thursday,
+so an archived result keeps the same label.
 The catalogue always compares prices at zero premium. The product view lets you change it.
 
 ## Compare months and products

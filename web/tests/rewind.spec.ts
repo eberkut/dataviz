@@ -170,3 +170,16 @@ test("changing the cap keeps the slider under the pointer as counts wrap", async
     }
   }
 });
+
+test("a flat step can conceal two changes", async ({ page }) => {
+  await page.goto(route);
+  await expect(page.locator("#rw-offset")).toBeHidden();
+  await page.locator("#rw-reveal").click();
+  await page.locator("#rw-offset").click();
+  await expect(page.locator("#rw-step")).toBeFocused();
+  await expect(page.locator("#rw-pair")).toHaveText("Step 41 → 42");
+  await expect(page.locator("#rw-gained")).toHaveText("1");
+  await expect(page.locator("#rw-lost")).toHaveText("1");
+  await expect(page.locator("#rw-number")).toHaveText("42");
+  await expect(page.locator("#rw-count")).toContainText("130");
+});

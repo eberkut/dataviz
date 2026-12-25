@@ -130,7 +130,16 @@ function render() {
 function restore() {
   nav.cancel();
   const params = new URLSearchParams(location.search);
-  state = readState(params, data);
+  const restored = readState(params, data);
+  // A shared URL describes only the visible view. Keep the other view in this tab.
+  if (state) {
+    if (restored.view === "products") restored.country = state.country;
+    else {
+      restored.metal = state.metal;
+      restored.category = state.category;
+    }
+  }
+  state = restored;
   const stale =
     (params.has("edition") && params.get("edition") !== data.edition) ||
     (params.has("sha256") && params.get("sha256") !== digest);
@@ -169,12 +178,17 @@ get("gold-link").onclick = () => {
   metalMenu.focus({ preventScroll: true });
   metalMenu.scrollIntoView({ block: "start" });
 };
-get("silver-link").onclick = () => {
-  const year = data.latestCommonYear;
-  const category = ranked(data, { metal: "silver", year })[0].code;
-  update({ metal: "silver", category, year });
+function showHistory(metal: Metal, year: number, category: Category) {
+  update({ metal, year, category });
   get("history").querySelector("h2")!.focus({ preventScroll: true });
   get("history").scrollIntoView({ block: "start" });
+}
+document
+  .getElementById("mining-link")
+  ?.addEventListener("click", () => showHistory("uranium", 2020, "CPA_B"));
+get("silver-link").onclick = () => {
+  const year = data.latestCommonYear;
+  showHistory("silver", year, ranked(data, { metal: "silver", year })[0].code);
 };
 metalMenu.onchange = () => update({ metal: metalMenu.value as Metal });
 category.onchange = () => update({ category: category.value as Category });
@@ -234,6 +248,20 @@ chart.onkeydown = (event) => {
   }
 };
 chart.onclick = (event) => {
+  const leader =
+    event.target instanceof HTMLButtonElement && event.target.dataset.leader;
+  if (leader) {
+    const metal = leader as Metal;
+    update({
+      metal,
+      category: ranked(data, { metal, year: state.year })[0].code,
+    });
+    chart
+      .querySelector<HTMLButtonElement>(".use")!
+      .focus({ preventScroll: true });
+    get("lead").scrollIntoView({ block: "start" });
+    return;
+  }
   const target =
     event.target instanceof Element &&
     event.target.closest<HTMLButtonElement>("button[data-use]");
@@ -295,6 +323,7 @@ get("country-chart").onclick = (event) => {
 };
 country.onchange = () => update({ country: country.value as Country });
 
+slider.onchange = nav.flush;
 slider.oninput = () => update({ year: slider.valueAsNumber }, true);
 get("earlier-year").onclick = () => {
   if (state.year > firstYear) update({ year: state.year - 1 });

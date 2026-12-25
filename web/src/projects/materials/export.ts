@@ -224,7 +224,7 @@ export function materialsImage(data: Data, s: State, digest: string) {
   const { height, title, dataset, content } = productView
     ? products(data, s)
     : byCountry(data, s);
-  const h = height + 185;
+  const h = height + 223;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${h}" viewBox="0 0 1200 ${h}" font-family="Arial,sans-serif" font-size="26" fill="${ink}" lang="en">
     <title>What We Unearth · ${title} · ${s.year}</title>
     <rect width="1200" height="${h}" fill="${paper}"/>
@@ -233,12 +233,13 @@ export function materialsImage(data: Data, s: State, digest: string) {
     <text x="60" y="111" font-family="Georgia,serif" font-size="55" font-weight="bold">${title}</text>
     ${content}
     <g transform="translate(0 ${height})" font-size="21">
-      <rect width="1200" height="185" fill="${ink}"/>
+      <rect width="1200" height="223" fill="${ink}"/>
       <g fill="${paper}">
         <text x="60" y="38">${productView ? "These estimates measure gross ore before refining and exclude waste rock." : "The comparison does not measure imports, dependence or self-sufficiency."}</text>
         <text x="60" y="76">Eurostat · doi:10.2908/${dataset} · Accessed ${data.retrieved} · Author’s calculations</text>
         <text x="60" y="114">Years ${firstYear}–${data.latestCommonYear} · Latest common year ${data.latestCommonYear} · SHA-256 ${digest.slice(0, 12)}</text>
-        <text x="60" y="152" font-weight="bold">eberkut.github.io/dataviz/what-we-unearth/</text>
+        <text x="60" y="152">Eurostat is not responsible for these calculations or their interpretation.</text>
+        <text x="60" y="190" font-weight="bold">eberkut.github.io/dataviz/what-we-unearth/</text>
       </g>
     </g>
   </svg>`;

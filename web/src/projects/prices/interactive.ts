@@ -7,6 +7,7 @@ import {
   individual,
   comparisonCounts,
   courgettePack,
+  lastComparisonYear,
   latestObservation,
   descriptions,
   showKey,
@@ -113,7 +114,9 @@ function showMonth(value: string) {
     const view = individual(initial, link.dataset.key!, target);
     link.href = queryOf(view, data.edition, digest);
     link.title = "Voir les prix · " + months[target - 1];
-    const { total, count, result } = totals(observations(data, view, month));
+    const { total, count, result, valid } = totals(
+      observations(data, view, month),
+    );
     link.querySelector(".spoken")!.textContent =
       (month ? months[month - 1] + " · " : "") + result;
     link.querySelector(".monthly-count")!.textContent = total
@@ -125,10 +128,19 @@ function showMonth(value: string) {
     );
     link.classList.toggle("absent", !total);
     const note = link.querySelector("small")!;
-    note.hidden = total >= 5;
-    note.textContent = total
-      ? "Moins de cinq semaines"
-      : "Aucune semaine comparable";
+    const year = month
+      ? lastComparisonYear(data.weeks.at(-1)!, valid.at(-1)?.date)
+      : "";
+    const size =
+      total < 5
+        ? total
+          ? "Moins de cinq semaines"
+          : "Aucune semaine comparable"
+        : "";
+    note.textContent = [size, year && "Dernière comparaison en " + year]
+      .filter(Boolean)
+      .join(" · ");
+    note.hidden = !note.textContent;
   }
 }
 market.onchange = () => {
@@ -179,6 +191,10 @@ function fromUrl(event?: PopStateEvent) {
     link.href = overview ? overviewUrl() : queryOf(state, data.edition, digest);
   if (!overview) render();
   else updateMarket(true);
+  if (!overview && location.hash === "#paired" && pair) {
+    element<HTMLDetailsElement>("paired").open = true;
+    element("paired").scrollIntoView();
+  }
   if (location.hash === "#sources") sources.open = true;
   const focusId = event
     ? event.state?.focusId

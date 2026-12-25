@@ -30,6 +30,7 @@ Save the two original responses as
 `env_ac_rmefd.tsv.gz` and `env_ac_rme.tsv.gz` in the same folder outside Git. Set `ARCHIVE` to
 that folder and `RETRIEVED` to their original UTC date in `YYYY-MM-DD` format. Compare the
 SHA-256 digests of the **decompressed** tables with `tsvSha256` in the corresponding manifest.
+Keep the matching manifest alongside the responses as a dated receipt.
 Eurostat can revise an existing year at the same URL.
 
 ```bash
@@ -75,11 +76,14 @@ before changing the [reference results](../../tests/integration/test_materials_r
 Review negative product values against the changes in inventories and valuables
 (`RMC_P52_53`) in the source. Keep their signs.
 
-If validation fails, keep the current edition. Check the source dimensions, units, codes and
-time coverage. A missing series, duplicate key, unknown flag or loss of a previously available
-value blocks the refresh. National estimates and totals across all products must be nonnegative.
-If a [reconciliation check](../methodology/materials.md#check-the-download) fails, look for a
-classification change or omitted product before revising the parser.
+If validation fails, keep the current edition. Check the source dimensions, units, codes and time
+coverage. A missing series, duplicate key, unknown flag or loss of a previously available value
+blocks the refresh. National estimates and totals across all products must be nonnegative. If a
+[reconciliation check](../methodology/materials.md#check-the-download) fails, look for a
+classification change, an omitted product or a revision published in only one table. When the
+product file changes,
+[recheck the mining example](../methodology/materials.md#why-mining-led-for-uranium-and-thorium-in-2020)
+before restoring its annotation.
 
 ## Select the reviewed files
 

@@ -47,11 +47,29 @@ export function individual(state: State, key: string, month: number): State {
     pack: pack ?? "vrac",
   };
 }
+// A survey month closes when the next survey Thursday falls outside it.
+export function lastComparisonYear(end: string, latest?: string) {
+  if (!latest) return null;
+  const next = new Date(end);
+  next.setUTCDate(next.getUTCDate() + 7);
+  const year = Number(latest.slice(0, 4));
+  const month = Number(latest.slice(5, 7));
+  const complete = next.getUTCFullYear() - Number(month > next.getUTCMonth());
+  return year < complete - 1 ? year : null;
+}
+
 export function seriesCalendar(data: Data, key: string) {
   const rows = observations(data, individual(initial, key, initial.month));
-  const byMonth = months.map((_, i) =>
-    totals(rows.filter((row) => row.month === i + 1)),
-  );
+  const byMonth = months.map((_, i) => {
+    const sample = totals(rows.filter((row) => row.month === i + 1));
+    return {
+      ...sample,
+      recency: lastComparisonYear(
+        data.weeks.at(-1)!,
+        sample.valid.at(-1)?.date,
+      ),
+    };
+  });
   const support = byMonth.map((item) => item.total);
   const best = support.indexOf(Math.max(...support)) + 1;
   return { rows, annual: totals(rows), byMonth, best };
