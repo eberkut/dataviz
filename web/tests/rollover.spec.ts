@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect } from "@playwright/test";
+import preparedBuild from "../.prepared/build.json" with { type: "json" };
 import { snapshot } from "../src/projects/prices/schema";
 import { prices, test, waitForPrices } from "./site";
 
@@ -68,7 +69,7 @@ function build(root: string) {
       profile: "production",
       revision: "synthetic",
       datasets: {
-        ...JSON.parse(readFileSync(".prepared/build.json", "utf8")).datasets,
+        ...preparedBuild.datasets,
         prices: { edition: data.edition, sha256 },
       },
     }),
@@ -84,16 +85,16 @@ function build(root: string) {
   );
 }
 
+test.skip(preparedBuild.profile !== "fixtures", "Uses the frozen edition");
+test.skip(
+  ({ browserName }) => browserName !== "chromium",
+  "Chromium rollover check",
+);
+
 test("fixture layout at the seventh ring and year boundary", async ({
   page,
-  browserName,
   baseURL,
 }) => {
-  test.skip(
-    browserName !== "chromium" ||
-      JSON.parse(readFileSync(".prepared/build.json", "utf8")).profile !==
-        "fixtures",
-  );
   test.setTimeout(90000);
   const temp = mkdtempDisposableSync(join(tmpdir(), "prices-"));
   try {

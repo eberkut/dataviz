@@ -191,15 +191,15 @@ test("the two opening rows align common weeks and follow the mobile slider", asy
 test("the alternative format keeps the current market order through history", async ({
   page,
 }) => {
-  await openPrices(page);
-  await page.locator("#mois").selectOption("8");
-  const shortcut = page.locator("#independent");
   const august = comparisonWeeks("08");
   test.skip(
     august.some((w) => !w.loose.includes(null)) ||
       !august.some((w) => !w.net.includes(null)),
     "August needs net prices only",
   );
+  await openPrices(page);
+  await page.locator("#mois").selectOption("8");
+  const shortcut = page.locator("#independent");
   await expect(shortcut).toBeVisible();
   const sort = page.locator("#sort");
   for (const choice of ["name", "share"]) {

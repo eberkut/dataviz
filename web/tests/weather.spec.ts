@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect } from "@playwright/test";
+import { expectAccessible } from "./accessibility";
 import { test } from "./site";
-import { path, production as full } from "./weather-helpers";
+import { path } from "./weather-helpers";
+import { production, productionTest } from "./prepared";
 
-const site = full ? "La Rochelle" : "Lanvéoc";
+const site = production ? "La Rochelle" : "Lanvéoc";
 
 test("the historical result and the quality sensitivity agree before scripts run", async ({
   browser,
@@ -15,14 +16,14 @@ test("the historical result and the quality sensitivity agree before scripts run
     await page.goto(path);
     await expect(page.locator("#period")).toContainText(site);
     await expect(page.locator("#answer strong")).toHaveText(
-      full ? ["97", "110", "133"] : ["90", "103", "121"],
+      production ? ["97", "110", "133"] : ["90", "103", "121"],
     );
     const example = page.locator("#detail");
     await expect(example.locator("strong")).toHaveText(["Pluie", "Au sec"]);
     await expect(example.locator("b")).toHaveText(
-      full ? "11 janvier 2016" : "15 janvier 2008",
+      production ? "11 janvier 2016" : "15 janvier 2008",
     );
-    if (full) {
+    if (production) {
       await expect(example).toContainText("9 h – 12 h");
       await expect(example.locator("svg path").first()).toHaveAttribute(
         "d",
@@ -87,97 +88,94 @@ test("weather answers stay legible and date changes reuse the opening observatio
   await page.locator("#broaden").click();
   await expect(page.locator("#answer strong")).toHaveCount(3);
   expect(grids).toHaveLength(1);
-  if (browserName === "chromium") {
-    const audit = await new AxeBuilder({ page }).analyze();
-    expect(
-      audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
-    ).toEqual([]);
-  }
+  if (browserName === "chromium") await expectAccessible(page);
 });
 
-test("a commune search stays local and comparisons count only shared dates", async ({
-  page,
-}) => {
-  test.skip(!full);
-  await page.goto(path);
-  await page.locator("#find-other").click();
-  await expect(page.locator("#matches button").first()).toBeVisible();
-  await page.locator("#locator").scrollIntoViewIfNeeded();
-  await expect(page.locator("#locator [data-site]")).toHaveCount(804);
-  await expect(page.locator("#finder-status")).not.toContainText("Chargement");
-  const requests: string[] = [];
-  page.on("request", (r) => requests.push(r.url()));
-  await page.locator("#query").fill("97400");
-  await page.locator("#places button").first().click();
-  await expect(page.locator("#finder-status")).toContainText(
-    "France métropolitaine",
-  );
-  await expect(page.locator("#matches button")).toHaveCount(0);
-  await page.locator("#locator select").selectOption("94");
-  await expect(page.locator("#locator [data-site]")).toHaveCount(15);
-  await page.locator("#query").fill("75014");
-  await page.locator("#places button").first().press("Enter");
-  const match = page.locator("#matches button").first();
-  await expect(match).toContainText("136/140");
-  expect(requests).toEqual([]);
-  await match.press("Enter");
-  const pair = page.locator("#pair");
-  await expect(pair.locator("td")).toHaveText([
-    "95",
-    "108",
-    "108",
-    "118",
-    "129",
-    "129",
-  ]);
-  await expect(pair.locator("caption")).toContainText("136 dates communes");
-  await expect(pair.locator(".overlap")).toContainText("123 jours sur 136");
-  await expect(pair.locator(".overlap")).toContainText("116 jours");
-  await expect(pair.locator(".overlap")).toContainText("16 janvier 2008");
-  await expect(pair.locator(".overlap")).toContainText(
-    "Aucune heure de départ ne convenait aux deux stations",
-  );
-  await expect(pair.locator(".overlap")).toContainText("13 h 12–15 h");
-  await expect(pair.locator(".overlap")).toContainText("9 h–13 h 06");
-  await expect(pair.locator(".exceptions b")).toHaveText([
-    "6 jours",
-    "6 jours",
-    "1 jour",
-  ]);
-  const dates = pair.locator("#paired-date");
-  await expect(dates.locator("option")).toHaveCount(19);
-  const exclusive = await dates
-    .locator("optgroup")
-    .nth(1)
-    .locator("option")
-    .first()
-    .getAttribute("value");
-  await dates.selectOption(exclusive!);
-  await expect(dates).toBeFocused();
-  await expect(pair.locator(".paired-day")).toContainText(
-    "Paris–Montsouris · aucun départ au sec",
-  );
-  await expect(page.locator("#calendar [aria-pressed=true]")).toHaveAttribute(
-    "data-date",
-    exclusive!,
-  );
-  await page.locator("#flex").selectOption("0");
-  await expect(pair.locator("tbody th")).toHaveText([
-    /Heure fixe.*À 10 h/,
-    /Avec votre marge.*À 10 h/,
-    /Sans contrainte.*De 9 h à 15 h/,
-  ]);
-  await page.reload();
-  await expect(pair).toContainText("Paris–Montsouris");
-  const download = page.waitForEvent("download");
-  await page.locator("#svg").click();
-  const svg = readFileSync(await (await download).path(), "utf8");
-  expect(svg).toContain("136 sur 140");
-  expect(svg).toContain("123 j sur 136");
-  expect(svg).toContain("116 j");
-  expect(svg).toContain("Horaires différents nécessaires · 7 j");
-  expect(svg).not.toContain("Étude locale");
-});
+productionTest(
+  "a commune search stays local and comparisons count only shared dates",
+  async ({ page }) => {
+    await page.goto(path);
+    await page.locator("#find-other").click();
+    await expect(page.locator("#matches button").first()).toBeVisible();
+    await page.locator("#locator").scrollIntoViewIfNeeded();
+    await expect(page.locator("#locator [data-site]")).toHaveCount(804);
+    await expect(page.locator("#finder-status")).not.toContainText(
+      "Chargement",
+    );
+    const requests: string[] = [];
+    page.on("request", (r) => requests.push(r.url()));
+    await page.locator("#query").fill("97400");
+    await page.locator("#places button").first().click();
+    await expect(page.locator("#finder-status")).toContainText(
+      "France métropolitaine",
+    );
+    await expect(page.locator("#matches button")).toHaveCount(0);
+    await page.locator("#locator select").selectOption("94");
+    await expect(page.locator("#locator [data-site]")).toHaveCount(15);
+    await page.locator("#query").fill("75014");
+    await page.locator("#places button").first().press("Enter");
+    const match = page.locator("#matches button").first();
+    await expect(match).toContainText("136/140");
+    expect(requests).toEqual([]);
+    await match.press("Enter");
+    const pair = page.locator("#pair");
+    await expect(pair.locator("td")).toHaveText([
+      "95",
+      "108",
+      "108",
+      "118",
+      "129",
+      "129",
+    ]);
+    await expect(pair.locator("caption")).toContainText("136 dates communes");
+    await expect(pair.locator(".overlap")).toContainText("123 jours sur 136");
+    await expect(pair.locator(".overlap")).toContainText("116 jours");
+    await expect(pair.locator(".overlap")).toContainText("16 janvier 2008");
+    await expect(pair.locator(".overlap")).toContainText(
+      "Aucune heure de départ ne convenait aux deux stations",
+    );
+    await expect(pair.locator(".overlap")).toContainText("13 h 12–15 h");
+    await expect(pair.locator(".overlap")).toContainText("9 h–13 h 06");
+    await expect(pair.locator(".exceptions b")).toHaveText([
+      "6 jours",
+      "6 jours",
+      "1 jour",
+    ]);
+    const dates = pair.locator("#paired-date");
+    await expect(dates.locator("option")).toHaveCount(19);
+    const exclusive = await dates
+      .locator("optgroup")
+      .nth(1)
+      .locator("option")
+      .first()
+      .getAttribute("value");
+    await dates.selectOption(exclusive!);
+    await expect(dates).toBeFocused();
+    await expect(pair.locator(".paired-day")).toContainText(
+      "Paris–Montsouris · aucun départ au sec",
+    );
+    await expect(page.locator("#calendar [aria-pressed=true]")).toHaveAttribute(
+      "data-date",
+      exclusive!,
+    );
+    await page.locator("#flex").selectOption("0");
+    await expect(pair.locator("tbody th")).toHaveText([
+      /Heure fixe.*À 10 h/,
+      /Avec votre marge.*À 10 h/,
+      /Sans contrainte.*De 9 h à 15 h/,
+    ]);
+    await page.reload();
+    await expect(pair).toContainText("Paris–Montsouris");
+    const download = page.waitForEvent("download");
+    await page.locator("#svg").click();
+    const svg = readFileSync(await (await download).path(), "utf8");
+    expect(svg).toContain("136 sur 140");
+    expect(svg).toContain("123 j sur 136");
+    expect(svg).toContain("116 j");
+    expect(svg).toContain("Horaires différents nécessaires · 7 j");
+    expect(svg).not.toContain("Étude locale");
+  },
+);
 
 test("a refreshed directory cannot mix editions even when the opening grid is unchanged", async ({
   page,
@@ -198,33 +196,33 @@ test("a refreshed directory cannot mix editions even when the opening grid is un
   await expect(page.locator("#matches button").first()).toBeVisible();
 });
 
-test("shared dates and stations survive a delayed directory", async ({
-  page,
-}) => {
-  test.skip(!full);
-  const gate = Promise.withResolvers<void>();
-  await page.route("**/directory.json", async (route) => {
-    await gate.promise;
-    await route.continue();
-  });
-  await page.goto(
-    path + "?station=75114001&comparer=29120001&date=06-10&duree=240",
-  );
-  try {
-    await page.locator("#customize summary").click();
-    await expect(page.locator("#find-station")).toBeHidden();
-    await expect(page.locator("#duration")).toBeDisabled();
-    await expect(page.locator("#duration")).toHaveValue("240");
-    await expect(page.locator("#reset")).toBeEnabled();
-  } finally {
-    gate.resolve();
-  }
-  await page.locator("#duration").selectOption("120");
-  await expect(page.locator("#pair")).toContainText("Lanvéoc");
-  await expect(page.locator("#period")).toContainText("Paris–Montsouris");
-  await expect(page.locator("#period")).toContainText("10 juin");
-  await expect(page).toHaveURL(/duree=120/);
-});
+productionTest(
+  "shared dates and stations survive a delayed directory",
+  async ({ page }) => {
+    const gate = Promise.withResolvers<void>();
+    await page.route("**/directory.json", async (route) => {
+      await gate.promise;
+      await route.continue();
+    });
+    await page.goto(
+      path + "?station=75114001&comparer=29120001&date=06-10&duree=240",
+    );
+    try {
+      await page.locator("#customize summary").click();
+      await expect(page.locator("#find-station")).toBeHidden();
+      await expect(page.locator("#duration")).toBeDisabled();
+      await expect(page.locator("#duration")).toHaveValue("240");
+      await expect(page.locator("#reset")).toBeEnabled();
+    } finally {
+      gate.resolve();
+    }
+    await page.locator("#duration").selectOption("120");
+    await expect(page.locator("#pair")).toContainText("Lanvéoc");
+    await expect(page.locator("#period")).toContainText("Paris–Montsouris");
+    await expect(page.locator("#period")).toContainText("10 juin");
+    await expect(page).toHaveURL(/duree=120/);
+  },
+);
 
 test("a later-only departure at the end of the day explains the unrestricted benchmark", async ({
   page,
@@ -241,20 +239,23 @@ test("a later-only departure at the end of the day explains the unrestricted ben
   ]);
 });
 
-test("an already optimal delay-only start stays selected in Nice and in the image", async ({
-  page,
-}) => {
-  test.skip(!full, "Uses the metropolitan edition");
-  await page.goto(path + "?station=06088007&depart=10-18&retard=1");
-  await expect(page.locator("#explain")).toContainText("10 h 18 · 106 jours");
-  await expect(page.locator("#best")).toHaveAttribute("aria-disabled", "true");
-  const download = page.waitForEvent("download");
-  await page.locator("#svg").click();
-  const svg = readFileSync(await (await download).path(), "utf8");
-  expect(svg).toContain("10 h 18 · 106 j");
-  expect(svg).not.toContain("9 h 12");
-  expect(svg).toContain("ex æquo");
-});
+productionTest(
+  "an already optimal delay-only start stays selected in Nice and in the image",
+  async ({ page }) => {
+    await page.goto(path + "?station=06088007&depart=10-18&retard=1");
+    await expect(page.locator("#explain")).toContainText("10 h 18 · 106 jours");
+    await expect(page.locator("#best")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    const download = page.waitForEvent("download");
+    await page.locator("#svg").click();
+    const svg = readFileSync(await (await download).path(), "utf8");
+    expect(svg).toContain("10 h 18 · 106 j");
+    expect(svg).not.toContain("9 h 12");
+    expect(svg).toContain("ex æquo");
+  },
+);
 
 test("links detect revised data even within the same reporting period", async ({
   page,
@@ -276,20 +277,20 @@ test("links detect revised data even within the same reporting period", async ({
   await expect(page.locator("#notice")).toContainText("données diffèrent");
 });
 
-test("a station with a single usable date offers it without silently changing the selection", async ({
-  page,
-}) => {
-  test.skip(!full, "Uses the metropolitan edition");
-  await page.goto(path + "?station=07228001");
-  await expect(page.locator("#answer")).toContainText("Trop peu");
-  const button = page.locator("#broaden");
-  await expect(button).toContainText("13 février");
-  await button.click();
-  await expect(page.locator("#period")).toContainText("16 sur 20");
-  await expect(page.locator("#score-title")).toBeFocused();
-  await page.goBack();
-  await expect(button).toBeVisible();
-});
+productionTest(
+  "a station with a single usable date offers it without silently changing the selection",
+  async ({ page }) => {
+    await page.goto(path + "?station=07228001");
+    await expect(page.locator("#answer")).toContainText("Trop peu");
+    const button = page.locator("#broaden");
+    await expect(button).toContainText("13 février");
+    await button.click();
+    await expect(page.locator("#period")).toContainText("16 sur 20");
+    await expect(page.locator("#score-title")).toBeFocused();
+    await page.goBack();
+    await expect(button).toBeVisible();
+  },
+);
 
 test("an unsupported delay-only parameter cannot silently change the allowed times", async ({
   page,
@@ -301,18 +302,20 @@ test("an unsupported delay-only parameter cannot silently change the allowed tim
   }
 });
 
-test("a peak at the ceiling leaves its label readable", async ({ page }) => {
-  test.skip(!full, "Uses the Ajaccio summer observations");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(
-    path + "?station=20004002&date=08-15&duree=60&depart=15-00&retard=1",
-  );
-  await expect(page.locator("#period")).toContainText(/Ajaccio/i);
-  await expect(page.locator(".ceiling span")).toContainText("140 jours");
-  const label = await page.locator(".ceiling span").boundingBox();
-  const marker = await page.locator(".plot .peak").boundingBox();
-  expect(label!.y + label!.height).toBeLessThan(marker!.y);
-});
+productionTest(
+  "a peak at the ceiling leaves its label readable",
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(
+      path + "?station=20004002&date=08-15&duree=60&depart=15-00&retard=1",
+    );
+    await expect(page.locator("#period")).toContainText(/Ajaccio/i);
+    await expect(page.locator(".ceiling span")).toContainText("140 jours");
+    const label = await page.locator(".ceiling span").boundingBox();
+    const marker = await page.locator(".plot .peak").boundingBox();
+    expect(label!.y + label!.height).toBeLessThan(marker!.y);
+  },
+);
 
 test("every complete day has one outcome and opens its own rainfall", async ({
   page,
@@ -321,15 +324,19 @@ test("every complete day has one outcome and opens its own rainfall", async ({
   const field = page.locator("#day-field:not([inert])");
   await expect(field.locator("button")).toHaveCount(140);
   await expect(field.locator(".day-grid .shift")).toHaveCount(13);
-  await expect(field.locator(".day-grid .beyond")).toHaveCount(full ? 23 : 18);
-  await expect(field.locator(".day-grid .rain")).toHaveCount(full ? 7 : 19);
+  await expect(field.locator(".day-grid .beyond")).toHaveCount(
+    production ? 23 : 18,
+  );
+  await expect(field.locator(".day-grid .rain")).toHaveCount(
+    production ? 7 : 19,
+  );
   const start = field.locator('button[tabindex="0"]');
   await expect(start).toHaveCount(1);
   await start.press("Home");
   await start.press("Enter");
   await expect(page.locator("#detail")).toContainText("10 janvier 2006");
   await expect(page).toHaveURL(/jour=2006-01-10/);
-  const early = full ? "2016-01-11" : "2008-01-15";
+  const early = production ? "2016-01-11" : "2008-01-15";
   await field.locator('[data-date="' + early + '"]').click();
   await expect(page.locator("#detail")).toContainText("Au sec");
   await expect(page.locator("#calendar [aria-pressed=true]")).toHaveAttribute(
@@ -374,7 +381,7 @@ test("the day grid follows visible rows and columns without wrapping at the edge
 test("the sources footer keeps the selected stations and quality figures", async ({
   page,
 }) => {
-  const stations = full
+  const stations = production
     ? "station=75114001&comparer=17300009"
     : "station=29163003&comparer=29120001";
   await page.goto(path + "?" + stations + "&date=07-15&depart=12-00");
@@ -401,10 +408,12 @@ test("a committed departure survives immediate reload", async ({ page }) => {
   await expect(slider).toHaveValue("606");
 });
 
-test("the six-minute comparison opens on the shared date", async ({ page }) => {
-  test.skip(!full);
-  await page.goto(path);
-  await page.getByRole("link", { name: /à six minutes près/ }).click();
-  await expect(page.locator("#pair")).toContainText(/13 h 06|13:06/);
-  await expect(page.locator("#pair")).toContainText(/13 h 12|13:12/);
-});
+productionTest(
+  "the six-minute comparison opens on the shared date",
+  async ({ page }) => {
+    await page.goto(path);
+    await page.getByRole("link", { name: /à six minutes près/ }).click();
+    await expect(page.locator("#pair")).toContainText(/13 h 06|13:06/);
+    await expect(page.locator("#pair")).toContainText(/13 h 12|13:12/);
+  },
+);

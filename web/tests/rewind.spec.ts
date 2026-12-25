@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
+import { expectAccessible } from "./accessibility";
 import { blockedScripts, test } from "./site";
 
 const route = "are-we-there-yet/rewind/";
@@ -67,10 +67,7 @@ test("Rewind restores framework at narrow widths with accessible lane details", 
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
-  const audit = await new AxeBuilder({ page }).include(".rewind").analyze();
-  expect(
-    audit.violations.filter((v) => ["critical", "serious"].includes(v.impact!)),
-  ).toEqual([]);
+  await expectAccessible(page, { scope: ".rewind", seriousOnly: true });
   await page.getByLabel("Agent framework").selectOption("mini");
   await expect(page.locator("#rw-result")).toBeEmpty();
   await expect(page.locator("#rw-history")).toContainText("31–40 fail");

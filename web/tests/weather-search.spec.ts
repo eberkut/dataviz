@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
+import { expectAccessible } from "./accessibility";
 import { test } from "./site";
-import { openWeather, path, production, offline } from "./weather-helpers";
-import { AxeBuilder } from "@axe-core/playwright";
+import { openWeather, path, offline } from "./weather-helpers";
+import { production } from "./prepared";
 
 test.skip(!production, "Uses the full station directory and commune search");
 const initial = "La Rochelle";
@@ -254,12 +255,7 @@ test("the open search has accessible names and controls", async ({
   await page.locator("#find-station summary").click();
   await expect(page.locator("#locator select option")).toHaveCount(14);
   expect(requests.filter((p) => p.endsWith(".bin"))).toHaveLength(1);
-  expect(
-    (await new AxeBuilder({ page }).analyze()).violations.map((v) => [
-      v.id,
-      v.nodes.map((n) => n.target),
-    ]),
-  ).toEqual([]);
+  await expectAccessible(page);
 });
 
 test("pinning another point preserves the nearest eligible station", async ({

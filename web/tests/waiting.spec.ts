@@ -145,13 +145,10 @@ for (const [path, query, result, answer] of [
     path + " labels the example and retries the original shared view",
     async ({ page }) => {
       const url = root + path + "/?edition=2026-12&" + query;
-      let resume!: () => void;
-      const pending = new Promise<void>((resolve) => {
-        resume = resolve;
-      });
+      const pending = Promise.withResolvers<void>();
       await page.route("**/*.js", async (route) => {
         blockedScripts.add(route.request());
-        await pending;
+        await pending.promise;
         await route.abort();
       });
       await page.goto(url, { waitUntil: "commit" });
@@ -161,7 +158,7 @@ for (const [path, query, result, answer] of [
           0,
         );
       } finally {
-        resume();
+        pending.resolve();
       }
       const retry = page.locator("#view-static a");
       await expect(retry).toBeVisible();
