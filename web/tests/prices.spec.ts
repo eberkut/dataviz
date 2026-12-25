@@ -132,6 +132,11 @@ test("static fallback retries the requested comparison after a script outage", a
   await expect(page.locator("#catalogue-fallback")).toBeVisible();
   await expect(page.locator("#harvest a[data-key][href]")).toHaveCount(0);
   await expect(page.locator("#choose-crop")).toBeHidden();
+  await page.locator("#catalogue-panel summary").click();
+  await expect(page.locator(".crop svg").first()).toBeHidden();
+  await expect(page.locator(".crop .monthly-count").first()).toHaveText(
+    /^(\d+\/\d+|—)$/,
+  );
   await page.locator("#figures-panel summary").click();
   await expect(page.locator("#figures .crop-row").first()).toBeVisible();
   await expect(page.locator("#summary")).toContainText(/vrac/i);

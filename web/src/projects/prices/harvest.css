@@ -386,3 +386,10 @@
 .overview .origin a[href="#sources"] {
   display: none;
 }
+
+.crop:not([href]) svg {
+  display: none;
+}
+.crop:not([href]) .monthly-count {
+  display: block;
+}

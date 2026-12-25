@@ -80,7 +80,9 @@ and coverage. The analytical digest identifies changes to usable observations. S
 the exact file, even when only provenance changed. See the [refresh rules](runbooks/prices.md).
 
 The [model](../web/src/projects/prices/model.ts) compares integer cents per kilogram with a premium.
-The [calendar](../web/src/projects/prices/calendar.ts) reuses D3 paths as the threshold changes. The
+Astro renders the opening [calendars](../web/src/projects/prices/calendar.ts) and all annual and
+monthly counts. The browser draws the remaining calendars when the reader first opens the annual
+catalogue. Both use the same weekly paths and price comparisons. The
 [paired view](../web/src/projects/prices/paired.ts) aligns both formats on common weeks. Only an
 explicit week selection pins a date in the URL and [export](../web/src/projects/prices/export.ts).
 Check [individual quotes](../tests/unit/test_prices.py),

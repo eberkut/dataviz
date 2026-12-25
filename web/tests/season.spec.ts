@@ -294,6 +294,19 @@ test("the next premium includes new weeks and Back restores the original budget"
   await expect(next).toBeFocused();
 });
 
+test("a shared month defers the other calendars until the annual view opens", async ({
+  page,
+}) => {
+  await page.goto(prices.slug + "?marche=6");
+  await waitForPrices(page);
+  const drawn = page.locator("#harvest defs g path[d]");
+  await expect(drawn).toHaveCount(
+    2 * (await page.locator(".highlights a").count()),
+  );
+  await page.locator("#harvest-month").selectOption("0");
+  await expect(drawn).toHaveCount(2 * data.series.length);
+});
+
 test("the catalogue covers every series without pooling packaging or dropping zeroes", async ({
   page,
 }) => {
@@ -307,6 +320,9 @@ test("the catalogue covers every series without pooling packaging or dropping ze
   expect(await examples.count()).toBeGreaterThanOrEqual(3);
   expect(await examples.count()).toBeLessThanOrEqual(4);
   await page.locator("#catalogue-panel summary").click();
+  await expect(page.locator("#harvest defs g path[d]")).toHaveCount(
+    2 * data.series.length,
+  );
   const expected = (month?: number) =>
     Object.fromEntries(
       data.series.map(({ key, values }) => {
