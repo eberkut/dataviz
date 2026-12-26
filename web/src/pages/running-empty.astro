@@ -34,9 +34,9 @@ const revision = /^[a-f0-9]{40}$/.test(build.revision)
       </h1>
       <p>
         In {opening.state.year}, empty containers accounted for{" "}
-        <strong>{share(opening.alternative!.overall)}</strong> of traffic at{" "}
-        {opening.rows.length} large EU ports. What changes when you separate
-        arrivals from departures?
+        <strong>{share(opening.alternative!.overall)}</strong> of the combined
+        container capacity handled at {opening.rows.length} EU ports, measured
+        in twenty-foot equivalent units (TEU).
       </p>
     </div>
     <img src={href(project.image)} alt="" width="640" height="304" />
@@ -145,12 +145,17 @@ const revision = /^[a-f0-9]{40}$/.test(build.revision)
         id="tide"
         hidden
       ></div>
-      <p id="inspect" hidden></p>
+      <div class="readout enhance" hidden>
+        <p id="inspect"></p>
+        <a id="find-port" href="#port">
+          Find a port ↓
+        </a>
+      </div>
       <div id="summary" set:html={summary(opening)} />
       <p id="reversal" hidden></p>
       <p id="weights">
-        Each port counts equally. Traffic is measured in twenty-foot equivalent
-        units (TEU).
+        The average gives each port equal weight. All traffic pools the TEU
+        handled by every port in the selection.
       </p>
     </div>
     <div class="discover enhance" hidden>

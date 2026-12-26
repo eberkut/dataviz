@@ -26,7 +26,11 @@ test.describe("static opening", () => {
   test("a shared link identifies the default sample before enhancement", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route + "?country=ES");
+    const axis = page.locator("#quay text").last();
+    expect((await axis.boundingBox())!.height).toBeGreaterThanOrEqual(11);
+    await expect(page.locator("#quay [data-port]").last()).toBeInViewport();
     await expect(page.locator("#view-static")).toBeVisible();
     await expect(page.locator("#sample")).toContainText("71");
     await expect(page.locator("#summary .current")).toContainText(
@@ -306,6 +310,49 @@ test("quarterly records distinguish missing years, no traffic and a one-sided ra
   await expect(page.locator("#notice")).toBeVisible();
   await expect(page.locator("#quarters")).toBeHidden();
   await expect(page.locator("#quay [data-port]")).toHaveCount(181);
+});
+
+test("narrow columns have a keyboard alternative and quarterly figures stay intact", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(route + "?weight=pooled");
+  await page.getByRole("link", { name: "Find a port" }).click();
+  const port = page.getByLabel("Find a port");
+  await expect(port).toBeFocused();
+  await port.selectOption("IT_0ITCVV");
+  await page.locator("#quarters summary").click();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const region = page.getByRole("region", { name: "Civitavecchia · IT" });
+  const row = region.locator("tbody tr").first();
+  await expect(row.locator("td")).toHaveText(["0.00%", "34.84%", "28,450"]);
+  const yearLines = await row.locator("th").evaluate((cell) => {
+    const range = document.createRange();
+    range.setStart(cell.firstChild!, 0);
+    range.setEnd(cell.firstChild!, 4);
+    return range.getClientRects().length;
+  });
+  expect(yearLines).toBe(1);
+  const lines = await row.locator("td").evaluateAll((cells) =>
+    cells.map((cell) => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      return range.getClientRects().length;
+    }),
+  );
+  expect(lines).toEqual([1, 1, 1]);
+  await region.evaluate(
+    (element) => (element.scrollLeft = element.scrollWidth),
+  );
+  const total = await row.locator("td").last().boundingBox();
+  expect(total!.x + total!.width).toBeLessThanOrEqual(390);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.locator("#history").click();
+  await expect(page.locator("#find-port")).toBeHidden();
 });
 
 test("extended names and open tables fit on small screens", async ({

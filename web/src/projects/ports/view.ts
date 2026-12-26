@@ -196,5 +196,8 @@ export function quarters(row: Row, years: number[]) {
   const description = comparable
     ? `Higher on arrival in ${arriving} of ${comparable} comparable quarters, higher on departure in ${departing}. Ties: ${comparable - arriving - departing}.`
     : "No quarter with traffic in both directions.";
-  return `<table><caption>${escapeText(name(row))}<span>${description}</span></caption><thead><tr><th>Quarter</th><th>In</th><th>Out</th><th>TEU</th></tr></thead><tbody>${lines}</tbody></table>`;
+  const label = `quarters-${row.code}`;
+  return `<div><h3 id="${label}">${escapeText(name(row))}</h3><p>${description}</p>
+  <div class="scroll" tabindex="0" role="region" aria-labelledby="${label}">
+  <table aria-labelledby="${label}"><thead><tr><th>Quarter</th><th>In</th><th>Out</th><th>TEU</th></tr></thead><tbody>${lines}</tbody></table></div></div>`;
 }

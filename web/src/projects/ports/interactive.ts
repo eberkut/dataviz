@@ -139,7 +139,7 @@ function hint() {
     inspect.textContent =
       current.rows.length === 1
         ? "Select the column for quarterly figures."
-        : "Select a column to compare ports.";
+        : "Select a column.";
 }
 
 function render() {
@@ -182,15 +182,10 @@ function render() {
   get("finding").textContent = finding(current);
   const empty = !(timeline ? panelSize : rows.length);
   get("plot").hidden = get("register").hidden = empty;
-  get("pins").hidden = timeline || empty;
+  get("find-port").hidden = get("pins").hidden = timeline || empty;
   get("port-legend").hidden = get("directions").hidden = timeline;
   get("widths").hidden = !pooled;
   get("band").hidden = !s.split;
-  get("weights").textContent =
-    (pooled
-      ? "Each share uses the traffic in that direction."
-      : "Each port counts equally.") +
-    " Traffic is measured in twenty-foot equivalent units (TEU).";
   get("summary").innerHTML = summary(current);
   const change = reversal(current);
   get("reversal").textContent = change;
@@ -353,7 +348,6 @@ new ResizeObserver(([entry]) => {
 for (const el of document.querySelectorAll<HTMLElement>(".enhance"))
   el.hidden = false;
 get("static-scope").hidden = true;
-inspect.hidden = false;
 restore();
 document.body.dataset.ready = "true";
 performance.mark("chart-ready");
