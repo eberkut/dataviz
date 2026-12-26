@@ -161,12 +161,13 @@ function connections(rows: Row[], { producer, origin }: State) {
     .sort();
   // Fixed EU positions allow comparisons as the number of named foreign
   // origins changes. Give the open sector to the non-EU origins in view.
-  const step = (2 * Math.PI) / (codes.length + 6);
+  const slots = 6;
+  const step = (2 * Math.PI) / (codes.length + slots);
+  const extraStep = (slots + 1) / (extra.length + 1);
   const angle = (code: string) =>
     codes.includes(code)
       ? codes.indexOf(code) * step
-      : (codes.length + ((extra.indexOf(code) + 0.5) * 6) / extra.length) *
-        step;
+      : (codes.length - 1 + (extra.indexOf(code) + 1) * extraStep) * step;
   const paint = (code: string) =>
     codes.includes(code) ? colors.eu : colors.away;
   const lines = links
@@ -191,15 +192,19 @@ function connections(rows: Row[], { producer, origin }: State) {
       const a = angle(code);
       const eu = codes.includes(code);
       const label = codeLabel(code, a, code === producer || code === origin);
-      const hit = band(290, 337, a - 0.09, a + 0.09, "transparent");
+      // Split the space between dots at the midpoint. The label belongs
+      // to the producer on the EU arc and to the contributor elsewhere.
+      const hit = (inner: number, outer: number) =>
+        band(inner, outer, a - 0.09, a + 0.09, "transparent");
       const inner = eu
         ? mark(
             "producer",
             code,
             `Producer · ${country(code)}`,
-            hit +
+            hit(234, 266) +
+              hit(290, 337) +
               label +
-              `<g transform="translate(${point(254, a)})"><circle r="13" fill="transparent"/><circle r="7" fill="${colors.direct}" stroke="${plum}" stroke-width="2"/></g>`,
+              `<g transform="translate(${point(254, a)})"><circle r="7" fill="${colors.direct}" stroke="${plum}" stroke-width="2"/></g>`,
           )
         : "";
       const dot = used.has(code)
@@ -209,8 +214,9 @@ function connections(rows: Row[], { producer, origin }: State) {
         "origin",
         code,
         `Follow ${country(code)} as a contributor`,
-        (eu ? "" : hit + label) +
-          `<g transform="translate(${point(278, a)})"><circle r="12" fill="transparent"/><circle ${dot} stroke-width="2"/></g>`,
+        hit(266, eu ? 290 : 337) +
+          (eu ? "" : label) +
+          `<g transform="translate(${point(278, a)})"><circle ${dot} stroke-width="2"/></g>`,
       );
       return inner + outer;
     })

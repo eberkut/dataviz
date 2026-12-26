@@ -153,7 +153,7 @@ export function chart(
       <text x="46" y="77" font-family="Georgia,serif" font-size="65" font-weight="bold">The Second <tspan fill="${colors.direct}" font-style="italic">Label</tspan></text>
       <text x="1154" y="72" text-anchor="end" font-size="26" fill="${colors.home}">${scope(state)}</text>
       <text x="46" y="140" font-family="Georgia,serif" font-size="39">${question(state)}</text>
-      <text x="46" y="185" fill="${colors.home}" font-size="27">${escapeText(emphasis)}</text>
+      <text x="46" y="185" fill="${colors.home}" font-size="22">${escapeText(emphasis)}</text>
       <svg x="20" y="205" width="680" height="680">${graphic(selection)}</svg>
       ${panel}
       <g transform="translate(46 ${footer})" font-size="21">

@@ -70,7 +70,9 @@ export function detail({ producer, state }: Selection) {
   if (!producer)
     return "Each country counts equally, regardless of industry size.";
   return (
-    "Annual output " +
+    (state.view === "fold" && state.pin
+      ? country(producer.code) + " output "
+      : "Annual output ") +
     output(producer) +
     (producer.outputBn < 5 ? " (below €5bn)." : ".") +
     (state.view === "connections" && state.origin
@@ -149,6 +151,44 @@ export function originsTable(row: Row) {
     <tbody>${body.join("")}</tbody>`;
 }
 
+// Group the wheel’s links by contributor so readers can find every producer
+// behind a count. In a trace, compare amounts from the same origin instead.
+export function connectionsTable({ rows, state: { origin } }: Selection) {
+  const links = origin
+    ? trace(rows, origin).map(({ code, amount }) => ({
+        producer: code,
+        code: origin,
+        amount,
+        group: null,
+      }))
+    : rows
+        .flatMap((row) =>
+          row.foreign
+            .filter((f) => f.rank === 1)
+            .map((f) => ({
+              producer: row.code,
+              code: f.code,
+              amount: f.amount,
+              group: row.va.WRL_REST > f.amount ? row.va.WRL_REST : null,
+            })),
+        )
+        .sort(
+          (a, b) =>
+            country(a.code).localeCompare(country(b.code), "en") ||
+            country(a.producer).localeCompare(country(b.producer), "en"),
+        );
+  const body = links
+    .map(
+      ({ producer, code, amount, group }) =>
+        `<tr><th scope="row"><button data-country="${producer}">${country(producer)}</button></th>
+    <td><span>${country(code)} <b>${escapeText(contribution(amount))}</b></span>
+    ${group ? `<small>Rest of world <b>${money(group)}</b></small>` : ""}</td></tr>`,
+    )
+    .join("");
+  return `<caption>${origin ? "Value added in " + country(origin) : "Leading named countries, including ties. The rest-of-world group appears when larger"}. Per €100 of final demand.</caption>
+    <thead><tr><th scope="col">Producer</th><th scope="col">Contributor and amount</th></tr></thead><tbody>${body}</tbody>`;
+}
+
 export function answer(selection: Selection) {
   const { producer, state, mean } = selection;
   const amount = producer ?? mean;
@@ -156,11 +196,13 @@ export function answer(selection: Selection) {
     const pin = selection.rows.find((r) => r.code === state.pin);
     const key = state.part || state.cut;
     const label = state.part ? labels[state.part] : boundaries[state.cut][0];
-    const who = heading(selection);
+    const who = producer
+      ? country(producer.code)
+      : "27 countries, equal weight";
     if (pin)
       return `${label} per €100 · ${who} ${money(amount[key])} / ${country(pin.code)} ${money(pin[key])}`;
     if (!state.part && state.cut === "domestic")
-      return `${who} · ${money(amount.domestic)} at home and ${money(amount.eu + amount.away)} abroad per €100 of final demand.`;
+      return `${who} · Per €100 of final demand · ${money(amount.domestic)} at home, ${money(amount.eu + amount.away)} abroad, ${money(amount.tax)} net taxes.`;
     return `${who} · ${label} · ${money(amount[key])} per €100 of final demand`;
   }
   if (state.origin) {
@@ -178,8 +220,8 @@ export function answer(selection: Selection) {
   }
   const [first] = leaders(selection);
   if (producer)
-    return `${country(producer.code)} · ${country(first.code)} leads with ${first.value} per €100.`;
-  return `${country(first.code)} leads in ${first.value} producer countries.`;
+    return `${country(producer.code)} · ${country(first.code)} leads among named foreign contributors with ${first.value} per €100.`;
+  return `Among named foreign contributors, ${country(first.code)} leads in ${first.value} producer countries.`;
 }
 
 export function residual({ producer, rows, state }: Selection) {
@@ -190,13 +232,9 @@ export function residual({ producer, rows, state }: Selection) {
       " per €100 of final demand."
     );
   if (producer)
-    return (
-      "Excluded from the ranking: rest-of-world group, " +
-      money(producer.va.WRL_REST) +
-      "."
-    );
+    return `The rest-of-world group adds ${money(producer.va.WRL_REST)}. It combines several economies, so it has no rank.`;
   const higher = rows.filter((r) => r.va.WRL_REST > r.foreign[0].amount).length;
-  return `The rest-of-world group is excluded. It exceeds the top named contributor in ${higher} of 27 countries.`;
+  return `The rest-of-world group is excluded. It exceeds the top named contributor in ${higher} of 27 accounts.`;
 }
 
 export function across(data: Data, state: State) {

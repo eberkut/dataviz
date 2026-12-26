@@ -69,6 +69,24 @@ selected, it shows the average across the 27 countries and counts how often each
 foreign contributor leads. With a producer selected, it shows that producer’s foreign
 total and its largest named foreign contribution.
 
+## Does industry size change the answer?
+
+In 2024, motor vehicles are the only one of the nine industries where the larger
+contribution switches sides. With equal weight for each country, suppliers abroad
+add €50.14 against €46.93 at home. Give larger producers more weight and home leads
+by €58.28 to €39.56. Net product taxes average €2.93 and €2.17 respectively.
+The same reversal occurs for motor vehicles in 2022 and 2023.
+
+For each country, take its own entry in `va` for home, sum all other entries for
+abroad and use `tax` for net product taxes. Average each amount across the 27
+countries. For the output weights, multiply each country's amount by its `outputBn`
+and divide the sum of those products by total `outputBn` for that industry and
+year. Round only the final averages. The displayed amounts can sum to €100.01.
+
+Both columns compare the same €100 accounts. Annual output includes goods used as
+inputs by other industries, so a country's share of output need not match its
+share of actual final demand.
+
 ## Reconstruct an account
 
 The [calculation](../../src/dataviz/pipelines/figaro/source.py) uses the full annual
