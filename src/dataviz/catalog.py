@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Literal
 
 from . import storage
 from .pipelines.materials import snapshot as materials
+from .pipelines.ports import snapshot as ports
 from .pipelines.prices import snapshot as prices
 from .pipelines.waiting import snapshot as waiting
 from .pipelines.weather import assets as weather
@@ -32,6 +33,10 @@ def _materials(_profile: Profile) -> Dataset:
     return Dataset(*materials.load())
 
 
+def _ports(_profile: Profile) -> Dataset:
+    return Dataset(*ports.load())
+
+
 def _prices(profile: Profile) -> Dataset:
     if profile == "production":
         snapshot, raw, _ = prices.load()
@@ -55,6 +60,7 @@ LOADERS: dict[str, Callable[[Profile], Dataset]] = {
     "waiting": _waiting,
     "weather": _weather,
     "materials": _materials,
+    "ports": _ports,
 }
 
 

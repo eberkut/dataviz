@@ -1,0 +1,103 @@
+{
+  "bytes": 174728,
+  "completePortYears": {
+    "2017": 190,
+    "2018": 202,
+    "2019": 207,
+    "2020": 190,
+    "2021": 187,
+    "2022": 179,
+    "2023": 176,
+    "2024": 180,
+    "2025": 182
+  },
+  "edition": "2017-2025",
+  "evidence": {
+    "excluded": {
+      "2017": {
+        "emptyAboveTotal": 1,
+        "missing": 89,
+        "zeroAnnualTraffic": 1
+      },
+      "2018": {
+        "emptyAboveTotal": 1,
+        "missing": 76,
+        "zeroAnnualTraffic": 2
+      },
+      "2019": {
+        "missing": 54,
+        "zeroAnnualTraffic": 2
+      },
+      "2020": {
+        "missing": 72,
+        "zeroAnnualTraffic": 1
+      },
+      "2021": {
+        "missing": 51,
+        "zeroAnnualTraffic": 1
+      },
+      "2022": {
+        "missing": 60
+      },
+      "2023": {
+        "missing": 62
+      },
+      "2024": {
+        "missing": 58
+      },
+      "2025": {
+        "missing": 59
+      }
+    },
+    "flags": {},
+    "hashes": {
+      "labels2018.json": "184a2b49977447ccdcbbf8af73aa76a9c70c0d08a3361d04c3cd06d4b7265725",
+      "labels2020.json": "05788e357ea95c28e17284f4832e4af46a6ed27511b6fdc01033443a0c2b7910",
+      "labels2022.json": "fbc1c3507ccd31ec2df6dab3a9277529d2d33cbfae676f80ba5db51cd0e6be0b",
+      "labels2024.json": "7a95300b676522a990b2b6f47d0861eb35f43a01eefaddf7a5f0c275e6a0dfc3",
+      "labels2026.json": "0728b556c06a2d34bdd0f975c4724aa908867f0ba93e8d7573cd94e9252b62a5",
+      "mar_go_qm_c2018.gz": "fae5f9ddb5eb42a5d4e38327d43beb8a8e009c68ecbad97ff50ab25dc4d7bdb9",
+      "mar_go_qm_c2020.gz": "bc01232953eecf4e50156649161fdaf280ea2b9cc264ab0c8531ba1f806095a2",
+      "mar_go_qm_c2022.gz": "531af7ae06bc05baf80a6fa58bd8c4c2091934cca16ca78da30e6503ae3651e7",
+      "mar_go_qm_c2024.gz": "5cc30066ae4feeeafa1bb719d91829e2fb909f8124c5214ddfe9290fe6b18dfa",
+      "mar_go_qm_c2026.gz": "b0c7eccba028a45880ec5f47016d0b31a70e9fd8a746e47bc44782d7f674c46d"
+    },
+    "updated": {
+      "2018": "2026-11-11T23:00:00+01:00",
+      "2020": "2026-11-11T23:00:00+01:00",
+      "2022": "2026-11-11T23:00:00+01:00",
+      "2024": "2026-11-11T23:00:00+01:00",
+      "2026": "2026-12-18T23:00:00+01:00"
+    }
+  },
+  "holdout": "FI_0FI002",
+  "path": "ports.json",
+  "pipeline": {
+    "commit": null,
+    "sha256": "242e6f015f07fe5b37064869ea9f51fbf16f6f245ff7cb5634705997d3c0ff97"
+  },
+  "publisher": "Eurostat",
+  "quarter": [
+    "IN TOTAL",
+    "IN EMPTY",
+    "OUT TOTAL",
+    "OUT EMPTY"
+  ],
+  "retrieved": "2026-12-25",
+  "schemaVersion": 1,
+  "sha256": "8b4e5c3f99000b5d19d4f7e3de3754827f971ba769c82a6c5128a419fe429cfe",
+  "sources": {
+    "labels2018.json": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/mar_go_qm_c2018?lang=en&unit=TEU&par_mar=TOTAL&cargo=TOTAL&direct=IN&loadstat=TOTAL&time=2017-Q1",
+    "labels2020.json": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/mar_go_qm_c2020?lang=en&unit=TEU&par_mar=TOTAL&cargo=TOTAL&direct=IN&loadstat=TOTAL&time=2019-Q1",
+    "labels2022.json": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/mar_go_qm_c2022?lang=en&unit=TEU&par_mar=TOTAL&cargo=TOTAL&direct=IN&loadstat=TOTAL&time=2021-Q1",
+    "labels2024.json": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/mar_go_qm_c2024?lang=en&unit=TEU&par_mar=TOTAL&cargo=TOTAL&direct=IN&loadstat=TOTAL&time=2023-Q1",
+    "labels2026.json": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/mar_go_qm_c2026?lang=en&unit=TEU&par_mar=TOTAL&cargo=TOTAL&direct=IN&loadstat=TOTAL&time=2025-Q1",
+    "mar_go_qm_c2018.gz": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/mar_go_qm_c2018?format=TSV&compressed=true",
+    "mar_go_qm_c2020.gz": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/mar_go_qm_c2020?format=TSV&compressed=true",
+    "mar_go_qm_c2022.gz": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/mar_go_qm_c2022?format=TSV&compressed=true",
+    "mar_go_qm_c2024.gz": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/mar_go_qm_c2024?format=TSV&compressed=true",
+    "mar_go_qm_c2026.gz": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/mar_go_qm_c2026?format=TSV&compressed=true"
+  },
+  "terms": "https://ec.europa.eu/eurostat/help/copyright-notice",
+  "unit": "TEU"
+}

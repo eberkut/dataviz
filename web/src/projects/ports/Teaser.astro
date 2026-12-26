@@ -1,0 +1,49 @@
+---
+import ProjectLinks from "../../components/ProjectLinks.astro";
+import { href, type Project } from "../../lib/registry";
+import { opening } from "./data";
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const { rows, state } = opening;
+const divided = rows.filter((row) => Math.abs(row.gap) >= 20).length;
+---
+
+<article class="feature ports-feature" lang={project.lang}>
+  <div class="illustration">
+    <img src={href(project.image)} alt={project.alt} width="640" height="304" />
+  </div>
+  <div class="story">
+    <p class="eyebrow">
+      {project.title} &nbsp; / &nbsp; {project.language}
+    </p>
+    <h2>{project.question}</h2>
+    <p>
+      At {divided} of {rows.length} EU ports in {state.year}, the share of empty
+      container traffic differed by at least 20 percentage points between
+      arrivals and departures.
+    </p>
+    <small>
+      Eurostat · At least {state.floor.toLocaleString("en-GB")} TEU per port
+    </small>
+    <ProjectLinks project={project} />
+  </div>
+</article>
+
+<style>
+  .ports-feature {
+    --explore-hover: #137375;
+    --ink: #10374a;
+    --red: #b63d26;
+    color: var(--ink);
+    background: #faf7ed;
+  }
+  .illustration {
+    background: linear-gradient(#d5e9e9, #edf2e8);
+  }
+  small {
+    color: #35566a;
+  }
+</style>

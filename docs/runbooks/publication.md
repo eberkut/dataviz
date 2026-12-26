@@ -22,6 +22,11 @@ coverage review. Keep the annual files, manifest and active selection together.
 Use the [Eurostat runbook](materials.md) for the December comparison or a historical revision.
 Check the latest common year across both tables before selecting the edition.
 
+## Refresh port traffic
+
+Follow the [port runbook](ports.md) once all four quarters are available. Review reporting
+coverage and changes to earlier years before selecting a candidate.
+
 ## Verify the coding-agent edition
 
 Use the [reproduction runbook](waiting.md) to compare a clean analysis of the pinned recordings
@@ -80,8 +85,7 @@ Pages. A failure before submission leaves the previous site in place.
 ### Interrupted local promotion
 
 A crash between file replacements can leave an inconsistent edition. Preparation rejects a
-payload, manifest and index that disagree. The price, weather and material footprint
-commands share the same promotion lock.
+payload, manifest and index that disagree. All promotion commands share the same lock.
 
 1. Stop other writers and confirm that no promotion is running before treating
    `.local/promotion.lock` as stale.
@@ -117,6 +121,10 @@ check the same edition digest on the other experiments. In the eighth race, exte
 from five to six extra minutes brings a passing answer into reach. In Still Running?, changing
 the remaining time from ten to thirty minutes removes the clear advantage of waiting. This edition
 has no freshness deadline.
+
+For Running Empty, the probe opens the shared 2025 view of Spain. It calculates the sample
+and both directional shares from quarterly counts, then checks the result with equal weights
+and with traffic pooled across ports.
 
 For What We Unearth, the probe ranks final uses for all metal ores, copper, iron and tin.
 It checks the leading use, its share, the construction figures and the national totals for France

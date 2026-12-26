@@ -1,0 +1,292 @@
+---
+import Page from "../layouts/Page.astro";
+import Snapshot from "../components/Snapshot.astro";
+import ViewTools from "../components/ViewTools.astro";
+import { projectById, datasetStem, href, repository } from "../lib/registry";
+import build from "../../.prepared/build.json";
+import { data, edition, model, opening, sha256 } from "../projects/ports/data";
+import { floors } from "../projects/ports/state";
+import {
+  finding,
+  register,
+  sample,
+  share,
+  summary,
+  volume,
+} from "../projects/ports/view";
+import { quay } from "../projects/ports/charts";
+import "../projects/ports/ports.css";
+
+const project = projectById("ports");
+const period = edition.replace("-", "–");
+const revision = /^[a-f0-9]{40}$/.test(build.revision)
+  ? build.revision
+  : "main";
+---
+
+<Page path={project.slug} title={project.title} description={project.question}>
+  <Snapshot data={data} sha256={sha256} />
+  <div class="masthead">
+    <div>
+      <p class="eyebrow">Container traffic &nbsp; / &nbsp; {period}</p>
+      <h1>
+        Running <em>Empty</em>
+      </h1>
+      <p>
+        In {opening.state.year}, empty containers accounted for{" "}
+        <strong>{share(opening.alternative!.overall)}</strong> of traffic at{" "}
+        {opening.rows.length} large EU ports. What changes when you separate
+        arrivals from departures?
+      </p>
+    </div>
+    <img src={href(project.image)} alt="" width="640" height="304" />
+  </div>
+  <p id="notice" role="status" hidden></p>
+  <section aria-labelledby="sample">
+    <div class="heading">
+      <h2 id="sample">{sample(opening)}</h2>
+      <div class="tabs enhance" hidden>
+        <div class="group" role="group" aria-label="View">
+          <button id="annual">By port</button>
+          <button id="history">Over time</button>
+        </div>
+        <button class="inline" id="reset">
+          Reset
+        </button>
+      </div>
+    </div>
+    <details id="filters" class="enhance" hidden>
+      <summary>
+        <span id="selection"></span> <span>Change</span>
+      </summary>
+      <div class="filters">
+        <label>
+          Reporting area
+          <select id="scope">
+            <option value="eu">EU countries</option>
+            <option value="all">All reporters</option>
+          </select>
+        </label>
+        <label>
+          Country<select id="country"></select>
+        </label>
+        <label>
+          Annual traffic
+          <select id="floor">
+            {floors.map((floor) => (
+              <option value={floor}>
+                {floor ? volume(floor) + "+ TEU" : "All sizes"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div class="year">
+          <label for="year">
+            Year <output id="year-value">{opening.state.year}</output>
+          </label>
+          <input
+            id="year"
+            type="range"
+            min={model.years[0]}
+            max={opening.state.year}
+            value={opening.state.year}
+          />
+        </div>
+      </div>
+    </details>
+    <p id="static-scope">
+      EU countries · {volume(opening.state.floor)}+ TEU · {opening.state.year}
+    </p>
+    <div class="switches enhance" hidden>
+      <div class="group" role="group" aria-label="Empty share" id="directions">
+        <button id="overall">Overall</button>
+        <button id="split">Separate directions</button>
+      </div>
+      <div class="group" role="group" aria-label="Weighting">
+        <button id="equal">Equal ports</button>
+        <button id="pooled">By traffic</button>
+      </div>
+    </div>
+    <p id="panel" hidden>
+      Only ports meeting the minimum every year from {model.years[0]} to{" "}
+      {opening.state.year} count here. <span id="annual-size"></span>
+    </p>
+    <p id="announcement" role="status" aria-atomic="true"></p>
+    <p id="finding">{finding(opening)}</p>
+    <div id="plot">
+      <div id="port-legend">
+        <span>
+          One column per port, ordered by <b>overall empty share</b> (dark
+          tick).
+        </span>{" "}
+        <span id="band">
+          The band joins the two shares. <b class="in">Higher on arrival</b>{" "}
+          <b class="out">Higher on departure</b>
+        </span>{" "}
+        <span id="widths" hidden>
+          Width shows total traffic. Each rate uses its own direction’s traffic.
+        </span>
+      </div>
+      <div id="time-legend" hidden>
+        Empty share of <b class="in">arrivals</b> and{" "}
+        <b class="out">departures</b> <span id="crossing"></span>
+      </div>
+      <div
+        role="img"
+        aria-labelledby="sample finding"
+        aria-describedby="port-legend"
+        id="quay"
+        set:html={quay(opening)}
+      />
+      <div
+        role="img"
+        aria-labelledby="sample finding"
+        aria-describedby="time-legend"
+        id="tide"
+        hidden
+      ></div>
+      <p id="inspect" hidden></p>
+      <div id="summary" set:html={summary(opening)} />
+      <p id="reversal" hidden></p>
+      <p id="weights">
+        Each port counts equally. Traffic is measured in twenty-foot equivalent
+        units (TEU).
+      </p>
+    </div>
+    <div class="discover enhance" hidden>
+      <button class="inline" id="spain">
+        See how weighting changes the answer in Spain →
+      </button>
+      <button class="inline" id="trend">
+        Compare the same ports over time →
+      </button>
+    </div>
+    <div id="pins" hidden>
+      <div class="heading">
+        <h2>Compare ports</h2>
+        <button class="inline" id="example"></button>
+      </div>
+      <div class="pair">
+        <label>
+          Find a port<select id="port"></select>
+        </label>
+        <label id="other">
+          Compare with<select id="peer"></select>
+        </label>
+      </div>
+      <p id="match"></p>
+      <div id="comparison" class="pair">
+        <div id="first"></div>
+        <div id="second"></div>
+      </div>
+      <a id="return" href="#sample">
+        Back to the marked ports ↑
+      </a>
+      <details id="quarters">
+        <summary>Quarter by quarter</summary>
+        <p>
+          Empty shares of arrivals (in) and departures (out), alongside total
+          traffic in TEU. A dash means no traffic in that direction. All
+          complete years are shown, even below the selected minimum.
+        </p>
+        <div id="quarter-tables" class="pair"></div>
+      </details>
+    </div>
+    <details id="register">
+      <summary>See all figures</summary>
+      <div
+        class="scroll"
+        tabindex="0"
+        role="region"
+        aria-label="Empty shares and traffic"
+      >
+        <table>
+          <caption id="caption">
+            Empty shares and total traffic in{opening.state.year}
+          </caption>
+          <thead>
+            <tr>
+              <th id="unit">Port</th>
+              <th>Overall</th>
+              <th>Arriving</th>
+              <th>Departing</th>
+              <th>Total TEU</th>
+            </tr>
+          </thead>
+          <tbody id="rows" set:html={register(opening)} />
+        </table>
+      </div>
+    </details>
+    <ViewTools edition={edition} />
+  </section>
+  <section id="sources" aria-labelledby="method">
+    <div>
+      <h2 id="method">Sources and methods</h2>
+      <p>
+        <a download href={href(datasetStem(project, sha256) + ".json")}>
+          Download data (JSON)
+        </a>{" "}
+        ·{" "}
+        <a
+          href={repository + "/blob/" + revision + "/docs/methodology/ports.md"}
+        >
+          Full method ↗
+        </a>
+      </p>
+    </div>
+    <div>
+      <p>
+        A twenty-foot container counts as one TEU and a forty-foot container as
+        two. The empty share is the fraction of that capacity carried in empty
+        containers. The same container can count at several ports.
+      </p>
+      <details>
+        <summary>Which ports count?</summary>
+        <p>
+          We include domestic and international traffic at ports reporting four
+          complete quarters with traffic in both directions over the year. The
+          EU selection uses today’s 27 members, including their overseas ports.
+          UK reporting ends in 2019.
+        </p>
+        <p>
+          A statistical port can cover several terminals or towns. We keep new
+          groupings such as Antwerp-Bruges and HAROPA separate from their
+          predecessors. Both changed in 2022. We exclude HaminaKotka · FI while
+          its figures disagree with Finnish sources.
+        </p>
+      </details>
+      <details>
+        <summary>Why does weighting matter?</summary>
+        <p>
+          With <b>Equal ports</b>, a small port has as much influence as a large
+          one. With <b>By traffic</b>, we divide the total empty TEU by all TEU
+          handled. For arrivals, only incoming traffic counts. For departures,
+          only outgoing traffic counts.
+        </p>
+        <p>
+          A busy port can handle more empty containers in one direction even
+          when the empty share is higher in the other. The figures don’t tell us
+          where an individual container went or why it travelled empty.
+        </p>
+      </details>
+      <p class="credit">
+        Source:{" "}
+        <a
+          href={
+            repository +
+            "/blob/" +
+            revision +
+            "/data/ports/README.md#source-and-reuse"
+          }
+        >
+          Eurostat quarterly maritime statistics
+        </a>
+        , {period}. Calculations by the author. Eurostat is not responsible for
+        the results or their interpretation.
+      </p>
+    </div>
+  </section>
+  <script>
+    import "../projects/ports/interactive";
+  </script>
+</Page>

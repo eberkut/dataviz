@@ -5,6 +5,11 @@
       "manifest": "data/materials/manifest.json",
       "sha256": "43bd12f5c0088dffba1497fdb38c63d33c52a92787fc45986fab9cfe9f54c351"
     },
+    "ports": {
+      "edition": "2017-2025",
+      "manifest": "data/ports/manifest.json",
+      "sha256": "a7205d823193fa32abf009e351a9cf5f62ba889ebbdfdcf28f5277cf973495ed"
+    },
     "prices": {
       "edition": "2026-W51",
       "manifest": "data/prices/manifest.json",

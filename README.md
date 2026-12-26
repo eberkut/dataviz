@@ -8,6 +8,11 @@ includes the data and the steps to reproduce its calculations.
 
 ## Publications
 
+[**Running Empty**](https://eberkut.github.io/dataviz/running-empty/) (English) compares the
+share of container traffic that arrives or leaves empty. See how the pattern changes when
+a busy port counts for more than a small one.
+[Method](docs/methodology/ports.md) · [Data and attribution](data/ports/README.md)
+
 [**What We Unearth**](https://eberkut.github.io/dataviz/what-we-unearth/) (English) traces
 the metal ores mined worldwide to supply EU goods and services. Compare what each EU country
 mines with the extraction needed to meet its demand.

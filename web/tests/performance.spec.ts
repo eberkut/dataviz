@@ -1,7 +1,7 @@
 import build from "../.prepared/build.json" with { type: "json" };
 import { gzipSync } from "node:zlib";
 import { expect } from "@playwright/test";
-import { test, openPrices, projects, prices } from "./site";
+import { test, openPortFilters, openPrices, projects, prices } from "./site";
 
 test.skip(
   ({ browserName }) => browserName !== "chromium",
@@ -16,6 +16,7 @@ const readouts: Record<string, string> = {
   "still-left": "still-sample",
   departure: "time",
   "ore-year": "year-value",
+  year: "year-value",
 };
 
 // Playwright routing disables the HTTP cache. Include the document and every
@@ -79,10 +80,11 @@ for (const story of [undefined, ...stories]) {
     if (metrics.ready! > 2000) console.warn("Chart ready after two seconds");
     if (story.slug.endsWith("/still-running/"))
       await page.locator("#still-wait").click();
+    if (story.id === "ports") await openPortFilters(page);
     const timings = await page
       .locator(
         Object.keys(readouts)
-          .map((id) => "#" + id)
+          .map((id) => "input#" + id)
           .join(","),
       )
       .evaluate(async (element, outputs) => {
