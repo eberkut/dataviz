@@ -27,6 +27,11 @@ Check the latest common year across both tables before selecting the edition.
 Follow the [port runbook](ports.md) once all four quarters are available. Review reporting
 coverage and changes to earlier years before selecting a candidate.
 
+## Verify the manufacturing accounts
+
+Use the [FIGARO runbook](figaro.md) to replay the fixed edition from its two archived inputs.
+Review a new release separately because Eurostat can revise earlier years.
+
 ## Verify the coding-agent edition
 
 Use the [reproduction runbook](waiting.md) to compare a clean analysis of the pinned recordings
@@ -121,6 +126,10 @@ check the same edition digest on the other experiments. In the eighth race, exte
 from five to six extra minutes brings a passing answer into reach. In Still Running?, changing
 the remaining time from ten to thirty minutes removes the clear advantage of waiting. This edition
 has no freshness deadline.
+
+For The Second Label, the probe opens Estonia’s electronics account, checks the edition
+digest and compares the contributions from China and Finland with the full download.
+It switches to the value breakdown and checks the producer’s direct contribution.
 
 For Running Empty, the probe opens the shared 2025 view of Spain. It calculates the sample
 and both directional shares from quarterly counts, then checks the result with equal weights

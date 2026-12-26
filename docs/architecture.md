@@ -140,6 +140,19 @@ The [materials model](../web/src/projects/materials/model.ts) ranks final uses w
 and year for both the page and the export. It keeps published totals separate from their
 components. Country comparisons use all metal ores and share one scale across years.
 
+### Manufacturing supply chains
+
+The [FIGARO pipeline](../src/dataviz/pipelines/figaro/source.py) solves the accounts before
+publication. Both profiles use the same [fixed edition](../data/figaro/README.md). The
+[page](../web/src/pages/the-second-label.astro) embeds only the 27 opening vehicle accounts.
+The snapshot digest identifies the full download. The publication check derives the opening
+from that download and compares it with the embedded accounts.
+
+The [browser](../web/src/projects/figaro/interactive.ts) fetches the complete edition when a reader
+first changes year or industry, compares industries or opens a link that needs it. It verifies the
+response bytes against the digest before parsing. If the download fails, the page identifies the
+last verified industry and year, keeps country comparisons available and offers a retry.
+
 ## Adding a publication
 
 Once you have [compared prototypes and chosen a design](design.md#developing-a-publication),

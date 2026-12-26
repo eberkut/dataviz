@@ -162,6 +162,38 @@ test("the build index and downloads match all active editions", async ({
   });
 });
 
+test("the published Estonia trace agrees with the full FIGARO edition", async ({
+  page,
+}) => {
+  const project = projects.find(({ id }) => id === "figaro")!;
+  const { bytes, sha256 } = payload(project.id);
+  const data: import("../src/projects/figaro/model").Data = JSON.parse(
+    bytes.toString(),
+  );
+  const { va } = data.accounts["2024"].C26.EE;
+  await openRevision(
+    page,
+    project.slug +
+      "?year=2024&industry=C26&view=connections&producer=EE&origin=CN",
+    expectedRevision(),
+  );
+  await expect(page.locator("#snapshot")).toHaveAttribute(
+    "data-sha256",
+    sha256,
+  );
+  await expect(page.locator("#focus")).toContainText(
+    "China → Estonia · €" + va.CN.toFixed(2),
+  );
+  await page.locator("#origin").selectOption("");
+  const leaders = page.locator("#leaders");
+  await expect(leaders).toContainText("€" + va.FI.toFixed(2));
+  await page.locator("#fold").click();
+  await expect(page.locator("#producer")).toHaveValue("EE");
+  await expect(page.locator("#direct")).toHaveText(
+    "€" + data.accounts["2024"].C26.EE.direct.toFixed(2),
+  );
+});
+
 test("the published Spanish port shares follow the selected weighting", async ({
   page,
 }) => {

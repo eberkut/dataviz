@@ -1,0 +1,48 @@
+---
+import ProjectLinks from "../../components/ProjectLinks.astro";
+import { href, type Project } from "../../lib/registry";
+import { opening } from "./data";
+import { money } from "./model";
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+---
+
+<article class="feature label" lang={project.lang}>
+  <div class="illustration">
+    <img src={href(project.image)} alt={project.alt} width="640" height="304" />
+  </div>
+  <div class="story">
+    <p class="eyebrow">
+      {project.title} &nbsp; / &nbsp; {project.language}
+    </p>
+    <h2>{project.question}</h2>
+    <p>
+      For every €100 of demand for motor vehicles, the industry itself added{" "}
+      {money(opening.mean.direct)} on average across EU countries in 2024.
+      Follow the suppliers behind nine industries.
+    </p>
+    <small>Eurostat FIGARO · 2022–2024 · Modelled estimates</small>
+    <ProjectLinks project={project} />
+  </div>
+</article>
+<style>
+  .label {
+    --ink: #fff1df;
+    --paper: #281b35;
+    --red: #fc917f;
+    --explore-hover: #edc463;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  small {
+    color: #ead6e6;
+  }
+  .label :global(.primary) {
+    color: var(--paper);
+  }
+  .illustration {
+    background: #281b35;
+  }
+</style>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="304" viewBox="0 0 640 304">
+  <title>Four threads run through a woven Made In label</title>
+  <defs>
+    <pattern id="twill" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M-1 1 1-1M0 6 6 0M5 7 7 5" stroke="#fff1df" stroke-opacity=".09" stroke-width="1.5"/>
+    </pattern>
+    <pattern id="linen" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M1 0v4M0 1h2m0 2h2" stroke="#281b35" stroke-opacity=".13" stroke-width=".8"/>
+    </pattern>
+    <path id="hem" d="M-20 1Q314 180 660 1"/>
+    <path id="tag" d="M170 58h300v194H170z"/>
+    <g id="eyes" fill="#281b35" stroke="#bfa794" stroke-width="1.5">
+      <circle cy="153" r="7"/><circle cy="168" r="7"/>
+      <circle cy="183" r="7"/><circle cy="198" r="7"/>
+    </g>
+    <g id="fibres" fill="none">
+      <path d="M-35 45C52 72 88 196 191 153H449C537 153 485 51 570 51S635 115 688 120" stroke="#fc917f"/>
+      <path d="M-35 91C52 45 100 252 191 168H449C548 168 611 250 670 115" stroke="#edc463"/>
+      <path d="M-35 246C60 274 30 79 116 111S120 183 191 183H449C526 183 525 75 596 85S653 130 690 126" stroke="#64d6b8"/>
+      <path d="M-35 147C53 98 130 296 153 246S57 207 191 198H449C550 198 495 302 585 283S643 213 688 225" stroke="#bd9ce9"/>
+    </g>
+    <path id="glint" d="M0-15Q1-1 11 0Q1 1 0 15Q-1 1-11 0Q-1-1 0-15Z"/>
+  </defs>
+  <path fill="#281b35" d="M0 0h640v304H0z"/>
+  <use href="#hem" stroke="#170f22" stroke-width="34" fill="none"/>
+  <path fill="url(#twill)" d="M0 0h640v304H0z"/>
+  <g fill="none" stroke="#bd9ce9" stroke-dasharray="6 4" opacity=".6">
+    <use href="#hem" y="-10"/><use href="#hem" y="10"/>
+  </g>
+  <g transform="rotate(-7 320 152)">
+    <use href="#tag" x="6" y="10" fill="#170f22"/>
+    <use href="#tag" fill="#fff1df"/>
+    <use href="#tag" fill="url(#linen)"/>
+    <g fill="none" stroke="#281b35">
+      <path d="M177 61v188m286-188v188" stroke-width="4" stroke-dasharray="1 2"/>
+      <path d="M183 70h274M183 240h274" stroke-dasharray="5 3" stroke-width="1.5"/>
+      <path d="M222 117V88l12 19 12-19v29m13 0 12-29 12 29m-19-9h14m18-20v29h8a14.5 14.5 0 0 0 0-29zm57 0h-20v29h20m-20-15h16m27-14h16m-8 0v29m-8 0h16m13 0V88l21 29V88" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M210 130h220M210 222h220" stroke-width="2"/>
+    </g>
+    <rect x="203" y="137" width="234" height="78" fill="#281b35"/>
+    <use href="#eyes" x="191"/><use href="#eyes" x="449"/>
+    <use href="#fibres" stroke-width="8" opacity=".35" y="2"/>
+    <use href="#fibres" stroke-width="6"/>
+    <use href="#fibres" stroke-width="3" stroke-dasharray="1 3" style="filter:brightness(.7)"/>
+    <g stroke="#281b35" stroke-width="5" fill="none">
+      <path d="M225 146v67m12-67v67m12-67v67m12-67v67m118-67v67m12-67v67m12-67v67m12-67v67" stroke-dasharray="15 15"/>
+      <circle cx="320" cy="176" r="37"/>
+      <ellipse cx="320" cy="176" rx="18" ry="37"/>
+      <path d="M320 139v74"/>
+    </g>
+    <g stroke="#fff1df" stroke-width="2" fill="none">
+      <circle cx="320" cy="176" r="37"/>
+      <ellipse cx="320" cy="176" rx="18" ry="37"/>
+      <path d="M320 139v74"/>
+    </g>
+  </g>
+  <g fill="#fff1df">
+    <use href="#glint" x="95" y="64"/>
+    <use href="#glint" x="562" y="218"/>
+    <use href="#glint" transform="translate(584 203) scale(.5)"/>
+  </g>
+</svg>

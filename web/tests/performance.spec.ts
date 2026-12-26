@@ -1,6 +1,6 @@
 import build from "../.prepared/build.json" with { type: "json" };
 import { gzipSync } from "node:zlib";
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { test, openPortFilters, openPrices, projects, prices } from "./site";
 
 test.skip(
@@ -18,6 +18,62 @@ const readouts: Record<string, string> = {
   "ore-year": "year-value",
   year: "year-value",
 };
+
+function report(timings: number[]) {
+  console.log("Chromium, 1440 × 900, unthrottled, input to second frame (ms)", {
+    p50: timings[9],
+    p95: timings[18],
+  });
+  if (timings[9]! > 100) console.warn("Typical response exceeds 100 ms");
+}
+
+async function measureFigaro(page: Page) {
+  const downloads = async () =>
+    (await page.requests()).filter((request) =>
+      /\/figaro-[a-f0-9]{64}\.json$/.test(request.url()),
+    );
+  expect(await downloads()).toHaveLength(0);
+  const { cold, timings } = await page
+    .locator("select#year")
+    .evaluate(async (element) => {
+      const year = element as HTMLSelectElement;
+      const scope = document.getElementById("scope")!;
+      const frame = () =>
+        new Promise((resolve) => requestAnimationFrame(resolve));
+      const timings = [];
+      let cold = 0;
+      for (let i = 0; i <= 20; i++) {
+        const value = ["2023", "2022", "2024"][i % 3];
+        await frame();
+        if (year.value === value) throw Error("Year did not change");
+        const start = performance.now();
+        year.value = value;
+        year.dispatchEvent(new Event("change", { bubbles: true }));
+        // Only the first change needs the complete verified edition.
+        await frame();
+        while (
+          i === 0 &&
+          !scope.textContent.includes(value) &&
+          performance.now() - start < 10000
+        )
+          await frame();
+        await frame();
+        const elapsed = performance.now() - start;
+        if (
+          year.value !== value ||
+          !scope.textContent.includes(value) ||
+          !scope.textContent.includes("Motor vehicles")
+        )
+          throw Error("No motor vehicle update for " + value);
+        if (i === 0) cold = elapsed;
+        else timings.push(elapsed);
+      }
+      return { cold, timings: timings.sort((a, b) => a - b) };
+    });
+  expect(await downloads()).toHaveLength(1);
+  console.log("FIGARO first year change including edition download (ms)", cold);
+  report(timings);
+}
 
 // Playwright routing disables the HTTP cache. Include the document and every
 // loaded resource. Preview may serve uncompressed bytes, so report both sizes.
@@ -78,6 +134,7 @@ for (const story of [undefined, ...stories]) {
     if (!story?.interactive) return;
     expect(metrics.ready).toBeDefined();
     if (metrics.ready! > 2000) console.warn("Chart ready after two seconds");
+    if (story.id === "figaro") return measureFigaro(page);
     if (story.slug.endsWith("/still-running/"))
       await page.locator("#still-wait").click();
     if (story.id === "ports") await openPortFilters(page);
@@ -120,13 +177,6 @@ for (const story of [undefined, ...stories]) {
         }
         return results.sort((a, b) => a - b);
       }, readouts);
-    console.log(
-      "Chromium, 1440 × 900, unthrottled, input to second frame (ms)",
-      {
-        p50: timings[9],
-        p95: timings[18],
-      },
-    );
-    if (timings[9]! > 100) console.warn("Typical response exceeds 100 ms");
+    report(timings);
   });
 }

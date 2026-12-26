@@ -1,0 +1,394 @@
+---
+import Page from "../layouts/Page.astro";
+import Snapshot from "../components/Snapshot.astro";
+import ViewTools from "../components/ViewTools.astro";
+import { projectById, datasetStem, href, repository } from "../lib/registry";
+import build from "../../.prepared/build.json";
+import { data, opening, edition, sha256 } from "../projects/figaro/data";
+import { country, money } from "../projects/figaro/model";
+import {
+  industries,
+  years,
+  producers,
+  origins,
+  parts,
+  labels,
+  cuts,
+  orders,
+} from "../projects/figaro/state";
+import {
+  scope,
+  weave,
+  boundaries,
+  question,
+  guide,
+  answer,
+  heading,
+  detail,
+  ledger,
+} from "../projects/figaro/view";
+import { colors } from "../projects/figaro/charts";
+import "../projects/figaro/figaro.css";
+const project = projectById("figaro");
+const revision = /^[a-f0-9]{40}$/.test(build.revision)
+  ? build.revision
+  : "main";
+const source = repository + "/blob/" + revision + "/";
+const byName = (a: string, b: string) =>
+  country(a).localeCompare(country(b), "en");
+const [austria, spain] = ["AT", "ES"].map((code) =>
+  opening.rows.find((row) => row.code === code)!,
+);
+---
+
+<Page path={project.slug} title={project.title} description={project.question}>
+  <Snapshot data={data} sha256={sha256} />
+  <div class="mast">
+    <div>
+      <p class="eyebrow">Manufacturing / EU27 / 2022–2024</p>
+      <h1>
+        The Second <em>Label</em>
+      </h1>
+    </div>
+    <p>
+      A “Made in” label names one country. How much value do its suppliers add
+      abroad?
+    </p>
+  </div>
+  <section aria-labelledby="question">
+    <div class="tools enhance" hidden>
+      <label>
+        Industry
+        <select id="industry">
+          {Object.entries(industries).map(([code, text]) => (
+            <option value={code}>{text}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Year
+        <select id="year">
+          {years.map((year) => (
+            <option>{year}</option>
+          ))}
+        </select>
+      </label>
+      <div role="group" aria-label="View">
+        <button id="fold" aria-pressed="true">
+          Value breakdown
+        </button>
+        <button id="connections" aria-pressed="false">
+          Connections
+        </button>
+      </div>
+      <button id="reset">Reset</button>
+    </div>
+    <p id="notice" role="status" hidden></p>
+    <div id="load" hidden>
+      <span id="status" role="status"></span>{" "}
+      <button id="retry" hidden>
+        Retry
+      </button>
+    </div>
+    <div class="spread">
+      <div class="plot">
+        <p id="scope" class="eyebrow">
+          {scope(opening.state)}
+        </p>
+        <h2 id="question">{question(opening.state)}</h2>
+        <div id="fold-tools">
+          <div class="settings enhance" hidden>
+            <div role="group" aria-label="Count value added by">
+              {Object.entries(cuts).map(([key, title]) => (
+                <button data-cut={key} aria-pressed={key === opening.state.cut}>
+                  {title}
+                </button>
+              ))}
+            </div>
+            <label>
+              Order by{" "}
+              <select id="order">
+                {Object.entries(orders).map(([key, title]) => (
+                  <option value={key} selected={key === opening.state.order}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="readout">
+          <p id="answer">{answer(opening)}</p>
+          <p id="key" hidden>
+            <span>● Producer inside</span> &nbsp; Outside: <span>● EU</span> /{" "}
+            <span>● non-EU</span>
+            <b id="scale"></b>
+          </p>
+          <div id="fabric">
+            <div class="legend">
+              {parts.map((k) => (
+                <button
+                  disabled
+                  data-highlight={k}
+                  aria-pressed="false"
+                  style={{ "--thread": colors[k] }}
+                >
+                  {labels[k]}
+                </button>
+              ))}
+            </div>
+            <div class="axis">
+              <span>Country</span>
+              <span>
+                <span id="inside">{boundaries.domestic[0]}</span>
+                <b>€0</b>
+                <span id="outside">{boundaries.domestic[1]}</span>
+              </span>
+              <span id="measure">{boundaries.domestic[0]}</span>
+            </div>
+          </div>
+        </div>
+        <button id="skip-strips" class="enhance" hidden>
+          Skip to country selectors ↓
+        </button>
+        <div id="chart" set:html={weave(opening)} />
+        <p id="guide">{guide(opening)}</p>
+      </div>
+      <div class="answer">
+        <div class="pick enhance" hidden>
+          <label>
+            Producing country
+            <select id="producer">
+              <option value="">All 27 countries</option>
+              {producers.toSorted(byName).map((code) => (
+                <option value={code}>
+                  {country(code)} · {code}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label id="pair">
+            Compare with
+            <select id="pin">
+              <option value="">None</option>
+              {producers.toSorted(byName).map((code) => (
+                <option value={code}>
+                  {country(code)} · {code}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label id="trace" hidden>
+            Trace a contributor
+            <select id="origin">
+              <option value="">Leading contributors</option>
+              {origins.toSorted(byName).map((code) => (
+                <option value={code}>
+                  {country(code)} · {code}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p id="fallback" hidden></p>
+        <p id="focus" hidden></p>
+        <div id="ranking" hidden>
+          <h3 id="rank-title"></h3>
+          <p id="residual"></p>
+          <div id="leaders"></div>
+        </div>
+        <div class="ticket">
+          <h3 id="heading">{heading(opening)}</h3>
+          <p>Per €100 of final demand</p>
+          <div id="pair-label" hidden>
+            <span>Value added</span>
+            <b id="primary"></b>
+            <b id="secondary"></b>
+          </div>
+          {parts.map((key) => (
+            <button
+              disabled
+              data-part={key}
+              style={{
+                "--thread": colors[key],
+                "--amount": opening.mean[key] + "%",
+              }}
+              aria-pressed="false"
+            >
+              <span>{labels[key]}</span>
+              <b id={key}>{money(opening.mean[key])}</b>
+              <b hidden id={"pin-" + key}></b>
+            </button>
+          ))}
+          <p class="line">
+            <span>Net product taxes</span>{" "}
+            <b id="tax">{money(opening.mean.tax)}</b>
+            <b hidden id="pin-tax"></b>
+          </p>
+          {(["domestic", "withinEU"] as const).map((key) => (
+            <div class="total" data-total={key}>
+              <span>{boundaries[key][0]}</span>
+              <b id={key}>{money(opening.mean[key])}</b>
+              <b hidden id={"pin-" + key}></b>
+            </div>
+          ))}
+          <p id="detail">{detail(opening)}</p>
+        </div>
+        <p id="illustration">
+          <a href="#boundaries">Why Austria and Spain swap places twice ↓</a>
+        </p>
+        <p id="hint">
+          The model follows suppliers all the way back. It estimates value added
+          at basic prices for an industry, before retail margins.
+        </p>
+        <button class="enhance" id="switch" hidden>
+          Which foreign countries contribute most? →
+        </button>
+      </div>
+    </div>
+    <p id="spoken" role="status" class="sr"></p>
+    <details id="breakdown" hidden>
+      <summary id="breakdown-title"></summary>
+      <table id="origins"></table>
+    </details>
+    <ViewTools edition={edition} />
+    <details class="enhance" id="industries" hidden>
+      <summary>Compare all nine industries</summary>
+      <p id="comparison-note" role="status"></p>
+      <button id="compare-retry" hidden>
+        Retry comparison
+      </button>
+      <div id="comparison"></div>
+    </details>
+    <h2 id="all">Compare the accounts</h2>
+    <p>
+      “Total at home” adds home suppliers to the producer. “Total in EU” also
+      includes suppliers in other EU countries. Totals use unrounded figures.
+    </p>
+    <p>
+      * Annual industry output below €5 billion. Small industries can be
+      sensitive to a few firms.
+    </p>
+    <p class="enhance" hidden>
+      Sort by a heading or select a country to see its suppliers. Scroll across
+      for totals and output →
+    </p>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="all">
+      <table id="accounts" set:html={ledger(opening)} />
+    </div>
+  </section>
+  <section class="example" id="boundaries">
+    <h2>How far from the factory?</h2>
+    <div>
+      <p>
+        In 2024 Austria’s motor vehicle industry added more value directly than
+        Spain’s per €100 of demand. Count suppliers at home and Spain pulls
+        ahead. Include suppliers across the EU and Austria leads again.
+      </p>
+      <button id="example" class="enhance" hidden>
+        Compare Austria and Spain ↑
+      </button>
+      <table>
+        <caption>Motor vehicles · 2024 · per €100</caption>
+        <thead>
+          <tr>
+            <th>Counting</th>
+            <th>Austria</th>
+            <th>Spain</th>
+          </tr>
+        </thead>
+        <tbody>
+          {(["direct", "domestic", "withinEU"] as const).map((key, i) => (
+            <tr>
+              <th scope="row">
+                {["Producer alone", "Total at home", "Total in EU"][i]}
+              </th>
+              {[austria, spain].map((r) => (
+                <td
+                  class:list={{
+                    higher: r[key] === Math.max(austria[key], spain[key]),
+                  }}
+                >
+                  {money(r[key])}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        In Spain, the producer (€18.12), home suppliers (€34.36) and other EU
+        suppliers (€22.07) add up to €74.55 after rounding. Adding the unrounded
+        amounts first gives €74.54.
+      </p>
+    </div>
+  </section>
+  <section id="sources">
+    <div>
+      <h2>Sources and methods</h2>
+      <p>
+        <a
+          download
+          id="dataset"
+          href={href(datasetStem(project, sha256) + ".json")}
+        >
+          Download data (JSON)
+        </a>{" "}
+        · <a href={source + "docs/methodology/figaro.md"}>Full method</a>
+      </p>
+    </div>
+    <div>
+      <details>
+        <summary>What does €100 buy?</summary>
+        <p>
+          The model starts with €100 of final demand for an industry’s output at
+          basic prices. That’s the value producers receive, before retail
+          margins and taxes on the final sale. Each industry adds value through
+          wages, operating surplus and other income from production.
+        </p>
+        <p>
+          Suppliers need inputs too. We count their suppliers and follow the
+          chain back. The producer’s own industry can appear again as a home
+          supplier. Product taxes on inputs, less subsidies, account for the
+          difference between value added and €100. Subsidies can outweigh taxes.
+        </p>
+      </details>
+      <details>
+        <summary>What can a connection tell us?</summary>
+        <p>
+          The links trace where the model places value added, even if it passes
+          through other countries. They don’t show shipments, a particular
+          factory’s purchases or legal country of origin.
+        </p>
+        <p>
+          For each EU producer we rank the other 48 named economies. Amounts
+          equal to the nearest cent share a rank. Positive amounts that round to
+          zero appear as &lt;€0.01. When a multiplier appears, it enlarges every
+          link by the same factor. The rest of the world counts towards Outside
+          EU. It can outweigh any single foreign country.
+        </p>
+      </details>
+      <details>
+        <summary>How comparable are the estimates?</summary>
+        <p>
+          Eurostat combines national accounts with trade data and estimates
+          gaps. The model uses the average input mix of each industry. Prices
+          and industry composition can change from year to year. The 2024
+          estimates are subject to revision.
+        </p>
+      </details>
+      <p>
+        Source:{" "}
+        <a href={source + "data/figaro/README.md"}>
+          Eurostat FIGARO {edition}, data and reuse terms
+        </a>
+        . Calculations by the author. Eurostat is not responsible for the
+        results or their interpretation.
+      </p>
+      <a href="#question">Back to the chart ↑</a>
+    </div>
+  </section>
+  <script>
+    import "../projects/figaro/interactive";
+  </script>
+</Page>

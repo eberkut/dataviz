@@ -1,0 +1,29 @@
+{
+  "bytes": 964562,
+  "edition": "2026",
+  "outputUnit": "billion EUR",
+  "path": "figaro.json",
+  "publisher": "Eurostat",
+  "schemaVersion": 1,
+  "sha256": "117ed40c3527331a2a02e0540efc978fe91fd7426ec3f7f421deddec2826695e",
+  "sources": {
+    "bulk.gz": {
+      "bytes": 74357190,
+      "sha256": "f666346283d8ff70019d99d8f5c39d252e962d92bea44a181be04c181acf6817",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/naio_10_fcp_ii4?format=TSV&compressed=true"
+    },
+    "metadata.htm": {
+      "bytes": 266393,
+      "sha256": "a565466e46e07fbc4341b638b11fe062d4d3a18842e3447f5e30683dc8025b41",
+      "url": "https://ec.europa.eu/eurostat/cache/metadata/en/naio_10_fcp_esms.htm"
+    }
+  },
+  "table": "naio_10_fcp_ii4",
+  "terms": "https://ec.europa.eu/eurostat/help/copyright-notice",
+  "unit": "EUR per 100 EUR of final demand at current basic prices",
+  "years": [
+    "2022",
+    "2023",
+    "2024"
+  ]
+}
