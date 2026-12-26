@@ -2,7 +2,14 @@ import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, type Page, type Response } from "@playwright/test";
-import { beginVisit, waitForPrices, test, projects, prices } from "./site";
+import {
+  beginVisit,
+  openPortFilters,
+  waitForPrices,
+  test,
+  projects,
+  prices,
+} from "./site";
 import type { Data } from "../src/projects/prices/schema";
 
 const live = process.env.LIVE === "1";
@@ -153,6 +160,57 @@ test("the build index and downloads match all active editions", async ({
     profile: live ? "production" : prepared.profile,
     datasets,
   });
+});
+
+test("the published Spanish port shares follow the selected weighting", async ({
+  page,
+}) => {
+  const project = projects.find(({ id }) => id === "ports")!;
+  const { bytes, sha256 } = payload(project.id);
+  const data: import("../src/projects/ports/model").Data = JSON.parse(
+    bytes.toString(),
+  );
+  // Reconstruct both denominators directly from the quarterly observations.
+  const sample = data.ports
+    .filter(({ code }) => code.startsWith("ES_"))
+    .flatMap(({ years }) => {
+      const quarters = years[2025];
+      if (!quarters) return [];
+      const annual = [0, 1, 2, 3].map((i) =>
+        quarters.reduce((total, quarter) => total + quarter[i]!, 0),
+      );
+      return annual[0] + annual[2] >= 100_000 ? [annual] : [];
+    });
+  expect(sample.length).toBeGreaterThan(1);
+  await openRevision(
+    page,
+    project.slug + "?year=2025&country=ES",
+    expectedRevision(),
+  );
+  await expect(page.locator("#snapshot")).toHaveAttribute(
+    "data-sha256",
+    sha256,
+  );
+  await openPortFilters(page);
+  await expect(page.locator("#country")).toHaveValue("ES");
+  await expect(page.locator("#sample")).toContainText(String(sample.length));
+  for (const weight of ["equal", "pooled"]) {
+    if (weight === "pooled") await page.locator("#pooled").click();
+    for (const [i, direction] of [
+      [0, "arriving"],
+      [2, "departing"],
+    ] as const) {
+      const rate =
+        weight === "pooled"
+          ? sample.reduce((n, row) => n + row[i + 1], 0) /
+            sample.reduce((n, row) => n + row[i], 0)
+          : sample.reduce((n, row) => n + row[i + 1] / row[i], 0) /
+            sample.length;
+      await expect(page.locator("#summary .current")).toContainText(
+        (100 * rate).toFixed(2) + "% " + direction,
+      );
+    }
+  }
 });
 
 const materials = projects.find((project) => project.id === "materials")!;

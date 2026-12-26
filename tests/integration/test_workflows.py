@@ -60,6 +60,10 @@ def test_pinned_actions_and_upload_allowlist():
             ".local/candidate/materials/manifest.json",
             ".local/candidate/materials/materials.json",
         },
+        ("refresh-ports", "candidate"): {
+            ".local/candidate/ports/manifest.json",
+            ".local/candidate/ports/ports.json",
+        },
         ("refresh-prices", "candidate"): {
             ".local/candidate/prices/prices.json",
             ".local/candidate/prices/manifest.json",
@@ -286,6 +290,19 @@ def test_triggers_and_publication_queue():
     assert guard["id"] == "head"
     assert deploy["uses"].startswith("actions/deploy-pages@")
     assert jobs["pages"]["jobs"]["verify"]["needs"] == "deploy"
+
+
+def test_port_refresh_is_a_manual_candidate_only():
+    workflow = dict(workflows())["refresh-ports"]
+    assert set(workflow["on"]) == {"workflow_dispatch"}
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["through"]["type"] == "number"
+    (job,) = workflow["jobs"].values()
+    assert "github.ref == 'refs/heads/main'" in job["if"]
+    compare, upload = job["steps"][-2:]
+    assert compare["env"]["THROUGH"] == "${{ inputs.through }}"
+    assert "dataviz.pipelines.ports refresh" in compare["run"]
+    assert '--through "$THROUGH"' in compare["run"]
+    assert upload["if"] == "steps.compare.outputs.changed == 'true'"
 
 
 def test_setup_pins_nested_actions():

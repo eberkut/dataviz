@@ -1,0 +1,579 @@
+html[data-project="ports"] {
+  --ink: #10374a;
+  --sea: #116d70;
+  --red: #b63d26;
+  --line: #a4babc;
+  --paper: #faf7ed;
+  background: linear-gradient(#d5e9e9, var(--paper) 27rem) no-repeat
+    var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+.masthead,
+.heading,
+.switches,
+.filters,
+#view-tools,
+.discover {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.masthead {
+  padding: 0.8rem 0;
+  flex-wrap: nowrap;
+  border-bottom: 4px double;
+}
+.masthead img {
+  width: 45%;
+  height: auto;
+}
+/* Match Fraunces line lengths before the web font arrives. */
+@font-face {
+  font-family: "Quay fallback";
+  src: local("Liberation Serif"), local("Times New Roman");
+  size-adjust: 114%;
+}
+.masthead p:last-child,
+#finding {
+  font:
+    450 clamp(1.05rem, 1.8cqi, 1.24rem)/1.4 "Fraunces Variable",
+    "Quay fallback",
+    Georgia,
+    serif;
+}
+.eyebrow,
+#inspect,
+label,
+#match {
+  font:
+    0.85rem/1.45 ui-monospace,
+    monospace;
+}
+.eyebrow {
+  color: var(--ink);
+  letter-spacing: 0.12em;
+}
+h1 {
+  font-size: clamp(2.6rem, 6.6cqi, 4.6rem);
+  margin: 0.18em 0;
+  letter-spacing: -0.06em;
+}
+h1 em {
+  color: var(--red);
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+.heading {
+  margin: 1rem 0 0.7rem;
+}
+.heading h2 {
+  font-size: clamp(1.55rem, 2.9cqi, 2rem);
+}
+button,
+select {
+  font-size: 0.92rem;
+  font-weight: 600;
+  background: transparent;
+  border: 1px solid #6c878b;
+  padding: 0.42rem 0.7rem;
+  max-width: 100%;
+  min-height: 2.4rem;
+}
+button:hover {
+  background: #fff;
+}
+button[aria-pressed="true"] {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.inline {
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  padding-inline: 0;
+  color: var(--sea);
+}
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+}
+.group {
+  display: flex;
+  max-width: 100%;
+}
+.group button + button {
+  border-left: 0;
+}
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr 1.15fr;
+  align-items: end;
+  gap: 1.4rem;
+  margin-top: 0.8rem;
+}
+label {
+  display: block;
+  min-width: 0;
+}
+select {
+  width: 100%;
+  display: block;
+  font-family: "DM Sans Variable", sans-serif;
+  border: 0;
+  border-bottom: 1px solid #6c878b;
+  padding: 0.3rem 0;
+}
+.year label {
+  display: flex;
+  justify-content: space-between;
+}
+output {
+  font-weight: bold;
+}
+input[type="range"] {
+  width: 100%;
+  display: block;
+  margin: 0;
+  height: 2.4rem;
+}
+.switches {
+  gap: 0.6rem;
+}
+/* Let the static chart and controls occupy their final rows during startup. */
+@media (scripting: enabled) {
+  .tabs[hidden],
+  .switches[hidden] {
+    display: flex !important;
+    visibility: hidden;
+  }
+  #inspect[hidden] {
+    display: block !important;
+    visibility: hidden;
+  }
+  body:not([data-ready]) #quay svg {
+    height: 318px;
+  }
+  @container (width < 600px) {
+    body:not([data-ready]) #quay svg {
+      height: 243px;
+    }
+  }
+}
+#static-scope {
+  font-weight: 650;
+  padding-bottom: 0.85rem;
+}
+#panel,
+#notice {
+  margin-top: 0.8rem;
+}
+#notice {
+  border-left: 3px solid var(--red);
+  padding-left: 0.7rem;
+}
+#finding {
+  margin: 0.75rem 0 0.35rem;
+}
+#port-legend,
+#time-legend,
+#panel,
+#weights,
+.credit,
+#sources a,
+#quarters p {
+  font-size: 0.89rem;
+}
+.in,
+.out {
+  display: inline-block;
+  max-width: 100%;
+}
+.in {
+  color: var(--sea);
+}
+.out {
+  color: var(--red);
+}
+.in::before,
+.out::before {
+  content: "";
+  display: inline-block;
+  width: 0.65em;
+  height: 0.87em;
+  margin: 0 0.28em 0 0.45em;
+  vertical-align: -0.05em;
+  background: currentColor;
+}
+#port-legend .out::before {
+  background: repeating-linear-gradient(
+    35deg,
+    var(--red) 0 3px,
+    #f1c8b7 3px 4px
+  );
+}
+#time-legend b::before {
+  height: 0.65em;
+}
+#time-legend .in::before {
+  border-radius: 50%;
+}
+#plot svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+#plot [data-port],
+#plot [data-year] {
+  cursor: pointer;
+}
+#quay g:hover > .berth {
+  fill-opacity: 0.16;
+}
+#inspect {
+  margin: 0 0 0.75rem;
+  min-height: 1.45em;
+}
+#summary .current {
+  background: var(--ink);
+  color: var(--paper);
+}
+#summary .alternative {
+  background: #e2ebe5;
+}
+#summary > div {
+  display: grid;
+  grid-template-columns: 1.2fr repeat(3, 1fr);
+  align-items: baseline;
+  padding: 0.9rem 1.2rem;
+  font-size: 0.95rem;
+  gap: 0.45rem;
+}
+#summary b {
+  font:
+    600 1.35rem/1.15 "Fraunces Variable",
+    "Quay fallback",
+    Georgia,
+    serif;
+}
+#weights {
+  margin: 0.5rem 0 1rem;
+}
+#pins,
+#register,
+details {
+  border-top: 1px solid var(--line);
+}
+#pins {
+  margin-top: 0.65rem;
+}
+.pair,
+#sources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+}
+#match {
+  margin: 0.75rem 0 1.2rem;
+}
+#comparison {
+  margin: 1rem 0 1.4rem;
+}
+#comparison h3 {
+  margin: 0;
+  font:
+    550 1.4rem/1.2 "Fraunces Variable",
+    "Quay fallback",
+    Georgia,
+    serif;
+}
+#comparison p,
+#comparison div div {
+  font-size: 0.9rem;
+}
+#comparison p {
+  margin: 0.35rem 0 0.8rem;
+}
+#comparison div div {
+  display: grid;
+  grid-template-columns: 5.4rem 4.5rem 1fr;
+  align-items: center;
+  color: var(--sea);
+  margin: 0.55rem 0;
+}
+#comparison div div + div {
+  color: var(--red);
+}
+#comparison i {
+  display: block;
+  height: 0.65rem;
+  background: linear-gradient(
+    to right,
+    currentColor var(--width),
+    #dce4df var(--width)
+  );
+}
+#comparison span:last-child {
+  grid-column: 3;
+  color: var(--ink);
+  font-size: 0.83rem;
+}
+details {
+  padding: 0.75rem 0;
+}
+summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+th,
+td {
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  padding: 0.38rem 0.48rem;
+  white-space: nowrap;
+}
+th:first-child,
+caption {
+  text-align: left;
+}
+#register th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: min(35cqi, 16rem);
+}
+caption {
+  font-weight: 700;
+  margin: 1rem 0 0.55rem;
+}
+#view-tools,
+#view-static {
+  border-top: 1px solid var(--line);
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding-top: 1rem;
+}
+#view-link {
+  max-width: 100%;
+}
+#sources {
+  margin-top: 3rem;
+  border-top: 4px double;
+  padding-top: 1.8rem;
+  grid-template-columns: 2fr 3fr;
+}
+#sources p {
+  margin-bottom: 1rem;
+}
+#sources h2 {
+  margin-bottom: 1rem;
+}
+#sources details p,
+.credit,
+#quarters p {
+  margin: 0.8rem 0 0;
+}
+#sources > div > details:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+@container (width < 54rem) {
+  .filters {
+    gap: 0.7rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #quarter-tables {
+    grid-template-columns: 1fr;
+  }
+  #summary > div {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #summary span:first-child {
+    grid-column: 1/-1;
+  }
+}
+@container (width < 42rem) {
+  .masthead {
+    display: block;
+    padding: 1.1rem 0 0.6rem;
+  }
+  .masthead img {
+    width: min(90%, 21rem);
+    margin: 0.3rem auto 0;
+    display: block;
+  }
+  h1 {
+    font-size: clamp(2rem, 11.8cqi, 3.8rem);
+  }
+  .heading {
+    gap: 0.65rem;
+    margin: 1rem 0 0.65rem;
+  }
+
+  .tabs {
+    flex: 1 0 auto;
+    justify-content: space-between;
+    max-width: 100%;
+  }
+  .group button {
+    font-size: 0.86rem;
+    padding: 0.3rem 0.6rem;
+  }
+  #summary > div {
+    padding: 0.85rem;
+    font-size: 0.85rem;
+  }
+  #summary b {
+    font-size: clamp(0.95rem, 5cqi, 1.3rem);
+    display: block;
+  }
+  #inspect {
+    font-size: 0.8rem;
+  }
+  .pair,
+  #sources {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  #register table {
+    font-size: 0.8rem;
+  }
+  #register :is(th, td) {
+    padding-inline: 0.15rem;
+  }
+  #register th:first-child {
+    min-width: min(26cqi, 9rem);
+    box-shadow: inset -1px 0 var(--line);
+  }
+  #quarter-tables th,
+  #quarter-tables td {
+    font-size: 0.8rem;
+    padding: 0.4rem 0.1rem;
+    white-space: normal;
+  }
+  #sources {
+    margin-top: 1.8rem;
+  }
+}
+
+#filters {
+  border: 0;
+  padding: 0 0 0.85rem;
+}
+#filters summary {
+  color: var(--sea);
+  width: fit-content;
+}
+#filters summary span + span {
+  margin-left: 0.5rem;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+#filters[open] summary span + span {
+  display: none;
+}
+#announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#return {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+#reversal {
+  font-weight: 650;
+  margin-top: 0.7rem;
+}
+#tide [data-year]:hover .guide {
+  opacity: 0.42;
+}
+#crossing {
+  color: var(--red);
+}
+#sample {
+  scroll-margin: 1rem;
+}
+#finding {
+  scroll-margin: 4rem;
+}
+.discover {
+  gap: 0 0.7rem;
+}
+.discover button {
+  text-align: left;
+  text-wrap: balance;
+}
+@container (width < 27rem) {
+  #comparison div div {
+    grid-template-columns: 1fr auto;
+    row-gap: 0.3rem;
+  }
+  #comparison i,
+  #comparison span:last-child {
+    grid-column: 1/-1;
+  }
+  #comparison span:last-child {
+    font-size: 0.87rem;
+  }
+  #filters,
+  #static-scope {
+    font-size: 0.9rem;
+  }
+}
+@container (width < 18rem) {
+  #summary > div {
+    grid-template-columns: 1fr;
+  }
+  #summary b {
+    display: inline;
+  }
+  .group {
+    flex-wrap: wrap;
+  }
+  .group button + button {
+    border-left: 1px solid #6c878b;
+  }
+  .filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+#quarter-tables caption span {
+  display: block;
+  font-weight: 450;
+  font-size: 0.86rem;
+}
+#quarter-tables tbody th {
+  border-left: 0.4rem solid var(--line);
+}
+#quarter-tables .inbound th {
+  border-left-color: var(--sea);
+}
+#quarter-tables .outbound th {
+  border-left-color: var(--red);
+}
+#quarter-tables .inbound td:nth-child(2),
+#quarter-tables .outbound td:nth-child(3) {
+  font-weight: 750;
+  background: #e2ebe5;
+}

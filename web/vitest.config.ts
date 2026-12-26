@@ -14,6 +14,7 @@ export default defineConfig({
         "src/lib/download.ts",
         "src/lib/view-tools.ts",
         "src/projects/materials/{data,interactive}.ts",
+        "src/projects/ports/{data,interactive}.ts",
         "src/projects/weather/{data,grid,interactive,locator,finder,view}.ts",
         "src/projects/waiting/data.ts",
         "src/projects/waiting/tools.ts",

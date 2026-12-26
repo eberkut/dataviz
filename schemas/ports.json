@@ -1,0 +1,98 @@
+{
+  "$defs": {
+    "Count": {
+      "maximum": 1000000000,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "Port": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "pattern": "^[A-Z]{2}_[0-9][A-Z]{2}[A-Z0-9]{3}$",
+          "title": "Code",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 150,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "years": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Year"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/YearKey"
+          },
+          "title": "Years",
+          "type": "object"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "years"
+      ],
+      "title": "Port",
+      "type": "object"
+    },
+    "Quarter": {
+      "description": "TEU in order of inbound total, inbound empty, outbound total, outbound empty.",
+      "maxItems": 4,
+      "minItems": 4,
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/Count"
+        },
+        {
+          "$ref": "#/$defs/Count"
+        },
+        {
+          "$ref": "#/$defs/Count"
+        },
+        {
+          "$ref": "#/$defs/Count"
+        }
+      ],
+      "type": "array"
+    },
+    "Year": {
+      "description": "Calendar quarters Q1 through Q4.",
+      "items": {
+        "$ref": "#/$defs/Quarter"
+      },
+      "maxItems": 4,
+      "minItems": 4,
+      "type": "array"
+    },
+    "YearKey": {
+      "pattern": "^[0-9]{4}$",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "edition": {
+      "pattern": "^2017-[0-9]{4}$",
+      "title": "Edition",
+      "type": "string"
+    },
+    "ports": {
+      "items": {
+        "$ref": "#/$defs/Port"
+      },
+      "minItems": 1,
+      "title": "Ports",
+      "type": "array"
+    }
+  },
+  "required": [
+    "edition",
+    "ports"
+  ],
+  "title": "Ports",
+  "type": "object"
+}

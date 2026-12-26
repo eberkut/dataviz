@@ -55,3 +55,9 @@ export async function waitForPrices(page: Page) {
     () => performance.getEntriesByName("chart-ready").length > 0,
   );
 }
+
+export async function openPortFilters(page: Page) {
+  const filters = page.locator("#filters");
+  if (!(await filters.evaluate((node: HTMLDetailsElement) => node.open)))
+    await filters.locator("summary").click();
+}

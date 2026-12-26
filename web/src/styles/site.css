@@ -193,20 +193,22 @@ footer.wrap {
   .collection {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-@container (44rem <= width < 61rem) {
   .feature:first-child:nth-last-child(odd) {
-    grid-column: 1 / -1;
-    flex-direction: row;
+    grid-column: var(--lead-span, 1 / -1);
+    flex-direction: var(--lead-direction, row);
   }
   .feature:first-child:nth-last-child(odd) .illustration {
-    width: 46%;
-    aspect-ratio: auto;
+    width: var(--lead-width, 46%);
+    aspect-ratio: var(--lead-ratio, auto);
   }
 }
 @container (width >= 61rem) {
   .collection:has(> :nth-child(3):last-child) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    --lead-span: auto;
+    --lead-direction: column;
+    --lead-width: 100%;
+    --lead-ratio: 2.1;
   }
 }
 
