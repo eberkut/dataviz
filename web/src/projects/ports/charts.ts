@@ -9,10 +9,15 @@ const paper = "#faf7ed";
 // Preserve proportional widths even when a small port occupies less than one pixel.
 const px = (value: number) => Number(value.toFixed(5));
 
-function plot(width: number, timeline: boolean, low = 0, high = 100) {
-  const height = width < 600 ? 215 : 290;
-  const left = 44;
-  const right = width - 8;
+function plot(
+  width: number | undefined,
+  timeline: boolean,
+  low = 0,
+  high = 100,
+) {
+  const height = width && width >= 600 ? 290 : 215;
+  const left = width ? 44 : 0;
+  const right = (width ?? 1120) - 8;
   const top = timeline ? 25 : 14;
   const bottom = height + 28 - top;
   const y = (rate: number) =>
@@ -20,12 +25,16 @@ function plot(width: number, timeline: boolean, low = 0, high = 100) {
   const grid = Array.from({ length: 5 }, (_, i) => {
     const rate = low + ((high - low) * i) / 4;
     return `<g transform="translate(0 ${y(rate)})">
-      <path d="M${left} 0H${right}" stroke="${ink}" opacity="${rate ? 0.21 : 0.8}"/>
+      <line x1="${left}" x2="${width ? right : "100%"}" stroke="${ink}" opacity="${rate ? 0.21 : 0.8}"/>
       <text x="${left - 7}" y="4" text-anchor="end">${rate}%</text>
     </g>`;
   }).join("");
   const frame = (marks: string) => {
     const h = height + (timeline ? 55 : 28);
+    // With no measured viewport, stretch only the marks. Axis labels stay at 12px.
+    if (!width)
+      return `<svg class="static-quay" aria-hidden="true" focusable="false" width="100%" height="${h}" fill="${ink}" font-family="monospace" font-size="12">${grid}
+      <svg viewBox="0 0 ${right} ${h}" preserveAspectRatio="none">${marks}</svg></svg>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" width="${width}" height="${h}" viewBox="0 0 ${width} ${h}" fill="${ink}" font-family="monospace" font-size="12">${grid}${marks}</svg>`;
   };
   return { left, right, height, top, bottom, y, frame };
@@ -33,7 +42,7 @@ function plot(width: number, timeline: boolean, low = 0, high = 100) {
 
 export function quay(
   { rows, summary, port, peer, state }: Selection,
-  width = 1120,
+  width?: number,
 ) {
   if (!summary) return "";
   const { left, right, height, top, bottom, y, frame } = plot(width, false);
