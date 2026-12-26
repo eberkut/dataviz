@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { downloadBytes } from "./download";
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./accessibility";
 import { blockedScripts, test } from "./site";
@@ -206,12 +206,7 @@ test("the exported files show the chosen day, departure rule and station", async
 }) => {
   await openWeather(page, "?jour=2008-01-15&retard=1");
   await expect(page.locator("#later")).toBeChecked();
-  const download = async (id: string) => {
-    const event = page.waitForEvent("download");
-    await page.locator(id).click();
-    return readFileSync(await (await event).path());
-  };
-  const svg = (await download("#svg")).toString();
+  const svg = (await downloadBytes(page, "#svg")).toString();
   for (const label of [
     "Lanvéoc",
     "15 janvier 2008",
@@ -219,7 +214,7 @@ test("the exported files show the chosen day, departure rule and station", async
     "Météo-France",
   ])
     expect(svg).toContain(label);
-  const png = await download("#png");
+  const png = await downloadBytes(page, "#png");
   expect(png.toString("ascii", 1, 4)).toBe("PNG");
   expect(png.readUInt32BE(16)).toBe(1200);
 });

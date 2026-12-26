@@ -1,5 +1,6 @@
+import { escapeText } from "../../lib/markup";
 import { crossover, type Selection } from "./model";
-import { directions, escapeText, readout } from "./view";
+import { directions, readout } from "./view";
 
 export const ink = "#10374a";
 export const sea = "#137375";

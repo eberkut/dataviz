@@ -1,0 +1,104 @@
+{
+  "$defs": {
+    "Account": {
+      "additionalProperties": false,
+      "properties": {
+        "direct": {
+          "minimum": 0,
+          "title": "Direct",
+          "type": "number"
+        },
+        "outputBn": {
+          "exclusiveMinimum": 0,
+          "title": "Outputbn",
+          "type": "number"
+        },
+        "tax": {
+          "title": "Tax",
+          "type": "number"
+        },
+        "va": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "minProperties": 50,
+          "propertyNames": {
+            "$ref": "#/$defs/Origin"
+          },
+          "title": "Va",
+          "type": "object"
+        }
+      },
+      "required": [
+        "va",
+        "direct",
+        "tax",
+        "outputBn"
+      ],
+      "title": "Account",
+      "type": "object"
+    },
+    "Industries": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Producers"
+      },
+      "minProperties": 9,
+      "propertyNames": {
+        "$ref": "#/$defs/Sector"
+      },
+      "type": "object"
+    },
+    "Origin": {
+      "pattern": "^(AL|AR|AT|AU|BE|BG|BR|CA|CH|CN|CY|CZ|DE|DK|EE|EL|ES|FI|FR|HR|HU|ID|IE|IN|IT|JP|KR|LT|LU|LV|ME|MK|MT|MX|NL|NO|PL|PT|RO|RS|RU|SA|SE|SI|SK|TR|UK|US|WRL_REST|ZA)$",
+      "type": "string"
+    },
+    "Producer": {
+      "pattern": "^(AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)$",
+      "type": "string"
+    },
+    "Producers": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Account"
+      },
+      "minProperties": 27,
+      "propertyNames": {
+        "$ref": "#/$defs/Producer"
+      },
+      "type": "object"
+    },
+    "Sector": {
+      "pattern": "^(C29|C24|C10-12|C27|C28|C26|C21|C30|C13-15)$",
+      "type": "string"
+    },
+    "Year": {
+      "pattern": "^(2022|2023|2024)$",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "accounts": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Industries"
+      },
+      "minProperties": 3,
+      "propertyNames": {
+        "$ref": "#/$defs/Year"
+      },
+      "title": "Accounts",
+      "type": "object"
+    },
+    "edition": {
+      "const": "2026",
+      "title": "Edition",
+      "type": "string"
+    }
+  },
+  "required": [
+    "edition",
+    "accounts"
+  ],
+  "title": "Figaro",
+  "type": "object"
+}

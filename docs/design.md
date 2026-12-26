@@ -205,6 +205,11 @@ the radius. If the smaller circle disappears at phone width, give it a pair of f
 registration lines and a direct label. A minimum radius can turn zero into a visible
 quantity. Use aligned positions or a labelled close-up for the finer comparison.
 
+Try the smallest nonzero selection. If every line nearly disappears, the chart can look
+empty. Magnify all widths by the same factor and show that factor next to the chart and in
+its export. Check that the labels still distinguish a small amount rounded to zero from
+a missing observation.
+
 ### Choose what each mark means
 
 Take a single mark and list what its position, size, colour and texture tell you.

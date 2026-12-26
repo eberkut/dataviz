@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { downloadBytes } from "./download";
 import { expect } from "@playwright/test";
 import { expectAccessible } from "./accessibility";
 import { test } from "./site";
@@ -166,9 +166,7 @@ productionTest(
     ]);
     await page.reload();
     await expect(pair).toContainText("Paris–Montsouris");
-    const download = page.waitForEvent("download");
-    await page.locator("#svg").click();
-    const svg = readFileSync(await (await download).path(), "utf8");
+    const svg = (await downloadBytes(page, "#svg")).toString();
     expect(svg).toContain("136 sur 140");
     expect(svg).toContain("123 j sur 136");
     expect(svg).toContain("116 j");
@@ -248,9 +246,7 @@ productionTest(
       "aria-disabled",
       "true",
     );
-    const download = page.waitForEvent("download");
-    await page.locator("#svg").click();
-    const svg = readFileSync(await (await download).path(), "utf8");
+    const svg = (await downloadBytes(page, "#svg")).toString();
     expect(svg).toContain("10 h 18 · 106 j");
     expect(svg).not.toContain("9 h 12");
     expect(svg).toContain("ex æquo");

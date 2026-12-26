@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from . import storage
+from .pipelines.figaro import snapshot as figaro
 from .pipelines.materials import snapshot as materials
 from .pipelines.ports import snapshot as ports
 from .pipelines.prices import snapshot as prices
@@ -27,6 +28,10 @@ class Dataset:
     @property
     def sha256(self) -> str:
         return storage.digest(self.raw)
+
+
+def _figaro(_profile: Profile) -> Dataset:
+    return Dataset(*figaro.load())
 
 
 def _materials(_profile: Profile) -> Dataset:
@@ -61,6 +66,7 @@ LOADERS: dict[str, Callable[[Profile], Dataset]] = {
     "weather": _weather,
     "materials": _materials,
     "ports": _ports,
+    "figaro": _figaro,
 }
 
 

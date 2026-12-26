@@ -8,6 +8,11 @@ includes the data and the steps to reproduce its calculations.
 
 ## Publications
 
+[**The Second Label**](https://eberkut.github.io/dataviz/the-second-label/) (English) traces
+where each €100 of demand for an EU industry's output creates value. Compare the producer's
+contribution with those of suppliers at home and abroad.
+[Method](docs/methodology/figaro.md) · [Data and attribution](data/figaro/README.md)
+
 [**Running Empty**](https://eberkut.github.io/dataviz/running-empty/) (English) compares the
 share of container traffic that arrives or leaves empty. See how the pattern changes when
 a busy port counts for more than a small one.

@@ -1,3 +1,4 @@
+import { downloadBytes } from "./download";
 import { fixtureTest, productionTest } from "./prepared";
 import { expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -5,25 +6,18 @@ import type { Data } from "../src/projects/prices/schema";
 import { openPrices, test } from "./site";
 
 async function readCard(page: Page) {
-  const downloaded = page.waitForEvent("download");
-  await page.locator("#svg").click();
-  const file = await downloaded;
-  return page.evaluate(
-    (source) => {
-      const svg = new DOMParser().parseFromString(source, "image/svg+xml");
-      return {
-        selected: svg
-          .querySelector("#wheel .chosen")
-          ?.getAttribute("data-date"),
-        labels: Array.from(
-          svg.querySelectorAll("text"),
-          (node) => node.textContent,
-        ).join(" "),
-        description: svg.querySelector("desc")?.textContent,
-      };
-    },
-    readFileSync(await file.path(), "utf8"),
-  );
+  const file = await downloadBytes(page, "#svg");
+  return page.evaluate((source) => {
+    const svg = new DOMParser().parseFromString(source, "image/svg+xml");
+    return {
+      selected: svg.querySelector("#wheel .chosen")?.getAttribute("data-date"),
+      labels: Array.from(
+        svg.querySelectorAll("text"),
+        (node) => node.textContent,
+      ).join(" "),
+      description: svg.querySelector("desc")?.textContent,
+    };
+  }, file.toString());
 }
 
 async function openApprovedPrices(page: Page): Promise<Data> {

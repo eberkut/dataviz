@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { downloadBytes } from "./download";
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./accessibility";
 import { test } from "./site";
@@ -144,9 +144,7 @@ test("a comparison restores both stations and the selected day, including in an 
   await page.reload();
   await ready(page);
   await expect(page.locator("#pair caption")).toHaveText(common);
-  const event = page.waitForEvent("download");
-  await page.locator("#svg").click();
-  const file = readFileSync(await (await event).path(), "utf8");
+  const file = (await downloadBytes(page, "#svg")).toString();
   for (const name of ["Montsouris", "Lanvéoc", "75114001", "29120001"])
     expect(file).toContain(name);
   await page.locator("#clear-other").click();

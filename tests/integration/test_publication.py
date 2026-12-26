@@ -111,6 +111,48 @@ def test_changed_supplement(dist):
         site.check()
 
 
+@pytest.mark.parametrize("change", ["year", "industry", "account", "full", "digest", "duplicate"])
+def test_figaro_opening_mismatch(published, change):
+    data = catalog.LOADERS["figaro"]("production")
+    page = BeautifulSoup((published / "the-second-label/index.html").read_text(), "html.parser")
+    snapshot = page.select_one("script#snapshot")
+    assert snapshot
+    full = json.loads(data.raw)
+    opening = json.loads(snapshot.get_text())
+    industries = opening["accounts"]["2024"]
+    match change:
+        case "year":
+            industries["C29"] = full["accounts"]["2023"]["C29"]
+        case "industry":
+            industries["C29"] = full["accounts"]["2024"]["C26"]
+        case "account":
+            industries["C29"]["AT"]["direct"] += 0.000001
+        case "full":
+            opening = full
+        case "digest":
+            build = json.loads((published / "build.json").read_bytes())
+            snapshot["data-sha256"] = build["datasets"]["ports"]["sha256"]
+        case "duplicate":
+            snapshot.insert_after(BeautifulSoup(str(snapshot), "html.parser"))
+    snapshot.string = json.dumps(opening)
+    page = BeautifulSoup(str(page), "html.parser")
+    with pytest.raises(ValueError, match="Embedded edition mismatch"):
+        site._check_dataset(page, "figaro", data)
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"), [("corrupt", "Download differs"), ("missing", "missing input figaro-")]
+)
+def test_figaro_download_mismatch(dist, change, reason):
+    download = next(dist.glob("figaro-*.json"))
+    if change == "missing":
+        download.unlink()
+    else:
+        download.write_bytes(download.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match=reason):
+        site.check()
+
+
 @pytest.mark.parametrize("filename", ["directory.json", "places.json", "regions-100m.geojson.gz"])
 def test_changed_weather_index(dist, filename):
     file = dist / filename
@@ -203,14 +245,15 @@ def test_unlisted_file(dist, file):
 
 
 @pytest.mark.parametrize(
-    ("original", "changed", "reason"),
+    ("route", "original", "changed", "reason"),
     [
-        ('{"edition":', '{"extra":1,"edition":', "Embedded"),
-        (" download", " data-removed", "Missing edition download"),
+        ("the-second-label", '{"edition":', '{"extra":1,"edition":', "Embedded"),
+        ("a-prix-mur", '{"edition":', '{"extra":1,"edition":', "Embedded"),
+        ("a-prix-mur", " download", " data-removed", "Missing edition download"),
     ],
 )
-def test_corrupt_html(dist, original, changed, reason):
-    page = dist / "a-prix-mur/index.html"
+def test_corrupt_html(dist, route, original, changed, reason):
+    page = dist / route / "index.html"
     page.write_text(page.read_text().replace(original, changed, 1))
     with pytest.raises(ValueError, match=reason):
         site.check()

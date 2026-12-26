@@ -1,5 +1,20 @@
 [
   {
+    "id": "figaro",
+    "slug": "the-second-label/",
+    "experiments": [],
+    "preview": "previews/figaro.png",
+    "previewAlt": "The Second Label. Four coloured threads woven into a garment label.",
+    "title": "The Second Label",
+    "lang": "en",
+    "language": "English",
+    "image": "figaro.svg",
+    "alt": "A woven label stitched with four coloured threads",
+    "active": true,
+    "fixtureNotice": "FIGARO 2026 accounts",
+    "question": "How much of what a country makes comes from abroad?"
+  },
+  {
     "id": "ports",
     "slug": "running-empty/",
     "experiments": [],

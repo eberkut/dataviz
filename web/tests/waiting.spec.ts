@@ -1,3 +1,4 @@
+import { downloadFile } from "./download";
 import { expect } from "@playwright/test";
 import { blockedScripts, test } from "./site";
 
@@ -26,9 +27,7 @@ for (const [experiment, action, check] of [
       await page.goto(link);
       await expect(page.locator("#old-edition")).toBeHidden();
       for (const format of ["svg", "png"]) {
-        const event = page.waitForEvent("download");
-        await page.locator("#view-" + format).click();
-        const file = await event;
+        const file = await downloadFile(page, "#view-" + format);
         expect(file.suggestedFilename()).toBe(
           experiment + "-2026-12." + format,
         );
@@ -102,9 +101,7 @@ test("intervals close to zero preserve the verdict on screen and in the image", 
         left,
     );
     await expect(page.locator(".still")).toContainText(value);
-    const event = page.waitForEvent("download");
-    await page.locator("#view-svg").click();
-    await event;
+    await downloadFile(page, "#view-svg");
     expect(
       decodeURIComponent(
         (await page.locator("#view-download").getAttribute("href"))!,

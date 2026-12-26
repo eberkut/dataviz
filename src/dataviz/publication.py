@@ -98,14 +98,17 @@ def _check_dataset(page: BeautifulSoup, key: str, data: catalog.Dataset) -> str:
         raise ValueError("Missing edition download")
     if key == "weather":
         return payload
+    expected = json.loads(data.raw)
+    if key == "figaro":
+        # Only the opening accounts ship inline. The digest still covers the full download.
+        expected["accounts"] = {"2024": {"C29": expected["accounts"]["2024"]["C29"]}}
     embedded = page.select('script#snapshot[type="application/json"]:not([src])')
     if (
         len(embedded) != 1
         or embedded[0].get("data-sha256") != data.sha256
         or embedded[0].get("data-supplement")
         != (data.supplement.decode() if data.supplement is not None else None)
-        or storage.pretty(json.loads(embedded[0].get_text()))
-        != storage.pretty(json.loads(data.raw))
+        or storage.pretty(json.loads(embedded[0].get_text())) != storage.pretty(expected)
     ):
         raise ValueError("Embedded edition mismatch")
     return payload

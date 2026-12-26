@@ -1,3 +1,4 @@
+import { escapeText } from "../../lib/markup";
 import {
   clock,
   dayOutcome,
@@ -18,8 +19,6 @@ import { siteLabel, type Site } from "./stations";
 const navy = "#123954";
 const teal = "#007774";
 const orange = "#aa4112";
-const escape = (text: string) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const date = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-FR", {
     timeZone: "UTC",
@@ -42,7 +41,7 @@ function stationLines(site: Site, limit: number) {
     label = label.slice(cut).trimStart();
   }
   lines.push(label);
-  return lines.map(escape);
+  return lines.map(escapeText);
 }
 
 function comparisonPanel(
@@ -96,7 +95,7 @@ function comparisonPanel(
     const support = coverage.eligible
       ? ` · Mesures de code 9 · ${provisional[i]} sur ${slots}`
       : ` · Dates complètes · ${own.complete} sur ${own.total}`;
-    const detail = `<text x="60" y="${y}" font-size="21">Station ${escape(site.station)}${support}</text>`;
+    const detail = `<text x="60" y="${y}" font-size="21">Station ${escapeText(site.station)}${support}</text>`;
     y += 42;
     return names + values + detail;
   });
@@ -281,13 +280,13 @@ export function weatherImage(
   const fieldPlot = field(result, state, day);
   const height = extra + footer + 196 + fieldPlot.height;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${height}" viewBox="0 0 1200 ${height}" fill="${navy}" font-family="Arial, sans-serif" font-size="25">
-  <title>Dehors quand même · ${escape(siteLabel(site))} · ${edition}</title>
+  <title>Dehors quand même · ${escapeText(siteLabel(site))} · ${edition}</title>
   <defs><pattern id="absent" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M0 8L8 0" stroke="${navy}" stroke-width="2"/></pattern></defs>
   <rect width="1200" height="${height}" fill="white"/>
   <rect width="1200" height="${178 + extra}" fill="${navy}"/>
   <g fill="white">
     <text x="60" y="49" fill="#f8c451" font-weight="bold">DEHORS QUAND MÊME · ${edition}</text>
-    <text x="1140" y="49" text-anchor="end">Station ${escape(site.station)} · ${site.altitude} m</text>
+    <text x="1140" y="49" text-anchor="end">Station ${escapeText(site.station)} · ${site.altitude} m</text>
     ${heading.map((line, i) => `<text x="60" y="${108 + i * 44}" font-size="${heading.length === 1 ? 40 : 36}" font-weight="bold">${line}</text>`).join("")}
     <text x="60" y="${150 + extra}" font-size="22">${period} chaque année · 9 h–18 h locales${cutoff}</text>
   </g>
@@ -329,10 +328,10 @@ export function weatherImage(
   ${panel ? `<g transform="translate(0 ${panelTop})">${panel.svg}</g>` : ""}
   <g transform="translate(0 ${footer})" font-size="22">
     <rect width="1200" height="196" fill="#eaf5fa"/>
-    <text x="60" y="40">Station ${escape(site.station)} · Mesures avec contrôle de premier niveau (code 9) · ${provisional} sur ${90 * total}.</text>
+    <text x="60" y="40">Station ${escapeText(site.station)} · Mesures avec contrôle de premier niveau (code 9) · ${provisional} sur ${90 * total}.</text>
     <text x="60" y="78">Dates complètes sans le code 9 · ${strict.complete} sur ${coverage.total}. Mesures à la station, pas de prévision.</text>
     <text x="60" y="119">Météo-France · précipitations en 6 minutes · Licence Ouverte 2.0 · extraction du ${date(retrieved)}</text>
-    <text x="1140" y="159" text-anchor="end">Données · ${escape(digest.slice(0, 12))}</text>
+    <text x="1140" y="159" text-anchor="end">Données · ${escapeText(digest.slice(0, 12))}</text>
     <text x="60" y="159" font-weight="bold">Dehors quand même · eberkut.github.io/dataviz/dehors-quand-meme/</text>
   </g>
   </g>

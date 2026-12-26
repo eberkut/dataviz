@@ -1,5 +1,10 @@
 {
   "active": {
+    "figaro": {
+      "edition": "2026",
+      "manifest": "data/figaro/manifest.json",
+      "sha256": "3157c2fce932ea3709a40861e2c38796a5de41539940b3649c71478e2903af62"
+    },
     "materials": {
       "edition": "2024",
       "manifest": "data/materials/manifest.json",
