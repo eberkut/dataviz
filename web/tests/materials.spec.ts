@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { downloadBytes } from "./download";
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./accessibility";
 import { test } from "./site";
@@ -267,11 +267,11 @@ test("a negative use outside the leading categories survives sharing and export"
 });
 
 async function download(page: Page, format: "svg" | "png") {
-  const event = page.waitForEvent("download");
-  await page.locator("#view-" + format).click();
-  const file = await event;
-  expect(file.suggestedFilename()).toBe("what-we-unearth-2024." + format);
-  return readFile(await file.path());
+  return downloadBytes(
+    page,
+    "#view-" + format,
+    "what-we-unearth-2024." + format,
+  );
 }
 
 test("country comparisons retain both quality flags across reload and export", async ({

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { downloadBytes } from "./download";
 import { expect } from "@playwright/test";
 import { openPrices, test } from "./site";
 
@@ -21,19 +21,14 @@ test("rapid slider changes preserve the comparison and its export", async ({
   await expect(page).toHaveURL(/produit=aubergine.*prime=1\.50/);
   const answer = await page.locator("#count").textContent();
   await expect(page.locator("#story")).toContainText("Aubergine");
-  const download = page.waitForEvent("download");
-  await page.locator("#svg").click();
-  const file = await download;
-  const image = await page.evaluate(
-    (source) => {
-      const xml = new DOMParser().parseFromString(source, "image/svg+xml");
-      return [
-        xml.querySelector("title")?.textContent,
-        xml.querySelector("#count")?.textContent,
-      ];
-    },
-    readFileSync(await file.path(), "utf8"),
-  );
+  const file = await downloadBytes(page, "#svg");
+  const image = await page.evaluate((source) => {
+    const xml = new DOMParser().parseFromString(source, "image/svg+xml");
+    return [
+      xml.querySelector("title")?.textContent,
+      xml.querySelector("#count")?.textContent,
+    ];
+  }, file.toString());
   expect(image).toEqual([expect.stringContaining("Aubergine"), answer]);
   await page.goBack();
   await expect(page.locator("#produit")).toHaveValue("courgette");

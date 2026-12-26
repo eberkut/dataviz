@@ -1,3 +1,4 @@
+import { downloadBytes } from "./download";
 import type { Data } from "../src/projects/prices/schema";
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./accessibility";
@@ -196,12 +197,9 @@ test("accessible comparison and source details", async ({ page }) => {
 });
 
 async function download(page: Page, selector: string, extension: string) {
-  const downloaded = page.waitForEvent("download");
-  await page.locator(selector).click();
-  const file = await downloaded;
-  expect(file.suggestedFilename()).toBe("a-prix-mur." + extension);
+  const bytes = await downloadBytes(page, selector, "a-prix-mur." + extension);
   await expect(page.locator("#download")).toBeVisible();
-  return readFileSync(await file.path());
+  return bytes;
 }
 
 test("SVG preserves the weekly comparison without an external document", async ({

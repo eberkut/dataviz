@@ -95,7 +95,7 @@ it("keeps the name, country, empty shares and volumes together", () => {
   expect(detail).toContain("62,996 of 96,276");
   expect(detail).toContain("18,780 of 97,144");
   expect(comparison({ ...row, name: "<img> & co" })).toContain(
-    "&lt;img> &amp; co",
+    "&lt;img&gt; &amp; co",
   );
 });
 

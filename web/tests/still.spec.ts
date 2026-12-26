@@ -1,3 +1,4 @@
+import { downloadFile } from "./download";
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 import { expectAccessible } from "./accessibility";
@@ -76,9 +77,7 @@ test("typed times use the same bounds as links, and moving invalidates exports",
   await page.locator("#still-wait").click();
   await expect(left).toHaveValue("45");
   await expect(page.locator("#still-difference")).toContainText("−2.20");
-  const download = page.waitForEvent("download");
-  await page.locator("#view-svg").click();
-  await download;
+  await downloadFile(page, "#view-svg");
   await expect(page.locator("#view-download")).toBeVisible();
   await page.locator("#still-grid").press("ArrowDown");
   await expect(page.locator("#view-download")).toBeHidden();
@@ -195,9 +194,7 @@ test("elapsed time changes task support, and weighting can reverse the gap", asy
     "aria-pressed",
     "false",
   );
-  const download = page.waitForEvent("download");
-  await page.locator("#view-svg").click();
-  await download;
+  await downloadFile(page, "#view-svg");
   const svg = decodeURIComponent(
     (await page.locator("#view-download").getAttribute("href"))!,
   );
@@ -337,9 +334,7 @@ test("a reversal does not establish a lead when the run interval includes zero",
       path.isPointInFill(new DOMPoint(275, 305)),
     ),
   ).toBe(true);
-  const download = page.waitForEvent("download");
-  await page.locator("#view-svg").click();
-  await download;
+  await downloadFile(page, "#view-svg");
   const svg = decodeURIComponent(
     (await page.locator("#view-download").getAttribute("href"))!,
   );

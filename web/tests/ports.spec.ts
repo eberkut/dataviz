@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { downloadBytes, viewPixels } from "./download";
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./accessibility";
 import { openPortFilters, projects, test } from "./site";
@@ -214,20 +214,15 @@ test("an outdated link keeps the eligible pin and discloses rejected selections"
 });
 
 async function exportedText(page: Page) {
-  const downloaded = page.waitForEvent("download");
-  await page.locator("#view-svg").click();
-  const file = await downloaded;
-  return page.evaluate(
-    (source) => {
-      const svg = new DOMParser().parseFromString(source, "image/svg+xml");
-      if (svg.querySelector("parsererror")) throw Error("Invalid SVG");
-      return Array.from(
-        svg.querySelectorAll("text"),
-        (node) => node.textContent,
-      ).join(" ");
-    },
-    await readFile(await file.path(), "utf8"),
-  );
+  const file = await downloadBytes(page, "#view-svg");
+  return page.evaluate((source) => {
+    const svg = new DOMParser().parseFromString(source, "image/svg+xml");
+    if (svg.querySelector("parsererror")) throw Error("Invalid SVG");
+    return Array.from(
+      svg.querySelectorAll("text"),
+      (node) => node.textContent,
+    ).join(" ");
+  }, file.toString());
 }
 
 test("Spain’s weighting reversal and threshold sensitivity travel with the chart", async ({
@@ -410,37 +405,18 @@ test("a pinned comparison exports both directions as visible PNG marks", async (
   const svg = await exportedText(page);
   for (const name of ["Alicante", "Caniçal", "65.43%", "78.73%"])
     expect(svg).toContain(name);
-  const event = page.waitForEvent("download");
-  await page.locator("#view-png").click();
-  const file = await event;
-  expect(file.suggestedFilename()).toMatch(/\.png$/);
-  const marks = await page
-    .locator("#view-download")
-    .evaluate(async (link: HTMLAnchorElement) => {
-      const image = new Image();
-      image.src = link.href;
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
-      const context = canvas.getContext("2d")!;
-      context.drawImage(image, 0, 0);
-      const pixels = context.getImageData(
-        0,
-        0,
-        canvas.width,
-        canvas.height,
-      ).data;
-      let teal = 0,
-        red = 0;
-      for (let i = 0; i < pixels.length; i += 4) {
-        if (pixels[i + 1] > pixels[i] + 60 && pixels[i + 2] > pixels[i] + 60)
-          teal++;
-        if (pixels[i] > pixels[i + 1] + 60 && pixels[i] > pixels[i + 2] + 60)
-          red++;
-      }
-      return { teal, red, width: canvas.width };
-    });
+  const image = await viewPixels(page);
+  const marks = await image.evaluate(({ data: pixels, width }) => {
+    let teal = 0,
+      red = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 1] > pixels[i] + 60 && pixels[i + 2] > pixels[i] + 60)
+        teal++;
+      if (pixels[i] > pixels[i + 1] + 60 && pixels[i] > pixels[i + 2] + 60)
+        red++;
+    }
+    return { teal, red, width };
+  });
   expect(marks.width).toBe(1200);
   expect(marks.teal).toBeGreaterThan(1000);
   expect(marks.red).toBeGreaterThan(1000);

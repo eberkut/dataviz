@@ -1,3 +1,4 @@
+import { escapeText } from "../../lib/markup";
 import {
   countryName,
   crossover,
@@ -31,8 +32,6 @@ export function directions({
 export const name = (row: Row) => row.name + " · " + row.country;
 
 // Publisher-supplied labels only appear in text nodes.
-export const escapeText = (text: string) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
 export function sample(s: Selection) {
   const size = s.state.history ? s.panelSize : s.rows.length;

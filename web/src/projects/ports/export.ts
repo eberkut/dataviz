@@ -1,14 +1,7 @@
+import { escapeText } from "../../lib/markup";
 import { ink, sea, rust, quay, tide } from "./charts";
 import { countryName, crossover, type Row, type Selection } from "./model";
-import {
-  directions,
-  escapeText,
-  focus,
-  name,
-  sample,
-  share,
-  volume,
-} from "./view";
+import { directions, focus, name, sample, share, volume } from "./view";
 
 function pin(row: Row, first: boolean, y: number) {
   const pair = directions(row);

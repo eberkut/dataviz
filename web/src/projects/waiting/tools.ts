@@ -1,3 +1,4 @@
+import { escapeText } from "../../lib/markup";
 import { bindViewTools } from "../../lib/view-tools";
 
 function get<T extends HTMLElement = HTMLElement>(id: string) {
@@ -35,7 +36,7 @@ export function frame(
   height: number,
 ) {
   const h = height + 180;
-  const heading = title.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+  const heading = escapeText(title);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${h}" viewBox="0 0 1200 ${h}" fill="#1b2546" font-family="Arial,sans-serif">
   <title>${heading} · ${edition}</title>
   <rect width="1200" height="${h}" fill="#faf8f1"/>

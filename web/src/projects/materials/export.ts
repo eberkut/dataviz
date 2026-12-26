@@ -1,3 +1,4 @@
+import { escapeText } from "../../lib/markup";
 import { comparison } from "./history";
 import { countryGroup, countryRows } from "./national";
 import { flags, footprintRatio, share } from "./format";
@@ -24,8 +25,6 @@ const gold = "#efdbab";
 const number = (v: number) => v.toLocaleString("en-GB");
 const value = (c: Cell) => (c.t === null ? "Unavailable" : number(c.t));
 const suffix = (c: Cell) => (c.flags ? " · " + flags[c.flags] : "");
-const xml = (label: string) =>
-  label.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
 // Keep the origin inside the chart when a final use has a negative adjustment.
 function scale(cells: Cell[], length: number) {
@@ -69,15 +68,15 @@ function history(data: Data, s: State) {
   );
   return `<text x="60" y="-636" font-size="29" font-weight="bold">Share of the EU footprint each year</text>
     <g font-size="23" font-weight="bold">
-      <text x="60" y="-597" fill="${teal}">● ${xml(categories[s.category])} · ${share(selected.a)}</text>
-      <text x="60" y="-563" fill="${clay}">■ ${xml(categories[other])} · ${share(selected.b)}</text>
+      <text x="60" y="-597" fill="${teal}">● ${escapeText(categories[s.category])} · ${share(selected.a)}</text>
+      <text x="60" y="-563" fill="${clay}">■ ${escapeText(categories[other])} · ${share(selected.b)}</text>
     </g>
     <text x="60" y="-530" font-size="21">Shares for ${s.year}. The squares show the largest other use in ${data.latestCommonYear}.</text>
     <g transform="translate(240 -500)">
       ${shares.map((tick, i) => `<text x="-18" y="${7 + 90 * i}" text-anchor="end" font-size="22">${Math.round(tick * 100)}%</text>`).join("")}
       ${plot}
     </g>
-    <text x="60" y="-279" font-size="25" font-weight="bold">${xml(categories[s.category])}</text>
+    <text x="60" y="-279" font-size="25" font-weight="bold">${escapeText(categories[s.category])}</text>
     <text x="60" y="-242">Gross tonnes by year</text>
     <text x="1140" y="-242" text-anchor="end" font-weight="bold">${s.year} · ${value(selectedCell)}${suffix(selectedCell)}</text>
     <g text-anchor="middle" font-size="${Math.min(20, step / 2.5)}">${bars}</g>
@@ -108,7 +107,7 @@ function products(data: Data, s: State) {
   const ranking = rows
     .map(({ code, cell }, i) => {
       const selected = code === s.category;
-      const percentage = xml(share(ratio(cell, TOTAL)));
+      const percentage = escapeText(share(ratio(cell, TOTAL)));
       const end = position(cell.t ?? 0);
       const label = categories[code];
       const split = label.lastIndexOf(" ", 29);
@@ -118,7 +117,7 @@ function products(data: Data, s: State) {
           : [label];
       return `<g transform="translate(0 ${345 + i * 66})">
       ${selected ? `<rect x="42" y="-32" width="1116" height="64" fill="${gold}"/>` : ""}
-      <g font-size="23" font-weight="${selected ? "bold" : "normal"}">${lines.map((line, j) => `<text x="60" y="${lines.length === 1 ? 8 : j * 25 - 5}">${xml(line)}</text>`).join("")}</g>
+      <g font-size="23" font-weight="${selected ? "bold" : "normal"}">${lines.map((line, j) => `<text x="60" y="${lines.length === 1 ? 8 : j * 25 - 5}">${escapeText(line)}</text>`).join("")}</g>
       <g transform="translate(472 0)">
         <path d="M${zero} -32v64" stroke="${ink}" opacity=".5"/>
         <rect x="${Math.min(zero, end)}" y="-11" width="${Math.abs(end - zero)}" height="22" fill="${end < zero ? clay : teal}"/>
@@ -137,7 +136,7 @@ function products(data: Data, s: State) {
     title: "What do we mine for?",
     dataset: "ENV_AC_RMEFD",
     content: `<text x="60" y="158">Gross ore mined worldwide to meet EU demand, including investment.</text>
-    <text x="60" y="221" font-size="32" font-weight="bold" fill="${teal}">${xml(metals[s.metal])}</text>
+    <text x="60" y="221" font-size="32" font-weight="bold" fill="${teal}">${escapeText(metals[s.metal])}</text>
     <text x="1140" y="221" text-anchor="end">EU total · ${value(TOTAL)}${TOTAL.t === null ? "" : " t"}${suffix(TOTAL)}</text>
     <g font-size="22" font-weight="bold">
       <text x="60" y="286">${title}${rows.length > 8 ? " and selected use" : ""}</text>

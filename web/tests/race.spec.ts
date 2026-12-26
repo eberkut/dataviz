@@ -1,3 +1,4 @@
+import { downloadFile } from "./download";
 import { expect } from "@playwright/test";
 import { expectAccessible } from "./accessibility";
 import { test } from "./site";
@@ -121,9 +122,7 @@ test("the cohort slider explores revealed deadlines without changing the origina
   await page.reload();
   await expect(cohort).toHaveValue("30");
   await expect(page.locator("#race-blind")).toHaveText("−2.19");
-  const download = page.waitForEvent("download");
-  await page.locator("#view-svg").click();
-  await download;
+  await downloadFile(page, "#view-svg");
   const svg = decodeURIComponent(
     (await page.locator("#view-download").getAttribute("href"))!,
   );
@@ -249,9 +248,7 @@ test("race downloads preserve each decision for the same extra time", async ({
   ]) {
     await page.locator("#race-" + id).click();
     for (const format of ["svg", "png"]) {
-      const download = page.waitForEvent("download");
-      await page.locator("#view-" + format).click();
-      await download;
+      await downloadFile(page, "#view-" + format);
       const link = (await page.locator("#view-download").getAttribute("href"))!;
       if (format === "png") images.add(link);
       else {

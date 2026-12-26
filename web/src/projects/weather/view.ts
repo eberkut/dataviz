@@ -1,3 +1,4 @@
+import { escapeText } from "../../lib/markup";
 import {
   clock,
   departureModes,
@@ -37,8 +38,6 @@ export const marginLabel = (minutes: State["flex"]) =>
           ? "1 h 30"
           : minutes / 60 + " h";
 const days = (n: number) => n + (n <= 1 ? " jour" : " jours");
-const escapeText = (s: string) =>
-  s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
 export const introduction =
   "Combien de jours pouvait-on marcher au sec entre 9 h et 18 h ? Comparez un départ à heure fixe avec une balade décalée pour éviter la pluie.";
