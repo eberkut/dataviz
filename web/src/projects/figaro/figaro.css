@@ -152,16 +152,20 @@ label {
   max-width: 62ch;
   margin: 0.55rem auto;
 }
-#key span {
+#key > span,
+#key i {
   white-space: nowrap;
 }
-#key span:first-child {
+#key > span:first-child {
   color: var(--red);
 }
-#key span:nth-child(2) {
+#key i {
+  font-style: normal;
+}
+#key i:first-child {
   color: #64d6b8;
 }
-#key span:last-of-type {
+#key i:last-child {
   color: #bd9ce9;
 }
 .wheel {
@@ -316,11 +320,13 @@ th:first-child,
   background: #533550;
   color: var(--gold);
 }
+#link-table button,
 #accounts button {
   padding: 0;
   text-align: inherit;
   text-decoration: underline;
 }
+#link-table button,
 #accounts tbody button {
   min-height: 1.65rem;
 }
@@ -593,6 +599,7 @@ summary {
   color: var(--thread);
   text-decoration: underline;
 }
+.sample,
 .strip,
 .axis {
   display: grid;
@@ -620,6 +627,7 @@ summary {
   color: var(--gold);
 }
 .axis > span:last-child,
+.sample b,
 .strip b {
   text-align: right;
 }
@@ -628,9 +636,11 @@ summary {
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
 }
+.sample b,
 .strip b {
   font-weight: 550;
 }
+.sample .short,
 .strip .short {
   display: none;
 }
@@ -744,10 +754,12 @@ summary {
   text-decoration: underline;
 }
 @container (width<34rem) {
+  .sample,
   .strip,
   .axis {
     grid-template-columns: 2.55rem 1fr 4.3rem;
   }
+  .sample .long,
   .strip .long,
   .axis > span:first-child {
     display: none;
@@ -755,6 +767,7 @@ summary {
   .axis > span:nth-child(2) {
     grid-column: 2;
   }
+  .sample .short,
   .strip .short {
     display: inline;
   }
@@ -771,6 +784,7 @@ summary {
   }
 }
 @container (width<21rem) {
+  .sample,
   .strip,
   .axis {
     font-size: 0.77rem;
@@ -810,10 +824,12 @@ summary {
   }
 }
 @container (width < 17rem) {
+  .sample,
   .strip,
   .axis {
     grid-template-columns: 1fr auto;
   }
+  .sample .track,
   .strip .track,
   .axis > span:nth-child(2) {
     grid-column: 1/-1;
@@ -852,4 +868,95 @@ summary {
       scroll-margin-top: 12rem;
     }
   }
+}
+
+#links {
+  text-align: left;
+}
+#links :is(th, td):nth-child(2) {
+  text-align: left;
+}
+#links table {
+  overflow-wrap: anywhere;
+}
+#links b,
+#weights td {
+  white-space: nowrap;
+}
+#weights {
+  overflow-x: auto;
+}
+#weights table {
+  overflow-wrap: normal;
+}
+@container (width < 16rem) {
+  #link-table th:first-child {
+    width: 45%;
+  }
+  #link-table,
+  #weights table {
+    font-size: 0.77rem;
+  }
+  #key .outer {
+    white-space: normal;
+  }
+}
+#weights p {
+  margin-block: 0.7rem;
+  font-size: 0.9rem;
+}
+#weights :is(th, td) {
+  padding-inline: 0;
+}
+#weights :is(th, td) + * {
+  padding-left: 0.32rem;
+}
+#paired {
+  display: none;
+}
+@container (width < 54rem) {
+  #paired:not([hidden]) {
+    display: block;
+    padding-bottom: 0.4rem;
+    margin-bottom: 0.4rem;
+    border-bottom: 1px dashed var(--line);
+  }
+  #paired::before {
+    content: "Selected pair";
+    font-size: 0.82rem;
+    color: #ead6e6;
+  }
+  .sample {
+    min-height: 2rem;
+    background: var(--sheet);
+    color: var(--gold);
+  }
+}
+@container (width < 30rem) {
+  .wheel text {
+    font-size: 26px;
+  }
+}
+
+#links td > * {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 0.4rem;
+}
+#links b {
+  font-weight: 550;
+  margin-left: auto;
+}
+#links small {
+  color: #ead6e6;
+}
+#links :is(th, td) {
+  vertical-align: top;
+}
+#weights strong {
+  color: var(--gold);
+}
+#answer:focus {
+  outline-offset: 0.15rem;
 }

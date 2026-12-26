@@ -19,6 +19,19 @@ test.describe("static opening", () => {
     await expect(page.locator("#view-static")).toBeVisible();
     await expect(page.locator("button:enabled:visible")).toHaveCount(0);
     await expect(page.locator("#scope")).toContainText(/Motor vehicles.*2024/);
+    await expect(page.locator("#answer")).toContainText(
+      /equal weight.*46\.93.*50\.14.*2\.93 net taxes/,
+    );
+    await page.locator("#weighting summary").click();
+    await expect(page.locator("#weights td:last-child")).toHaveText([
+      "€58.28",
+      "€39.56",
+      "€2.17",
+    ]);
+    await expect(page.locator("#weights td strong")).toHaveText([
+      "€58.28",
+      "€50.14",
+    ]);
     await expect(page.locator("#chart .tape i")).toHaveCount(108);
     await expect(page.locator(".legend button")).toHaveText([
       "Producer",
@@ -108,7 +121,8 @@ test("a shared contributor trace preserves the producer, year, sort and history"
   await expect(page.locator("#leaders")).toContainText(
     /China.*11\.69.*Finland.*5\.43/s,
   );
-  await expect(page.locator(".answer")).toContainText(/8\.40.*1\.50bn/s);
+  await expect(page.locator("#residual")).toContainText("€8.40");
+  await expect(page.locator("#detail")).toContainText("€1.50bn");
   await page.locator("#breakdown summary").click();
   await expect(page.locator("#origins tbody tr")).toHaveCount(48);
   await expect(page.locator("#origins tbody tr").first()).toContainText(
@@ -157,7 +171,7 @@ test("on a narrow screen the ledger returns keyboard focus to the selected accou
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(route + "?industry=C26&view=connections");
   await expect(page.locator("#scope")).toContainText("electronics");
-  await page.locator('[data-country="EE"]').press("Enter");
+  await page.locator('#accounts [data-country="EE"]').press("Enter");
   await expect(page.locator("#producer")).toBeFocused();
   await expect(ticket(page)).toHaveText(electronics);
   await expect(page.locator("#chart .silk")).toHaveCount(31);
@@ -236,7 +250,7 @@ test("compare all industries and return to the chart without losing keyboard foc
   await expect(page.locator("#comparison-note")).toContainText("Lithuania");
   await page.locator('[data-industry="C10-12"]').click();
   await expect(page.locator("#answer")).toContainText(
-    "Poland leads with €4.71",
+    "Poland leads among named foreign contributors with €4.71",
   );
   await expect(page.locator("#residual")).toContainText("€5.27");
   await expect(page.locator("#tax")).toHaveText("-€1.97");
@@ -244,12 +258,13 @@ test("compare all industries and return to the chart without losing keyboard foc
     el.scrollIntoView();
     el.scrollLeft = el.scrollWidth;
   });
-  await expect(page.locator('[data-country="AT"]')).toBeInViewport();
+  await expect(page.locator('#accounts [data-country="AT"]')).toBeInViewport();
 });
 
 test("the boundary moves through the same accounts and the pair survives Connections", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(route + "?view=chords&producer=AT");
   await expect(page.locator("#notice")).toBeHidden();
   await page.locator("#example").press("Enter");
@@ -266,6 +281,8 @@ test("the boundary moves through the same accounts and the pair survives Connect
     await expect(page.locator("#answer")).toContainText(
       `Austria ${at} / Spain ${es}`,
     );
+    await expect(page.locator("#paired b")).toHaveText([at, es]);
+    await expect(page.locator("#paired")).toBeInViewport({ ratio: 1 });
     expect(
       await rows.evaluateAll((nodes) =>
         nodes.map((n) => n.getAttribute("data-producer")),
@@ -331,7 +348,7 @@ test("nested table labels activate controls and negative taxes stay in the compa
     "aria-sort",
     "descending",
   );
-  await page.locator('[data-country="EE"] span').click();
+  await page.locator('#accounts [data-country="EE"] span').click();
   await expect(page.locator("#producer")).toHaveValue("EE");
   await page.setViewportSize({ width: 320, height: 820 });
   await expect(page.locator("#pin-tax")).toHaveText("-€1.97");
@@ -352,4 +369,37 @@ test("keyboard selection from a long ranking keeps the contributor and result in
   await expect(page.locator("#producer")).toBeFocused();
   await expect(page.locator("#producer")).toBeInViewport();
   await expect(page.locator("#focus")).toBeInViewport();
+});
+
+test("the wheel lists every producer and keeps the excluded group beside the result", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(route + "?view=connections");
+  await page.locator("#links summary").press("Enter");
+  const table = page.locator("#link-table");
+  await expect(table.locator("tbody tr")).toHaveCount(27);
+  await expect(
+    table.locator("tr").filter({ hasText: "China" }).getByRole("button"),
+  ).toHaveText(["Cyprus", "Greece", "Malta"]);
+  await expect(table.getByRole("cell").first()).toHaveAccessibleName(
+    "China €3.11 Rest of world €15.32",
+  );
+  await table.getByRole("button", { name: "Cyprus" }).press("Enter");
+  await expect(page.locator("#answer")).toBeFocused();
+  await expect(page.locator("#answer")).toBeInViewport();
+  await expect(page.locator("#residual")).toBeInViewport();
+  await expect(page.locator("#spoken")).toContainText(
+    /China leads among named foreign contributors.*3\.11.*15\.32/,
+  );
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#links summary")).toBeFocused();
+  await page.locator("#origin").selectOption("DE");
+  await expect(table.locator("tbody tr")).toHaveCount(26);
+  await expect(table.getByRole("button", { name: "Germany" })).toHaveCount(0);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await expectAccessible(page);
 });

@@ -68,7 +68,7 @@ it("compares both countries at the selected boundary and keeps the unrounded tot
 
 it("compares a mean against a pin and flags low output in either column", () => {
   const svg = render({ pin: "MT", cut: "direct" });
-  expect(svg).toContain("Average across 27 countries €25.33");
+  expect(svg).toContain("27 countries, equal weight €25.33");
   expect(svg).toContain("Malta €");
   expect(svg).toContain("MT · Annual output €299.50m *");
   const pair = render({ producer: "CY", pin: "MT" });

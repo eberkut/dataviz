@@ -27,6 +27,7 @@ import {
   detail,
   ledger,
 } from "../projects/figaro/view";
+import { weighting } from "../projects/figaro/weighting";
 import { colors } from "../projects/figaro/charts";
 import "../projects/figaro/figaro.css";
 const project = projectById("figaro");
@@ -118,10 +119,15 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
           </div>
         </div>
         <div class="readout">
-          <p id="answer">{answer(opening)}</p>
+          <p id="answer" tabindex="-1">
+            {answer(opening)}
+          </p>
+          <p id="residual" hidden></p>
           <p id="key" hidden>
-            <span>● Producer inside</span> &nbsp; Outside: <span>● EU</span> /{" "}
-            <span>● non-EU</span>
+            <span>● Producer inside</span> &nbsp;{" "}
+            <span class="outer">
+              Outside: <i>● EU</i> / <i>● non-EU</i>
+            </span>
             <b id="scale"></b>
           </p>
           <div id="fabric">
@@ -151,8 +157,13 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
         <button id="skip-strips" class="enhance" hidden>
           Skip to country selectors ↓
         </button>
+        <div id="paired" aria-hidden="true" hidden></div>
         <div id="chart" set:html={weave(opening)} />
         <p id="guide">{guide(opening)}</p>
+        <details id="links" hidden>
+          <summary id="links-title"></summary>
+          <table id="link-table"></table>
+        </details>
       </div>
       <div class="answer">
         <div class="pick enhance" hidden>
@@ -194,7 +205,6 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
         <p id="focus" hidden></p>
         <div id="ranking" hidden>
           <h3 id="rank-title"></h3>
-          <p id="residual"></p>
           <div id="leaders"></div>
         </div>
         <div class="ticket">
@@ -234,15 +244,21 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
           ))}
           <p id="detail">{detail(opening)}</p>
         </div>
+        <details id="weighting">
+          <summary>Does industry size change the answer?</summary>
+          <div id="weights" set:html={weighting(opening)} />
+        </details>
         <p id="illustration">
-          <a href="#boundaries">Why Austria and Spain swap places twice ↓</a>
+          <a href="#boundaries">
+            Why Austria and Spain swap places twice&nbsp;↓
+          </a>
         </p>
         <p id="hint">
           The model follows suppliers all the way back. It estimates value added
           at basic prices for an industry, before retail margins.
         </p>
         <button class="enhance" id="switch" hidden>
-          Which foreign countries contribute most? →
+          Which foreign countries contribute most?&nbsp;→
         </button>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { createNavigation } from "../../lib/navigation";
 import { bindViewTools } from "../../lib/view-tools";
 import { graphic, colors } from "./charts";
+import { weighting } from "./weighting";
 import { chart } from "./export";
 import {
   traceScale,
@@ -20,6 +21,7 @@ import {
   type Part,
 } from "./state";
 import {
+  connectionsTable,
   detail,
   weave,
   boundaries,
@@ -77,7 +79,7 @@ function render() {
   for (const view of ["fold", "connections"])
     get(view).setAttribute("aria-pressed", String(state.view === view));
   get("switch").textContent =
-    question({ view: connections ? "fold" : "connections" }) + " →";
+    question({ view: connections ? "fold" : "connections" }) + "\u00a0→";
   const factor = traceScale(current.rows, state.origin);
   get("scale").textContent = factor > 1 ? " · widths ×" + factor : "";
   get("question").textContent = question(state);
@@ -131,6 +133,22 @@ function render() {
         row.querySelector<HTMLElement>(".tape")!.style.left,
       );
   plot.innerHTML = connections ? graphic(current) : weave(current, true);
+  const paired = get("paired");
+  paired.hidden = !pin || !producer;
+  if (!paired.hidden) {
+    paired.replaceChildren(
+      ...[state.producer, state.pin].map((code) => {
+        const row = document.createElement("div");
+        row.className = "sample";
+        row.append(
+          ...Array.from(get("strip-" + code).children, (child) =>
+            child.cloneNode(true),
+          ),
+        );
+        return row;
+      }),
+    );
+  }
   plot.dataset.cut = connections ? "" : state.cut;
   if (slide)
     for (const row of plot.querySelectorAll<HTMLElement>(".strip")) {
@@ -144,9 +162,16 @@ function render() {
   input("origin").value = state.origin;
   for (const option of input("origin").options)
     option.disabled = !!producer && option.value === producer.code;
-  for (const id of ["trace", "key", "ranking"]) get(id).hidden = !connections;
+  get("weighting").hidden = connections || !!producer || !!pin;
+  if (!get("weighting").hidden) get("weights").innerHTML = weighting(current);
+  for (const id of ["trace", "key", "ranking", "residual", "links"])
+    get(id).hidden = !connections;
   if (connections) {
     get("residual").textContent = residual(current);
+    get("links-title").textContent = state.origin
+      ? "Compare contributions from " + country(state.origin) + " by producer"
+      : "Leading foreign contributors for all 27 producers";
+    get("link-table").innerHTML = connectionsTable(current);
     get("rank-title").textContent = rankingTitle(current);
     get("leaders").replaceChildren(
       ...leaders(current).map(({ code, value }) => {
@@ -196,7 +221,11 @@ function render() {
   get("accounts").innerHTML = ledger(current, true);
   if (active?.id && !active.isConnected)
     document.getElementById(active.id)?.focus({ preventScroll: true });
-  get("spoken").textContent = scope(state) + ". " + answer(current);
+  get("spoken").textContent =
+    scope(state) +
+    ". " +
+    get("answer").textContent +
+    (connections ? " " + get("residual").textContent : "");
 }
 
 function edition() {
@@ -333,6 +362,14 @@ get("chart").onclick = (event) => {
       origin: requested.origin === mark.origin ? "" : mark.origin,
       producer: requested.producer === mark.origin ? "" : requested.producer,
     });
+};
+get("link-table").onclick = (event) => {
+  if (!(event.target instanceof Element)) return;
+  const producer = event.target.closest("button")?.dataset.country;
+  if (!producer) return;
+  update({ producer });
+  get("answer").focus({ preventScroll: true });
+  get("question").scrollIntoView();
 };
 get("accounts").onclick = (event) => {
   if (!(event.target instanceof Element)) return;

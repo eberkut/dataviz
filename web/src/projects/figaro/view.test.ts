@@ -4,6 +4,7 @@ import { parseSnapshot, select } from "./model";
 import { defaults, type State } from "./state";
 import {
   answer,
+  connectionsTable,
   weave,
   across,
   residual,
@@ -71,7 +72,9 @@ it("answers each question in the selected country and across the other industrie
     "20 of 27",
   );
   const ee = { ...links, producer: "EE", industry: "C26" };
-  expect(answer(view(ee))).toContain("China leads with €11.69");
+  expect(answer(view(ee))).toContain(
+    "China leads among named foreign contributors with €11.69",
+  );
   expect(answer(view({ ...ee, origin: "FI" }))).toContain("Finland adds €5.43");
   expect(answer(view({ ...links, origin: "CN" }))).toContain("China adds");
   expect(residual(view(ee))).toContain("€8.40");
@@ -94,6 +97,7 @@ it("explains equal rounded amounts and keeps producer and supplier rankings dist
 
 it("keeps all 27 producers in the static and interactive breakdowns", () => {
   const pairing = view({ producer: "AT", pin: "ES", cut: "withinEU" });
+  expect(detail(pairing)).toContain("Austria output");
   expect(answer(pairing)).toContain("Austria €76.87 / Spain €74.54");
   expect(answer(view({ cut: "direct" }))).toContain("Producer · €25.33");
   expect(weave(pairing)).toContain("Comparison country");
@@ -109,4 +113,16 @@ it("explains positive contributions that round to zero", () => {
   expect(answer(s)).toContain("Montenegro adds less than €0.01");
   expect(ledger(s)).toContain("&lt;€0.01");
   expect(originsTable(s.producer!)).toContain("&lt;€0.01");
+});
+
+it("groups producers by named leader and omits the home account in a trace", () => {
+  const overview = view({ view: "connections" });
+  const table = connectionsTable(overview);
+  expect(table.match(/<span>China/g)).toHaveLength(3);
+  expect(table).toMatch(/China .*€3.11.*Rest of world .*€15.32/s);
+  expect(table).toMatch(/Cyprus.*Greece.*Malta.*Austria/s);
+  const trace = connectionsTable(view({ view: "connections", origin: "DE" }));
+  expect(trace.match(/data-country=/g)).toHaveLength(26);
+  expect(trace).not.toContain('data-country="DE"');
+  expect(trace).toContain("Value added in Germany");
 });
