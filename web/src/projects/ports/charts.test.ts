@@ -6,8 +6,8 @@ import { createModel, crossover, parseSnapshot } from "./model";
 
 const { select } = createModel(parseSnapshot(raw));
 const digest = "1234567890abcdef".repeat(4);
-const url =
-  "https://eberkut.github.io/dataviz/running-empty/?year=2025&sha256=" + digest;
+const page = "https://eberkut.github.io/dataviz/running-empty/";
+const url = `${page}?year=2025&edition=2017-2025&sha256=${digest}`;
 
 it("keeps every overall tick in place when the direction bands appear", () => {
   const combined = quay(select({ split: false }));
@@ -43,7 +43,9 @@ it("shows the two pin labels and their own denominators in the standalone image"
   );
   expect(svg).toContain("Eurostat");
   expect(svg).toContain("SHA-256 1234567890ab");
-  expect(svg).toContain(url.replace("&", "&amp;"));
+  expect(svg).toContain(
+    `<desc>${page}?year=2025&amp;edition=2017-2025&amp;sha256=${digest}</desc>`,
+  );
   expect(svg).not.toMatch(/<script|<foreignObject|href=|NaN|Infinity/);
 });
 
