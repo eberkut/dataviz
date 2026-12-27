@@ -2,7 +2,7 @@
 import Page from "../layouts/Page.astro";
 import Snapshot from "../components/Snapshot.astro";
 import ViewTools from "../components/ViewTools.astro";
-import { projectById, datasetStem, href, repository } from "../lib/registry";
+import { projectById, datasetStem, href, sourceRoot } from "../lib/registry";
 import build from "../../.prepared/build.json";
 import { data, opening, edition, sha256 } from "../projects/figaro/data";
 import { country, money } from "../projects/figaro/model";
@@ -31,10 +31,7 @@ import { weighting } from "../projects/figaro/weighting";
 import { colors } from "../projects/figaro/charts";
 import "../projects/figaro/figaro.css";
 const project = projectById("figaro");
-const revision = /^[a-f0-9]{40}$/.test(build.revision)
-  ? build.revision
-  : "main";
-const source = repository + "/blob/" + revision + "/";
+const source = sourceRoot(build.revision);
 const byName = (a: string, b: string) =>
   country(a).localeCompare(country(b), "en");
 const [austria, spain] = ["AT", "ES"].map((code) =>
@@ -45,12 +42,9 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
 <Page path={project.slug} title={project.title} description={project.question}>
   <Snapshot data={data} sha256={sha256} />
   <div class="mast">
-    <div>
-      <p class="eyebrow">Manufacturing / EU27 / 2022–2024</p>
-      <h1>
-        The Second <em>Label</em>
-      </h1>
-    </div>
+    <h1>
+      The Second <em>Label</em>
+    </h1>
     <p>
       A “Made in” label names one country. How much value do its suppliers add
       abroad?
@@ -117,6 +111,9 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
               </select>
             </label>
           </div>
+          <button id="example" class="enhance" hidden>
+            Compare Austria and Spain. Who leads when suppliers count? →
+          </button>
         </div>
         <div class="readout">
           <p id="answer" tabindex="-1">
@@ -301,9 +298,7 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
         Spain’s per €100 of demand. Count suppliers at home and Spain pulls
         ahead. Include suppliers across the EU and Austria leads again.
       </p>
-      <button id="example" class="enhance" hidden>
-        Compare Austria and Spain ↑
-      </button>
+
       <table>
         <caption>Motor vehicles · 2024 · per €100</caption>
         <thead>

@@ -4,13 +4,19 @@ import { href } from "../lib/registry";
 ---
 
 <Page
-  title="Page introuvable"
-  description="Cette page est introuvable."
+  title="Page introuvable · Page not found"
+  description="Cette page est introuvable. Page not found."
   path="404.html"
 >
   <article class="prose">
-    <p class="eyebrow">Erreur 404</p>
-    <h1>Page introuvable</h1>
-    <a href={href()}>Revenir à la collection</a>
+    <p class="eyebrow">404</p>
+    <h1>
+      Page introuvable
+      <br />
+      <em lang="en">Page not found</em>
+    </h1>
+    <a href={href()}>
+      Revenir à la collection <span lang="en">· Back to the collection</span>
+    </a>
   </article>
 </Page>

@@ -61,6 +61,7 @@ const canonical = new URL(href(path), Astro.site);
   <body>
     <a class="skip" href="#main">
       {english ? "Skip to content" : "Aller au contenu"}
+      {!current && <span lang="en"> · Skip to content</span>}
     </a>
     {build.profile === "fixtures" && (
       <div
@@ -78,9 +79,12 @@ const canonical = new URL(href(path), Astro.site);
         dataviz
       </a>
       <nav aria-label={english ? "Main navigation" : "Navigation principale"}>
-        {path !== "about/" && (
-          <a href={href("about/") + (english ? "#en" : "")}>
-            {english ? "About" : "À propos"}
+        {path !== "about/" && !english && (
+          <a href={href("about/") + "#fr"}>À propos</a>
+        )}
+        {path !== "about/" && (english || !current) && (
+          <a lang="en" href={href("about/") + "#en"}>
+            About
           </a>
         )}
         <a href={repository}>GitHub ↗</a>

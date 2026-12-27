@@ -1,5 +1,5 @@
 import { createNavigation } from "../../lib/navigation";
-import { bindViewTools } from "../../lib/view-tools";
+import { bindViewTools, byId as el } from "../../lib/view-tools";
 import {
   readState,
   writeState,
@@ -36,20 +36,14 @@ import {
   dayLabel,
 } from "./view";
 
-const el = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.getElementById(id) as T;
 const input = (id: string) => el<HTMLInputElement>(id);
 const select = (id: string) => el<HTMLSelectElement>(id);
 const openingLead = el("intro").textContent;
-const digest = el("weather-root").dataset.sha256!;
-const expanded =
-  document.getElementById("weather-root")!.dataset.expanded === "true";
-const opening: Site = JSON.parse(
-  document.getElementById("weather-root")!.dataset.opening!,
-);
-let sites: Site[] = expanded
-  ? [opening]
-  : JSON.parse(el("weather-root").dataset.examples!);
+const metadata = el("weather-root").dataset;
+const digest = metadata.sha256!;
+const expanded = metadata.expanded === "true";
+const opening: Site = JSON.parse(metadata.opening!);
+let sites: Site[] = expanded ? [opening] : JSON.parse(metadata.examples!);
 let ids = sites.map((site) => site.id);
 const picker = el<HTMLDetailsElement>("find-station");
 let compareMode = false;
@@ -552,7 +546,7 @@ async function render(firstView = false) {
     el("png").hidden = el("svg").hidden = false;
     image = () =>
       weatherImage(
-        { retrieved: el("weather-root").dataset.retrieved!, digest },
+        { retrieved: metadata.retrieved!, digest },
         site,
         state,
         result,

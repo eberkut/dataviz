@@ -1,7 +1,7 @@
 ---
 import Page from "../layouts/Page.astro";
 import Snapshot from "../components/Snapshot.astro";
-import { projectById, datasetStem, href, repository } from "../lib/registry";
+import { projectById, datasetStem, href, sourceRoot } from "../lib/registry";
 import build from "../../.prepared/build.json";
 import { data, opening, sha256 } from "../projects/water/data";
 import { answer, monthly } from "../projects/water/view";
@@ -10,9 +10,7 @@ import { months, uses, defaults } from "../projects/water/state";
 import "@fontsource-variable/fraunces/wght-italic.css";
 import "../projects/water/water.css";
 const project = projectById("water");
-const revision = /^[a-f0-9]{40}$/.test(build.revision)
-  ? build.revision
-  : "main";
+const source = sourceRoot(build.revision);
 ---
 
 <Page path={project.slug} title={project.title} description={project.question}>
@@ -103,6 +101,13 @@ const revision = /^[a-f0-9]{40}$/.test(build.revision)
         le total annuel est nul, on ne peut pas calculer la part d’un mois.
       </p>
       <p>
+        Les volumes sont publiés à 10 000 m³ près. Pour comparer les parts
+        mensuelles, on fait varier chaque valeur de 5 000 m³ dans les deux sens,
+        sans descendre sous zéro. Si les fourchettes se recoupent, l’arrondi
+        peut expliquer l’écart. On compte à part les égalités dans les chiffres
+        publiés.
+      </p>
+      <p>
         France Stratégie,{" "}
         <a href="https://www.strategie-plan.gouv.fr/publications/demande-eau-prospective-territorialisee-lhorizon-2050">
           La demande en eau
@@ -110,9 +115,7 @@ const revision = /^[a-f0-9]{40}$/.test(build.revision)
         , données détaillées du 11 février 2025, scénario 2020.
       </p>
       <p>
-        <a
-          href={repository + "/blob/" + revision + "/docs/methodology/water.md"}
-        >
+        <a href={source + "docs/methodology/water.md"}>
           Méthode détaillée (en anglais)
         </a>{" "}
         ·{" "}

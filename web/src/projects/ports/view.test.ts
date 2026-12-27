@@ -3,6 +3,7 @@ import raw from "../../../../data/ports/ports.json";
 import { createModel, parseSnapshot } from "./model";
 import {
   comparison,
+  exampleLabel,
   finding,
   quarters,
   readout,
@@ -133,7 +134,7 @@ it("counts quarterly leads and ties only with traffic in both directions", () =>
 it("keeps small directional leads visible without inventing differences for ties", () => {
   const venice = select({ year: 2017, port: "IT_0ITVCE", floor: 0 }).port!;
   expect(quarters(venice, years)).toMatch(
-    /2017 Q1<\/th><td>0.003%<\/td><td>0.000%/,
+    /2017 Q1<\/th><td>&lt;0.01%<\/td><td>0.00%/,
   );
   const salerno = select({ year: 2019, port: "IT_0ITSAL", floor: 0 }).port!;
   expect(quarters(salerno, years)).toMatch(
@@ -157,4 +158,16 @@ it("explains a reversal with the busiest ports only when both support it", () =>
   expect(finding(select({ country: "ES", floor: 250000 }))).not.toContain(
     "handled",
   );
+});
+
+it("keeps the Eurostat count and explains the conflicting Ravenna report", () => {
+  const { port, peer } = select({
+    year: 2020,
+    port: "IT_0ITRAN",
+    peer: "IT_0ITSVN",
+  });
+  expect(exampleLabel(port!, peer!)).toContain("Ravenna · IT and Savona · IT");
+  expect(comparison(port!)).toContain("0.00% empty");
+  expect(comparison(port!)).toContain("44,957 of 194,868");
+  expect(comparison(peer!)).toContain("&lt;0.01% empty");
 });

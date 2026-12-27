@@ -1,5 +1,9 @@
-import { createNavigation } from "../../lib/navigation";
-import { bindViewTools } from "../../lib/view-tools";
+import {
+  createNavigation,
+  differentEdition,
+  editionUrl,
+} from "../../lib/navigation";
+import { bindViewTools, byId as get, readSnapshot } from "../../lib/view-tools";
 import { materialsImage } from "./export";
 import { parseSnapshot } from "./schema";
 import {
@@ -17,20 +21,8 @@ import { exact } from "./format";
 import { overview } from "./view";
 import { historyPlot } from "./history";
 import { countryFocus, countryTable } from "./national";
-function get<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
-function readSnapshot() {
-  try {
-    return parseSnapshot(JSON.parse(get("snapshot").textContent!));
-  } catch (cause) {
-    get("view-static").textContent =
-      "The interactive figures could not be verified. Only the starting example is available.";
-    throw new Error("Invalid materials snapshot", { cause });
-  }
-}
-const data = readSnapshot();
-const digest = get("snapshot").dataset.sha256!;
+
+const { data, digest } = readSnapshot(parseSnapshot, "materials");
 const nav = createNavigation(history);
 const slider = get<HTMLInputElement>("ore-year");
 const country = get<HTMLSelectElement>("country");
@@ -40,14 +32,7 @@ const views = document.querySelectorAll<HTMLButtonElement>("[data-view]");
 
 let state: State;
 
-function link() {
-  const url = new URL(location.pathname, location.origin);
-  const params = writeState(state);
-  params.set("edition", data.edition);
-  params.set("sha256", digest);
-  url.search = params.toString();
-  return url.href;
-}
+const link = () => editionUrl(writeState(state), data.edition, digest);
 const clear = bindViewTools(link, () => materialsImage(data, state, digest));
 
 const inspectHint = "Select a circle to see the figures for that ore and use.";
@@ -140,9 +125,7 @@ function restore() {
     }
   }
   state = restored;
-  const stale =
-    (params.has("edition") && params.get("edition") !== data.edition) ||
-    (params.has("sha256") && params.get("sha256") !== digest);
+  const stale = differentEdition(params, data.edition, digest);
   const actual = writeState(state);
   // Shared URLs omit the default category, but explicit construction links are valid.
   if (state.view === "products") actual.set("category", state.category);

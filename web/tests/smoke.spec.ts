@@ -370,7 +370,7 @@ async function checkBytesChapter(page: Page, suffix: string) {
     await page.locator('.scan-tools [data-mode="job"]').click();
     await expect(page.getByText("Too small", { exact: true })).toHaveCount(2);
   } else if (suffix === "making-room/") {
-    await page.getByRole("button", { name: "Same dimensions" }).click();
+    await page.getByRole("button", { name: "More tracks" }).click();
     await expect(page.locator(".film-answer")).toContainText("12 TB more");
   }
 }

@@ -44,7 +44,6 @@ header.wrap .brand img {
 .chapters,
 .tools,
 .pager,
-.overline,
 #view-tools,
 .views {
   display: flex;
@@ -73,13 +72,13 @@ header.wrap .brand img {
 .views a:hover {
   color: var(--cyan);
 }
-.overline,
 .pager,
 .tools {
   justify-content: space-between;
   margin-top: 24px;
 }
 .views {
+  margin-top: 14px;
   gap: 3px;
 }
 .views a {
@@ -93,7 +92,7 @@ header.wrap .brand img {
 }
 #question {
   font-size: clamp(32px, 3.8vw, 56px);
-  margin: 12px 0 24px;
+  margin: 24px 0;
 }
 h1,
 h2,
@@ -184,14 +183,10 @@ footer.wrap {
   }
   .views a {
     padding: 6px;
-    font-size: 12px;
-  }
-  .overline {
-    margin-top: 14px;
-    gap: 4px;
+    font-size: 14px;
   }
   #question {
-    margin: 8px 0 18px;
+    margin: 16px 0 18px;
     font-size: clamp(30px, 8.5vw, 41px);
   }
   #view-tools {
@@ -226,5 +221,36 @@ footer.wrap {
   .network .presets[hidden] {
     display: flex !important;
     visibility: hidden;
+  }
+}
+.local-result {
+  display: none;
+}
+@media (max-width: 850px) {
+  .local-result {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    grid-column: 1 / -1;
+    padding: 10px 0;
+    background: var(--paper);
+    font-size: 15px;
+    text-decoration: none;
+  }
+  .local-result b {
+    color: var(--cyan);
+    white-space: nowrap;
+    text-decoration: underline;
+  }
+}
+@media (max-width: 850px) and (min-height: 600px) {
+  .local-result {
+    position: sticky;
+    top: 0;
+  }
+  .partners button,
+  .race-facts button {
+    scroll-margin-top: 7rem;
   }
 }

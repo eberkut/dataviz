@@ -409,10 +409,18 @@ test("collection and credits are accessible, missing routes return 404", async (
   page,
   request,
 }) => {
-  for (const path of ["./", "about/"]) {
-    await page.goto(path);
-    await expectAccessible(page, { seriousOnly: true });
+  await page.goto("./");
+  await expectAccessible(page, { seriousOnly: true });
+  for (const [label, lang] of [
+    ["About", "en"],
+    ["À propos", "fr"],
+  ]) {
+    await page.getByRole("link", { name: label, exact: true }).click();
+    await expect(page.locator("article:target")).toHaveAttribute("lang", lang);
+    await page.goBack();
   }
+  await page.goto("about/");
+  await expectAccessible(page, { seriousOnly: true });
   const missing = await request.get("not-a-publication/");
   expect(missing.status()).toBe(404);
   expect(await missing.text()).toContain("Page introuvable");

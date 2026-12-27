@@ -1,3 +1,4 @@
+import { sha256 } from "../../lib/digest";
 import { basePath } from "../../lib/base";
 
 export interface Site {
@@ -84,13 +85,8 @@ export async function loadSite(
   });
   if (!response.ok || !response.body) throw Error("Missing station file");
   const compressed = await readExact(response.body, site.bytes);
-  const digest = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", compressed),
-  );
-  const hex = Array.from(digest, (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-  if (hex !== site.sha256) throw Error("Station digest mismatch");
+  if ((await sha256(compressed)) !== site.sha256)
+    throw Error("Station digest mismatch");
 
   signal.throwIfAborted();
   const stream = new Blob([compressed])

@@ -2,11 +2,13 @@
 import Page from "../layouts/Page.astro";
 import Snapshot from "../components/Snapshot.astro";
 import ViewTools from "../components/ViewTools.astro";
-import { projectById, datasetStem, href, repository } from "../lib/registry";
+import { projectById, datasetStem, href, sourceRoot } from "../lib/registry";
 import build from "../../.prepared/build.json";
 import { data, edition, model, opening, sha256 } from "../projects/ports/data";
+import { contrast } from "../projects/ports/model";
 import { floors } from "../projects/ports/state";
 import {
+  exampleLabel,
   finding,
   register,
   sample,
@@ -18,17 +20,15 @@ import { quay } from "../projects/ports/charts";
 import "../projects/ports/ports.css";
 
 const project = projectById("ports");
+const example = contrast(opening.rows);
 const period = edition.replace("-", "–");
-const revision = /^[a-f0-9]{40}$/.test(build.revision)
-  ? build.revision
-  : "main";
+const source = sourceRoot(build.revision);
 ---
 
 <Page path={project.slug} title={project.title} description={project.question}>
   <Snapshot data={data} sha256={sha256} />
   <div class="masthead">
     <div>
-      <p class="eyebrow">Container traffic &nbsp; / &nbsp; {period}</p>
       <h1>
         Running <em>Empty</em>
       </h1>
@@ -102,6 +102,9 @@ const revision = /^[a-f0-9]{40}$/.test(build.revision)
         <button id="overall">Overall</button>
         <button id="split">Separate directions</button>
       </div>
+      <button class="inline" id="example" hidden={!example}>
+        {example && exampleLabel(...example)}
+      </button>
       <div class="group" role="group" aria-label="Weighting">
         <button id="equal">Equal ports</button>
         <button id="pooled">By traffic</button>
@@ -169,7 +172,6 @@ const revision = /^[a-f0-9]{40}$/.test(build.revision)
     <div id="pins" hidden>
       <div class="heading">
         <h2>Compare ports</h2>
-        <button class="inline" id="example"></button>
       </div>
       <div class="pair">
         <label>
@@ -231,12 +233,7 @@ const revision = /^[a-f0-9]{40}$/.test(build.revision)
         <a download href={href(datasetStem(project, sha256) + ".json")}>
           Download data (JSON)
         </a>{" "}
-        ·{" "}
-        <a
-          href={repository + "/blob/" + revision + "/docs/methodology/ports.md"}
-        >
-          Full method ↗
-        </a>
+        · <a href={source + "docs/methodology/ports.md"}>Full method ↗</a>
       </p>
     </div>
     <div>
@@ -259,6 +256,15 @@ const revision = /^[a-f0-9]{40}$/.test(build.revision)
           predecessors. Both changed in 2022. We exclude HaminaKotka · FI while
           its figures disagree with Finnish sources.
         </p>
+        <p>
+          Eurostat records zero empty TEU at Ravenna in 2020 and four in 2021.
+          The{" "}
+          <a href="https://www.port.ravenna.it/media/files/12_Report-dicembre-2021_con-TABELLE_rev-220216.pdf#page=44">
+            port authority (table 4)
+          </a>
+          reports 44,957 and 50,374 respectively. Total traffic also differs.
+          The cause is unclear. We retain the Eurostat series throughout.
+        </p>
       </details>
       <details>
         <summary>Why does weighting matter?</summary>
@@ -276,14 +282,7 @@ const revision = /^[a-f0-9]{40}$/.test(build.revision)
       </details>
       <p class="credit">
         Source:{" "}
-        <a
-          href={
-            repository +
-            "/blob/" +
-            revision +
-            "/data/ports/README.md#source-and-reuse"
-          }
-        >
+        <a href={source + "data/ports/README.md#source-and-reuse"}>
           Eurostat quarterly maritime statistics
         </a>
         , {period}. Calculations by the author. Eurostat is not responsible for

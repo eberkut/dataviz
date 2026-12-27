@@ -68,7 +68,7 @@ function initial(data: Data) {
    <span class="race-unit" aria-hidden="true">Gbps</span>
    ${presets.map((n) => `<button type="button" data-link="${n}" aria-pressed="${n === opening.mbps}" aria-label="${n === "uncapped" ? "No cap" : n / 1000 + " Gbps"}">${n === "uncapped" ? "No cap" : n / 1000 + "<span> Gbps</span>"}</button>`).join("")}</div>
  </fieldset>
- <div class="race-answer" role="status"><h2>${title}</h2><p>${reason}</p></div>
+ <div class="race-answer" id="race-result" role="status"><h2>${title}</h2><p>${reason}</p></div>
  <div class="race-stage">
   <div class="race-sources">${readout(r)}</div>
   <div><div class="race-plot">${plot(r, 675)}${plot(r, 350)}</div>
@@ -92,6 +92,7 @@ function initial(data: Data) {
   <label>Tape at the start<select id="race-tape">${starts.map((id) => `<option value="${id}">${startNames[id]} · ${waits[id]} s</option>`).join("")}</select></label>
  </fieldset>
  <div class="race-facts">
+  <a class="local-result" href="#race-result"><span>${title}</span> <b>See race ↑</b></a>
   <div><h3>Where do they draw level?</h3><p id="race-cross">${crossing}</p>
    <button type="button" id="race-target" hidden></button></div>
   <div><h3>How fast a link does tape need?</h3><p id="race-speed">${speed}</p>
@@ -165,16 +166,24 @@ const mount: Experiment["mount"] = (root, data, commit) => {
         (select("tape").options[i].textContent =
           startNames[id] + " · " + waits[id] + " s"),
     );
+    get(".local-result span").textContent = result.near
+      ? title + " " + reason
+      : title;
     get("#race-cross").textContent = crossing;
     get("#race-speed").textContent = speed;
     const tie = action("target");
-    tie.hidden = target === null;
+    tie.hidden = target === null || target === state.mb;
     if (target !== null) {
       tie.textContent =
         (result.crossing!.mb === target ? "Try the tie · " : "Try ") +
         number(target) +
         " MB";
-      tie.onclick = () => change({ mb: target });
+      tie.onclick = () => {
+        change({ mb: target });
+        const cross = get("#race-cross");
+        cross.tabIndex = -1;
+        cross.focus({ preventScroll: true });
+      };
     }
     for (const id of ["below", "above"]) {
       const b = action(id);
@@ -182,7 +191,10 @@ const mount: Experiment["mount"] = (root, data, commit) => {
       if (minMbps !== null) {
         const mbps = id === "below" ? minMbps - 1 : minMbps;
         b.textContent = number(mbps) + " Mbps";
-        b.onclick = () => change({ mbps });
+        b.ariaPressed = String(mbps === state.mbps);
+        b.onclick = () => {
+          if (mbps !== state.mbps) change({ mbps });
+        };
       }
     }
   }

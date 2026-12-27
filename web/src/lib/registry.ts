@@ -30,6 +30,14 @@ export function projectRoutes(items: Project[]) {
 export const pages = projectRoutes(projects);
 export const routes = ["", "about/", ...pages.keys()];
 export const repository = "https://github.com/eberkut/dataviz";
+export function sourceRoot(revision: string) {
+  return (
+    repository +
+    "/blob/" +
+    (/^[a-f0-9]{40}$/.test(revision) ? revision : "main") +
+    "/"
+  );
+}
 export function href(path = "") {
   if (
     !routes.includes(path) &&

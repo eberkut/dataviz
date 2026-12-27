@@ -165,11 +165,7 @@ def manifest(raw: bytes) -> bytes:
 
 
 def load() -> tuple[str, bytes]:
-    path = ACTIVE / "manifest.json"
-    info = storage.read(path)
-    expected = {"edition": EDITION, "manifest": str(path), "sha256": storage.digest(info)}
-    if storage.selection()["active"].get("bytes") != expected:
-        raise ValueError("Invalid bytes edition reference")
+    info = storage.selected_manifest(ACTIVE, EDITION, "bytes")
     raw = storage.read(ACTIVE / "bytes.json")
     data = Bytes.model_validate_json(raw)
     if manifest(raw) != info or data.hardware != hardware() or data.encode() != raw:

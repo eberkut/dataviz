@@ -9,6 +9,18 @@ const digest = "1234567890abcdef".repeat(4);
 const page = "https://eberkut.github.io/dataviz/running-empty/";
 const url = `${page}?year=2025&edition=2017-2025&sha256=${digest}`;
 
+it("distinguishes a reported zero from a tiny positive and flags both disputed years", () => {
+  const state = { port: "IT_0ITRAN", peer: "IT_0ITSVN" };
+  const snapshot = chart(select({ ...state, year: 2020 }), page, digest)!;
+  expect(snapshot).toContain("0.00% · 0 of 190,690 TEU empty");
+  expect(snapshot).toContain("&lt;0.01% · 8 of 186,726 TEU empty");
+  expect(snapshot).toContain("44,957 of 194,868");
+  expect(chart(select({ ...state, year: 2021 }), page, digest)).toContain(
+    "50,374 of 212,926",
+  );
+  expect(chart(select(state), page, digest)).not.toContain("unresolved");
+});
+
 it("keeps every overall tick in place when the direction bands appear", () => {
   const combined = quay(select({ split: false }));
   const split = quay(select());

@@ -17,6 +17,21 @@ export async function downloadBytes(
   return readFile(await file.path());
 }
 
+export async function svgContents(page: Page, selector: string) {
+  const file = await downloadBytes(page, selector);
+  return page.evaluate((source) => {
+    const svg = new DOMParser().parseFromString(source, "image/svg+xml");
+    if (svg.querySelector("parsererror")) throw Error("Invalid SVG");
+    return {
+      description: svg.querySelector("desc")?.textContent,
+      text: Array.from(
+        svg.querySelectorAll("text"),
+        (node) => node.textContent,
+      ).join(" "),
+    };
+  }, file.toString());
+}
+
 // Keep the full raster in the browser. Each chart checks its own marks.
 export async function viewPixels(page: Page, prefix = "view-") {
   const file = await downloadFile(page, "#" + prefix + "png");

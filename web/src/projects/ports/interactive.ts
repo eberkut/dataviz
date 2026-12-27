@@ -1,5 +1,10 @@
-import { createNavigation } from "../../lib/navigation";
-import { bindViewTools } from "../../lib/view-tools";
+import {
+  createNavigation,
+  differentEdition,
+  editionUrl,
+  adjustedOptions,
+} from "../../lib/navigation";
+import { bindViewTools, byId as get, readSnapshot } from "../../lib/view-tools";
 import { quay, tide } from "./charts";
 import { chart } from "./export";
 import {
@@ -12,6 +17,7 @@ import {
 import { parameters, parseState, type State } from "./state";
 import {
   comparison,
+  exampleLabel,
   directions,
   finding,
   name,
@@ -25,23 +31,8 @@ import {
   summary,
 } from "./view";
 
-function get<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
-
-function read() {
-  try {
-    return parseSnapshot(JSON.parse(get("snapshot").textContent!));
-  } catch (cause) {
-    get("view-static").textContent =
-      "The interactive figures could not be verified. Only the starting example is available.";
-    throw new Error("Invalid port snapshot", { cause });
-  }
-}
-
-const data = read();
+const { data, digest } = readSnapshot(parseSnapshot, "port");
 const model = createModel(data);
-const digest = get("snapshot").dataset.sha256!;
 const nav = createNavigation(history);
 const select = (key: string) => get<HTMLSelectElement>(key);
 const year = get<HTMLInputElement>("year");
@@ -52,14 +43,7 @@ const showSpain = Boolean(reversal(model.select(spain)));
 let current = model.select();
 let width = plot.clientWidth;
 
-function link() {
-  const url = new URL(location.pathname, location.origin);
-  const params = parameters(current.state);
-  params.set("edition", data.edition);
-  params.set("sha256", digest);
-  url.search = params.toString();
-  return url.href;
-}
+const link = () => editionUrl(parameters(current.state), data.edition, digest);
 const clear = bindViewTools(link, () => chart(current, link(), digest));
 
 function draw() {
@@ -92,11 +76,11 @@ function showPins() {
   example.hidden = !pair || (pair[0] === port && pair[1] === peer);
   if (pair) {
     const [a, b] = pair;
-    example.textContent = "Try " + name(a) + " and " + name(b);
+    example.textContent = exampleLabel(a, b);
     example.onclick = () => {
       update({ port: a.code, peer: b.code, split: true });
       select("port").focus({ preventScroll: true });
-      get("comparison").scrollIntoView({ block: "nearest" });
+      get("pins").scrollIntoView({ block: "start" });
     };
   }
   get("match").textContent = !port
@@ -108,6 +92,7 @@ function showPins() {
       : state.peer
         ? "▼ First port · ▲ Comparison"
         : "▼ First port · ▲ Closest overall share";
+  if (peer) get("match").textContent += " · Each port includes all routes.";
   get("return").hidden =
     get("comparison").hidden =
     get("quarters").hidden =
@@ -230,7 +215,8 @@ function render() {
     "view-png",
   ).disabled = empty;
   hint();
-  if (!timeline) showPins();
+  if (timeline) get("example").hidden = true;
+  else showPins();
   draw();
 }
 
@@ -243,15 +229,8 @@ function restore() {
   nav.cancel();
   const params = new URLSearchParams(location.search);
   current = model.select(parseState(params));
-  const stale =
-    (params.has("edition") && params.get("edition") !== data.edition) ||
-    (params.has("sha256") && params.get("sha256") !== digest);
-  const changed = Object.entries(current.state).some(
-    ([key, value]) =>
-      params.has(key) &&
-      params.get(key) !==
-        String(typeof value === "boolean" ? Number(value) : value),
-  );
+  const stale = differentEdition(params, data.edition, digest);
+  const changed = adjustedOptions(params, current.state);
   notice(
     [
       stale

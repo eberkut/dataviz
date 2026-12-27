@@ -14,9 +14,7 @@ const { project } = Astro.props;
     <img src={href(project.image)} alt={project.alt} width="640" height="304" />
   </div>
   <div class="story">
-    <p class="eyebrow">
-      {project.title} &nbsp; / &nbsp; {project.language}
-    </p>
+    <p class="eyebrow">{project.title}</p>
     <h2>{project.question}</h2>
     <p>
       For every €100 of demand for motor vehicles, the industry itself added{" "}

@@ -1,19 +1,15 @@
 ---
 import Page from "../layouts/Page.astro";
-import { href, projectById, repository, datasetStem } from "../lib/registry";
+import { href, projectById, sourceRoot, datasetStem } from "../lib/registry";
 import build from "../../.prepared/build.json";
 import { data, editionLabel } from "../projects/waiting/data";
 import { playback, position } from "../projects/waiting/rewind";
 import "../projects/waiting/waiting.css";
 const project = projectById("waiting");
 const { slug, title } = project;
-const { edition, sha256 } = build.datasets.waiting;
+const { sha256 } = build.datasets.waiting;
 const paths = project.experiments.map((part) => href(slug + part));
-const source =
-  repository +
-  "/blob/" +
-  (/^[a-f0-9]{40}$/.test(build.revision) ? build.revision : "main") +
-  "/";
+const source = sourceRoot(build.revision);
 const { passing } = playback(data.rewind, position(new URLSearchParams()));
 ---
 
@@ -24,7 +20,6 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
 >
   <section class="deck">
     <div>
-      <p class="edition">FIELD GUIDE &nbsp; / &nbsp; {edition}</p>
       <h1>
         Are We
         <br />
@@ -133,11 +128,6 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
   .deck > div {
     padding: clamp(1.4rem, 4vw, 3rem);
   }
-  .edition {
-    font: 600 0.85rem var(--mono);
-    letter-spacing: 0.1em;
-    color: var(--mint);
-  }
   h1 {
     font-size: clamp(3rem, 7.7vw, 6.6rem);
     letter-spacing: -0.065em;
@@ -193,9 +183,8 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
     }
     .deck img {
       grid-column: 2;
-      grid-row: 2;
+      grid-row: 1;
     }
-    .edition,
     .subtitle {
       grid-column: 1/-1;
       padding-right: 1.1rem;
@@ -207,9 +196,6 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
     .subtitle {
       max-width: 100%;
       text-wrap: balance;
-    }
-    .edition {
-      font-size: 0.72rem;
     }
     .guide-index a {
       grid-template-columns: 1.75rem 1fr 1.6rem;

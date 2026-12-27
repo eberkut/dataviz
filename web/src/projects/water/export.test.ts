@@ -77,11 +77,21 @@ it("includes every local profile and reports the eligible and excluded counts", 
   expect(energy.match(/>Usage non renseigné</g)).toHaveLength(23);
 });
 
+it("marks unresolved shares in both seasonal exports", () => {
+  for (const view of ["almanach", "bassins"] as const) {
+    const svg = render({ view, basin: "Sambre", use: "irrigation" });
+    expect(svg).toContain("25,00 % *");
+    expect(svg).toContain("indéterminé (40)");
+    expect(svg).toContain("L’arrondi des données peut suffire");
+    expect(svg).not.toContain("5,77 points");
+  }
+});
+
 it("keeps rounded litres complementary and flags differences lost to rounding", () => {
   const split = render({ basin: "Dordogne", use: "tertiaire" });
   expect(split).toContain("15,63 L");
   expect(split).toContain("84,37 L");
   expect(
     render({ view: "almanach", basin: "Loire moyenne", use: "energie" }),
-  ).toContain("légèrement supérieure");
+  ).toContain("L’arrondi des données peut suffire");
 });

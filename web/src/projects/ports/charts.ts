@@ -118,9 +118,9 @@ export function tide(selection: Selection, width = 1120) {
         above: boolean,
         colour: string,
       ) =>
-        `<text fill="${colour}" text-anchor="middle" y="${px(y(rate) + (above ? -11 : 20))}" font-weight="bold" stroke="${paper}" stroke-width="4" paint-order="stroke">${text}</text>`;
+        `<text fill="${colour}" text-anchor="middle" y="${px(y(rate) + (above ? -11 : 20))}" font-weight="bold" stroke="${paper}" stroke-width="4" paint-order="stroke">${escapeText(text)}</text>`;
       return `<g data-year="${year}" transform="translate(${x(i)} 0)">
-      <title>${year} · ${pair.arriving} arriving · ${pair.departing} departing</title>
+      <title>${year} · ${escapeText(pair.arriving)} arriving · ${escapeText(pair.departing)} departing</title>
       <path class="guide" d="M0 0V${bottom + 24}" stroke="${ink}" opacity="0"/>
       ${
         year === crossing

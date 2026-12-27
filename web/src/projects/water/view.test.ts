@@ -95,15 +95,33 @@ it("distinguishes a small difference from an exact tie and links back to France"
   const local = answer(
     lookup({ basin: "Loire moyenne", use: "energie", view }),
   );
-  expect(local).toContain("légèrement supérieure");
+  expect(local).toContain("L’arrondi des données peut suffire");
   expect(local).toContain('data-basin=""');
   expect(
     answer(lookup({ basin: "Seine aval", use: "canaux", view })),
   ).not.toContain("<svg");
   const row = lookup({ view }).current;
+  row.consumptionShare = row.withdrawalShare! + 0.00001;
+  expect(shareComparison(row)).toContain("supérieure");
   row.comparison = "lower";
   row.consumptionShare = row.withdrawalShare! - 0.00001;
   expect(shareComparison(row)).toContain("inférieure");
   row.comparison = "equal";
   expect(shareComparison(row)).toContain("même part");
+});
+
+it("qualifies Sambre irrigation in the verdict, monthly table and atlas", () => {
+  const selection = lookup({
+    basin: "Sambre",
+    use: "irrigation",
+    view: "almanach",
+  });
+  expect(answer(selection)).toContain("Aucun écart concluant");
+  expect(answer(selection)).toContain("dans 40 bassins");
+  expect(monthly(selection)).toContain(
+    "25,00 % · Écart explicable par l’arrondi",
+  );
+  expect(answer(lookup({ ...selection.state, view: "bassins" }))).toContain(
+    "Sens de l’écart incertain",
+  );
 });

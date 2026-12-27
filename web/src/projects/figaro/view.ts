@@ -119,7 +119,7 @@ export function ledger({ rows, state }: Selection, interactive = false) {
     const indicator = key === sort ? (desc ? "↓" : "↑") : "↕";
     const label =
       key === "country"
-        ? `<span>${title}</span><span aria-hidden="true">Code</span>`
+        ? `<span>${title}</span><span aria-hidden="true">By name</span>`
         : title;
     return `<th scope="col"${order}><button${disabled} id="sort-${key}" data-sort="${key}">${label} ${indicator}</button></th>`;
   });

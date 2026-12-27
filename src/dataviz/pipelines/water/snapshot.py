@@ -112,11 +112,7 @@ def manifest(raw: bytes) -> bytes:
 
 
 def load() -> tuple[str, bytes]:
-    path = ACTIVE / "manifest.json"
-    info = storage.read(path)
-    expected = {"edition": EDITION, "manifest": str(path), "sha256": storage.digest(info)}
-    if storage.selection()["active"].get("water") != expected:
-        raise ValueError("Invalid water edition reference")
+    info = storage.selected_manifest(ACTIVE, EDITION, "water")
     raw = storage.read(ACTIVE / "water.json")
     if manifest(raw) != info or Water.model_validate_json(raw).encode() != raw:
         raise ValueError("Water payload or provenance mismatch")

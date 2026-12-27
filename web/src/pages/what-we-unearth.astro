@@ -3,7 +3,7 @@ import { historyPlot } from "../projects/materials/history";
 import Page from "../layouts/Page.astro";
 import Snapshot from "../components/Snapshot.astro";
 import ViewTools from "../components/ViewTools.astro";
-import { projectById, datasetStem, href, repository } from "../lib/registry";
+import { projectById, datasetStem, href, sourceRoot } from "../lib/registry";
 import build from "../../.prepared/build.json";
 import { data, edition, initial, sha256 } from "../projects/materials/data";
 import {
@@ -32,11 +32,7 @@ const steady = individual.filter(
   (metal) => leaderChanges(data, metal) === 0,
 ).length;
 const changes = leaderChanges(data, "silver");
-const method =
-  repository +
-  "/blob/" +
-  (/^[a-f0-9]{40}$/.test(build.revision) ? build.revision : "main") +
-  "/docs/methodology/materials.md";
+const method = sourceRoot(build.revision) + "docs/methodology/materials.md";
 const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
   dateStyle: "long",
   timeZone: "UTC",

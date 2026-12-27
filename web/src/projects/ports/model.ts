@@ -52,6 +52,7 @@ export interface Summary extends Rates {
   gap: number;
 }
 export interface Row extends Port, Summary {
+  discrepancy?: string;
   country: string;
 }
 interface Comparison {
@@ -158,8 +159,8 @@ function nearest(rows: Row[], port: Row) {
 // Find a revealing pair in the current selection even when the opening ports
 // disappear. Prefer the largest directional contrast at equal overall distance.
 export function contrast(rows: Row[]): [Row, Row] | null {
-  const inbound = rows.filter((row) => row.gap >= 20);
-  const outbound = rows.filter((row) => row.gap <= -20);
+  const inbound = rows.filter((row) => !row.discrepancy && row.gap >= 20);
+  const outbound = rows.filter((row) => !row.discrepancy && row.gap <= -20);
   let best: [Row, Row] | null = null;
   let closest = 0.01;
   let spread = 0;
@@ -198,10 +199,14 @@ export function createModel(data: Data) {
     .filter((port) => port.code !== "FI_0FI002")
     .map((port) => {
       const country = countryCode(port.code);
-      const annual = years.map((year) => {
+      const annual = years.map((year): Row | null => {
         const quarters = port.years[year];
         if (!quarters) return null;
-        return { ...port, country, ...pooled(totals(quarters)) };
+        const discrepancy =
+          port.code === "IT_0ITRAN" && (year === 2020 || year === 2021)
+            ? `Ravenna ${year} · The port reports ${year === 2020 ? "44,957 of 194,868" : "50,374 of 212,926"} TEU empty. The difference with Eurostat is unresolved.`
+            : undefined;
+        return { ...port, country, discrepancy, ...pooled(totals(quarters)) };
       });
       return { country, annual };
     });

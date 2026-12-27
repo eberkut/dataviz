@@ -67,6 +67,7 @@ footer,
 header {
   min-height: 74px;
   flex-wrap: wrap;
+  gap: 0.6rem 1rem;
   padding-block: 0.4rem;
   border-bottom: 1px solid;
 }
@@ -140,7 +141,14 @@ footer.wrap {
 }
 .intro span {
   display: block;
+}
+.intro em,
+.intro span {
   color: #546c58;
+}
+.intro em {
+  white-space: nowrap;
+  font-weight: 400;
 }
 .collection {
   margin-bottom: 4rem;
@@ -265,6 +273,9 @@ small {
   .brand img {
     width: 24px;
     height: 24px;
+  }
+  .intro em {
+    display: block;
   }
   .intro {
     margin: 1.4rem 0;

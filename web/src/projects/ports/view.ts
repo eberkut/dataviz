@@ -11,7 +11,11 @@ import {
 const numbers = new Intl.NumberFormat("en-GB");
 export const volume = (v: number) => numbers.format(v);
 export const share = (value: number | null, digits = 2) =>
-  value === null ? "—" : value.toFixed(digits) + "%";
+  value === null
+    ? "—"
+    : digits === 2 && value > 0 && value.toFixed(2) === "0.00"
+      ? "<0.01%"
+      : value.toFixed(digits) + "%";
 
 // Show more precision only where rounding would turn a lead into a tie.
 export function directions({
@@ -32,6 +36,9 @@ export function directions({
 export const name = (row: Row) => row.name + " · " + row.country;
 
 // Publisher-supplied labels only appear in text nodes.
+
+export const exampleLabel = (a: Row, b: Row) =>
+  `Compare ${name(a)} and ${name(b)} →`;
 
 export function sample(s: Selection) {
   const size = s.state.history ? s.panelSize : s.rows.length;
@@ -124,7 +131,7 @@ export function summary(s: Selection) {
   function line(role: string, rates: Summary, equal: boolean) {
     const pair = directions(rates);
     const label = equal ? "Average of ports" : "All traffic";
-    return `<div class="${role}"><span>${label} · ${s.state.year}</span><span><b>${share(rates.overall)}</b> overall</span><span><b>${pair.arriving}</b> arriving</span><span><b>${pair.departing}</b> departing</span></div>`;
+    return `<div class="${role}"><span>${label} · ${s.state.year}</span><span><b>${escapeText(share(rates.overall))}</b> overall</span><span><b>${escapeText(pair.arriving)}</b> arriving</span><span><b>${escapeText(pair.departing)}</b> departing</span></div>`;
   }
   const equal = s.state.weight === "equal";
   return (
@@ -147,16 +154,16 @@ export function comparison(row: Row) {
     empty: number,
     total: number,
   ) {
-    return `<div><b>${label}</b><span>${text}</span><i style="--width:${rate}%" aria-hidden="true"></i><span>${volume(empty)} of ${volume(total)} TEU empty</span></div>`;
+    return `<div><b>${label}</b><span>${escapeText(text)}</span><i style="--width:${rate}%" aria-hidden="true"></i><span>${volume(empty)} of ${volume(total)} TEU empty</span></div>`;
   }
-  return `<h3>${escapeText(name(row))}</h3><p>${countryName(row.country)} · ${volume(row.total)} TEU · ${share(row.overall)} empty</p>
-  ${line("Arriving", row.arriving, pair.arriving, i, a)}${line("Departing", row.departing, pair.departing, o, d)}`;
+  return `<h3>${escapeText(name(row))}</h3><p>${countryName(row.country)} · ${volume(row.total)} TEU · ${escapeText(share(row.overall))} empty</p>
+  ${line("Arriving", row.arriving, pair.arriving, i, a)}${line("Departing", row.departing, pair.departing, o, d)}${row.discrepancy ? `<p>${escapeText(row.discrepancy)}</p>` : ""}`;
 }
 
 export function register(s: Selection) {
   function cells(r: Summary) {
     const pair = directions(r);
-    return `<td>${share(r.overall)}</td><td>${pair.arriving}</td><td>${pair.departing}</td><td>${volume(r.total)}</td>`;
+    return `<td>${escapeText(share(r.overall))}</td><td>${escapeText(pair.arriving)}</td><td>${escapeText(pair.departing)}</td><td>${volume(r.total)}</td>`;
   }
   const lines = s.state.history
     ? s.history.map(({ year, summary }) =>
@@ -187,7 +194,7 @@ export function quarters(row: Row, years: number[]) {
           if (diff > 0) arriving++;
           if (diff < 0) departing++;
           const side = diff > 0 ? "inbound" : diff < 0 ? "outbound" : "";
-          return `<tr class="${side}"><th scope="row">${year} Q${index + 1}</th><td>${pair.arriving}</td><td>${pair.departing}</td><td>${volume(v[0] + v[2])}</td></tr>`;
+          return `<tr class="${side}"><th scope="row">${year} Q${index + 1}</th><td>${escapeText(pair.arriving)}</td><td>${escapeText(pair.departing)}</td><td>${volume(v[0] + v[2])}</td></tr>`;
         })
         .join("");
     })

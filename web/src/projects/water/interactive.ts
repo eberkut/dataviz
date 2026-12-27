@@ -1,5 +1,5 @@
 import { createNavigation } from "../../lib/navigation";
-import { bindViewTools } from "../../lib/view-tools";
+import { bindViewTools, byId as get } from "../../lib/view-tools";
 import { chart } from "./export";
 import {
   parseSnapshot,
@@ -19,9 +19,6 @@ import {
 } from "./state";
 import { answer, monthly } from "./view";
 
-function get<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
 const snapshot = get("snapshot");
 const digest = snapshot.dataset.sha256!;
 const notice = get("notice");
@@ -70,7 +67,7 @@ function render(state: State) {
     button.disabled = false;
   get("monthly").innerHTML = monthly(selection);
   const { current, counts } = selection;
-  const { higher, eligible } = counts[state.month - 1];
+  const { higher, eligible, uncertain } = counts[state.month - 1];
   const scope = [
     basinName(state.basin),
     months[state.month - 1],
@@ -91,7 +88,7 @@ function render(state: State) {
     );
   if (state.view !== "partage")
     scope.push(
-      `Bassins où la part de la consommation est supérieure, ${higher} sur ${eligible}`,
+      `Bassins où la part de la consommation est supérieure au-delà de l’arrondi, ${higher} sur ${eligible}. Cas indéterminés : ${uncertain}`,
     );
   get("summary").textContent = scope.filter(Boolean).join(" · ");
 }

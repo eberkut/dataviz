@@ -14,7 +14,6 @@ const { edition, sha256 } = build.datasets.bytes;
 >
   <section class="cover">
     <div>
-      <p class="eyebrow">Four experiments in computing</p>
       <h1>
         The Last <br />
         <span>Byte</span>
@@ -23,9 +22,21 @@ const { edition, sha256 } = build.datasets.bytes;
         A connection ten times as fast can still finish last. A tape drive can
         catch a hard drive. What decides when the last byte arrives?
       </p>
-      <a class="start" href={experimentLink("same")}>
-        Split a download &nbsp; →
-      </a>
+      <div class="entry">
+        <a class="start" href={experimentLink("same")}>
+          Split a download →
+        </a>
+        <a
+          href={
+            experimentLink(
+              "same",
+              new URLSearchParams({ view: "observations" }),
+            ) + "#measurements"
+          }
+        >
+          Compare countries →
+        </a>
+      </div>
     </div>
     <a href={experimentLink("film")} aria-label="Look inside the cartridge">
       <img
@@ -156,8 +167,15 @@ const { edition, sha256 } = build.datasets.bytes;
     line-height: 1.42;
     text-wrap: pretty;
   }
-  .start {
+  .entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 22px;
     margin-top: 24px;
+    font-size: clamp(14px, 1.15vw, 17px);
+  }
+  .start {
     display: inline-block;
     text-decoration: none;
     padding: 11px 17px;
@@ -231,9 +249,9 @@ const { edition, sha256 } = build.datasets.bytes;
     .lead {
       font-size: 17px;
     }
-    .start {
+    .entry {
       margin-top: 15px;
-      font-size: 14px;
+      gap: 10px 14px;
     }
     .contents p {
       font-size: 14px;

@@ -52,23 +52,24 @@ function calendar({ state, counts, profiles }: Selection) {
         )
       : [];
   const month = months[state.month - 1];
-  const lead =
-    count.higher === count.eligible
+  const lead = count.uncertain
+    ? `En ${month}, l’arrondi peut expliquer l’écart dans ${count.uncertain} bassin${count.uncertain > 1 ? "s" : ""}. Impossible alors de savoir quelle part est la plus élevée.`
+    : count.higher === count.eligible
       ? `Dans tous les bassins comparables, ${month} pèse davantage dans la consommation annuelle que dans les prélèvements annuels.`
       : count.higher === 0
         ? `En ${month}, la part de la consommation ne dépasse celle des prélèvements dans aucun bassin comparable.`
         : `Dans ${count.higher} bassin${count.higher > 1 ? "s" : ""}, ${month} pèse davantage dans la consommation annuelle que dans les prélèvements annuels.`;
   return `<div class="calendar">
   <h2>Et dans les 40 bassins&nbsp;?</h2>
-  <p>Dans combien de bassins le mois pèse-t-il davantage dans la consommation annuelle que dans les prélèvements annuels&nbsp;?</p>
+  <p>Dans combien de bassins le mois pèse-t-il davantage dans la consommation annuelle que dans les prélèvements annuels&nbsp;? On compte les écarts que l’arrondi seul ne peut pas expliquer.</p>
   <div id="calendar">${months
     .map((m, i) => {
-      const { higher, eligible } = counts[i];
-      return `<button data-month="${i + 1}" aria-pressed="${i + 1 === state.month}"><span aria-hidden="true">${shortMonths[i]}</span><span class="sr">${m}</span> <b>${higher}</b><span class="sr"> sur ${eligible}</span></button>`;
+      const { higher, eligible, uncertain } = counts[i];
+      return `<button data-month="${i + 1}" aria-pressed="${i + 1 === state.month}"><span aria-hidden="true">${shortMonths[i]}</span><span class="sr">${m}</span> <b>${higher}</b><span class="sr"> sur ${eligible}, ${uncertain} cas indéterminés</span></button>`;
     })
     .join("")}</div></div>
- <div class="tally"><h2>${count.higher} sur ${count.eligible}</h2>
- <p>${lead}</p><small>Le mois pèse plus dans les prélèvements&nbsp;: ${count.lower}. Parts égales&nbsp;: ${count.equal}. Comparaison avant arrondi.</small>
+ <div class="tally"><h2>${count.uncertain === count.eligible ? "Aucun écart concluant" : `${count.higher} sur ${count.eligible}`}</h2>
+ <p>${lead}</p><small>Le mois pèse plus dans les prélèvements&nbsp;: ${count.lower}. Parts égales dans les données publiées&nbsp;: ${count.equal}.</small>
  <p id="exceptions">${exceptions.length ? `Part du mois plus élevée dans ${minority === "higher" ? "la consommation annuelle" : "les prélèvements annuels"}&nbsp;: ${exceptions.map((p) => `<button data-basin="${escapeText(p.basin)}">${name(p.basin)} →</button>`).join(" ")}` : ""}</p>
  ${count.zero || count.missing ? `<small>Hors comparaison&nbsp;: ${count.zero} avec un total annuel nul, ${count.missing} sans données.</small>` : ""}
  ${!state.use && state.month === 7 ? '<button data-month="8" data-basin="Charente">En août, seule la Charente fait exception →</button>' : ""}
@@ -114,7 +115,7 @@ function almanach(s: Selection) {
        )
      : missing
  }
- <small class="difference">${shareComparison(current)}</small>
+ <small class="${current.comparison === "uncertain" ? "" : "difference"}">${shareComparison(current)}</small>
  ${current.comparison === "higher" && current.consumed! < current.withdrawn! ? "<small>En volume, on consomme pourtant moins d’eau qu’on en prélève.</small>" : ""}
  ${!state.use && state.month === 8 && state.basin === "Charente" ? "<p>La Charente fait exception. Dans les 39 autres bassins, août pèse davantage dans la consommation.</p>" : ""}
  ${state.basin ? '<button data-basin="">Revenir à la France métropolitaine →</button>' : ""}</div>
@@ -128,7 +129,12 @@ function seasonalRows(profile: Profile) {
     const cells =
       profile.months[0][key] === null
         ? `<td colspan="12"><span>${share(null)}</span></td>`
-        : profile.months.map((row) => `<td>${share(row[key])}</td>`).join("");
+        : profile.months
+            .map(
+              (row) =>
+                `<td>${share(row[key])}${key === "consumptionShare" && row.comparison === "uncertain" ? " *" : ""}</td>`,
+            )
+            .join("");
     return `<tr><th scope="row">${basin}<br>${label}</th>${cells}</tr>`;
   }
   return (
@@ -144,7 +150,7 @@ function atlas(s: Selection) {
       Number(b.basin === s.state.basin) - Number(a.basin === s.state.basin),
   );
   return `<h2>Les profils des bassins</h2>
- <p>De janvier à décembre, part de chaque mois dans le total annuel de chaque série. Choisissez un bassin pour voir ses volumes.</p>
+ <p>De janvier à décembre, part de chaque mois dans le total annuel de chaque série. Choisissez un bassin pour voir ses volumes. Un astérisque signale un écart que l’arrondi peut expliquer.</p>
  <details id="seasons"><summary>Comparer les douze mois en chiffres</summary>
  <div class="scroll" tabindex="0" role="region" aria-label="Parts mensuelles par bassin">
  <table><caption><span>${uses[s.state.use]} · 2020 · Part de chaque mois dans le total annuel</span></caption>
@@ -154,7 +160,7 @@ function atlas(s: Selection) {
  <div id="profiles">${ordered
    .map((p) => {
      const row = p.months[s.state.month - 1];
-     return `<button data-basin="${escapeText(p.basin)}" aria-pressed="${s.state.basin === p.basin}"><b>${name(p.basin)}</b>${p.annual ? `${p.annual.withdrawn ? season(p, s.state.month, max) : ""}<span>Consommation&nbsp;: ${share(row.consumptionShare)}</span><span>Prélèvements&nbsp;: ${share(row.withdrawalShare)}</span>` : missing}</button>`;
+     return `<button data-basin="${escapeText(p.basin)}" aria-pressed="${s.state.basin === p.basin}"><b>${name(p.basin)}</b>${p.annual ? `${p.annual.withdrawn ? season(p, s.state.month, max) : ""}<span>Consommation&nbsp;: ${share(row.consumptionShare)}</span><span>Prélèvements&nbsp;: ${share(row.withdrawalShare)}</span>${row.comparison === "uncertain" ? "<span>* Sens de l’écart incertain</span>" : ""}` : missing}</button>`;
    })
    .join("")}</div>`;
 }
@@ -168,7 +174,7 @@ export function monthly({ profile, state }: Selection) {
       row.withdrawn === null
         ? `<td colspan="5">${missing}</td>`
         : `<td>${format(row.withdrawn)}</td><td>${share(row.withdrawalShare)}</td>
-  <td>${format(row.consumed!)}</td><td>${share(row.consumptionShare)}</td>
+  <td>${format(row.consumed!)}</td><td>${share(row.consumptionShare)}${row.comparison === "uncertain" ? " · Écart explicable par l’arrondi" : ""}</td>
   <td>${format(row.withdrawn - row.consumed!)}</td>`;
     return `<tr${i === state.month - 1 ? ' aria-current="true"' : ""}><th scope="row">${months[i]}</th>${cells}</tr>`;
   });

@@ -41,11 +41,32 @@ describe("Metropolitan accounts", () => {
     expect(lookup({ use: "energie" }).allUses).toEqual(current);
   });
 
+  it("allows identical monthly profiles within the rounding of Sambre irrigation", () => {
+    const { counts, current, profile } = lookup({
+      basin: "Sambre",
+      use: "irrigation",
+    });
+    for (const row of profile.months)
+      expect(Math.round(row.withdrawn! * 85)).toBe(
+        Math.round(row.consumed! * 100),
+      );
+    expect(current.withdrawalShare! - current.consumptionShare!).toBeCloseTo(
+      5.77,
+    );
+    expect(current.comparison).toBe("uncertain");
+    expect(counts[6]).toMatchObject({
+      uncertain: 40,
+      higher: 0,
+      lower: 0,
+      equal: 0,
+    });
+  });
+
   it("identifies local exceptions without counting the national aggregate", () => {
     const { profiles, counts } = lookup();
     expect(profiles).toHaveLength(40);
     expect(counts.map((count) => count.higher)).toEqual([
-      1, 0, 0, 4, 18, 28, 40, 39, 29, 1, 1, 0,
+      1, 0, 0, 4, 17, 28, 40, 39, 28, 1, 1, 0,
     ]);
     expect(
       profiles
@@ -70,7 +91,9 @@ describe("Metropolitan accounts", () => {
           missing,
           zero: 40 - eligible - missing,
         });
-        expect(count.higher + count.lower + count.equal).toBe(eligible);
+        expect(count.higher + count.lower + count.equal + count.uncertain).toBe(
+          eligible,
+        );
       }
     }
   });

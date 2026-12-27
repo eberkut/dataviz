@@ -1,5 +1,11 @@
-import { createNavigation } from "../../lib/navigation";
-import { bindViewTools } from "../../lib/view-tools";
+import {
+  createNavigation,
+  differentEdition,
+  editionUrl,
+  adjustedOptions,
+} from "../../lib/navigation";
+import { bindViewTools, byId as get } from "../../lib/view-tools";
+import { sha256 } from "../../lib/digest";
 import { graphic, colors } from "./charts";
 import { weighting } from "./weighting";
 import { chart } from "./export";
@@ -40,9 +46,6 @@ import {
   scope,
 } from "./view";
 
-function get<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
 const input = (id: string) => get<HTMLSelectElement>(id);
 const snapshot = get("snapshot");
 const digest = snapshot.dataset.sha256!;
@@ -52,12 +55,7 @@ let current = select(data, defaults);
 let requested = defaults;
 let pending: Promise<Data> | undefined;
 
-function link() {
-  const params = parameters(current.state);
-  params.set("edition", data.edition);
-  params.set("sha256", digest);
-  return location.origin + location.pathname + "?" + params;
-}
+const link = () => editionUrl(parameters(current.state), data.edition, digest);
 const clear = bindViewTools(link, () => chart(current, link(), digest));
 
 async function download() {
@@ -67,8 +65,7 @@ async function download() {
   });
   if (!response.ok) throw Error("Missing edition");
   const bytes = await response.arrayBuffer();
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  if (hash.toHex() !== digest) throw Error("Wrong edition");
+  if ((await sha256(bytes)) !== digest) throw Error("Wrong edition");
   return parseSnapshot(JSON.parse(new TextDecoder().decode(bytes)));
 }
 
@@ -87,6 +84,10 @@ function render() {
   const pin = !connections
     ? current.rows.find((row) => row.code === state.pin)
     : undefined;
+  get("example").hidden =
+    state.year !== defaults.year ||
+    state.industry !== defaults.industry ||
+    !!pin;
   get("pair-label").hidden = !pin;
   if (pin) {
     get("primary").textContent = state.producer || "Avg.";
@@ -332,9 +333,9 @@ for (const button of highlights) {
   button.onclick = () => highlight(button.dataset.highlight as Part);
 }
 get("example").onclick = () => {
-  update({ ...defaults, producer: "AT", pin: "ES", cut: "direct" });
-  get("fold").focus({ preventScroll: true });
-  get("fold").closest(".tools")!.scrollIntoView();
+  update({ producer: "AT", pin: "ES", cut: "direct", part: "" });
+  cuts[0].focus({ preventScroll: true });
+  get("fold-tools").scrollIntoView({ block: "start" });
 };
 function highlight(part: Part) {
   update({
@@ -404,15 +405,8 @@ function restore() {
   const params = new URLSearchParams(location.search);
   if (params.get("view") === "chords") params.set("view", "fold");
   const next = parseState(params);
-  const stale =
-    (params.has("edition") && params.get("edition") !== data.edition) ||
-    (params.has("sha256") && params.get("sha256") !== digest);
-  const changed = Object.entries(next).some(
-    ([key, value]) =>
-      params.has(key) &&
-      params.get(key) !==
-        String(typeof value === "boolean" ? Number(value) : value),
-  );
+  const stale = differentEdition(params, data.edition, digest);
+  const changed = adjustedOptions(params, next);
   get("notice").hidden = !stale && !changed;
   get("notice").textContent = [
     stale

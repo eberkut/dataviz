@@ -111,7 +111,7 @@ function almanac({ profile, state }: Selection) {
           ${highlight(i + 1 === state.month)}
           <text text-anchor="start">${months[i]}</text>
           <g fill="${azure}"><text x="270">${format(row.withdrawn!)}</text><text x="570">${share(row.withdrawalShare)}</text></g>
-          <g fill="${indigo}"><text x="780">${format(row.consumed!)}</text><text x="1100">${share(row.consumptionShare)}</text></g>
+          <g fill="${indigo}"><text x="780">${format(row.consumed!)}</text><text x="1100">${share(row.consumptionShare)}${row.comparison === "uncertain" ? " *" : ""}</text></g>
         </g>`,
           )
           .join("")}
@@ -138,7 +138,7 @@ function basins({ profiles, state }: Selection) {
             profile.annual
               ? `${profile.annual.withdrawn > 0 ? `<svg y="8" width="260" height="104">${season(profile, state.month, max)}</svg>` : `<text font-size="16" y="68">${zero}</text>`}
           <text x="24" y="133" fill="${azure}">${part(row.withdrawalShare)}</text>
-          <text x="236" y="133" text-anchor="end" fill="${indigo}">${part(row.consumptionShare)}</text>`
+          <text x="236" y="133" text-anchor="end" fill="${indigo}">${part(row.consumptionShare)}${row.comparison === "uncertain" ? " *" : ""}</text>`
               : `<text y="68" font-size="17">${missing}</text>`
           }
         </g>`;
@@ -165,8 +165,9 @@ function comparison(s: Selection) {
           : `<text x="320" y="93">${missing}</text>`
       }
       <text x="320" y="139" font-size="17">${shareComparison(current)}</text>
-      <text y="166" font-weight="bold">${count.eligible} bassins comparables · avant arrondi, la part du mois est supérieure pour la consommation dans ${count.higher} cas.</text>
-      <text y="202">Part plus élevée pour les prélèvements (${count.lower}) · égalité (${count.equal}) · total annuel nul (${count.zero}) · usage non renseigné (${count.missing}).</text>
+      <text y="166" font-weight="bold">${count.eligible} bassins comparables · part plus élevée pour la consommation (${count.higher}) · indéterminé (${count.uncertain})</text>
+      <text y="202">Part plus élevée pour les prélèvements (${count.lower}) · égalité publiée (${count.equal}) · total annuel nul (${count.zero}) · usage non renseigné (${count.missing})</text>
+      <text y="230" font-size="17">* Sens de l’écart incertain : l’arrondi des volumes mensuels peut suffire à expliquer la différence entre les parts.</text>
       <g transform="translate(0 246)">${content.svg}</g>`,
   };
 }
