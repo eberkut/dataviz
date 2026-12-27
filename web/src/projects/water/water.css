@@ -170,7 +170,7 @@ select {
 #uses button {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(7rem, 1fr) 3fr 5rem;
+  grid-template-columns: minmax(7rem, 1fr) 3fr 5.7rem;
   text-align: left;
   gap: 0.5rem;
   align-items: center;
@@ -181,6 +181,15 @@ button[data-use][aria-pressed="true"],
 tr[aria-current] {
   background: var(--mist);
   box-shadow: inset 3px 0 var(--red);
+}
+#uses button:enabled .use-name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--river);
+}
+#uses button:enabled b::after {
+  content: " →" / "";
+  color: var(--river);
 }
 #uses b {
   text-align: right;
@@ -280,6 +289,113 @@ tr[aria-current] {
   padding-inline: 0;
   color: var(--red);
 }
+.difference:not(:empty) {
+  font-weight: 650;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+  padding-top: 0.6rem;
+}
+#seasons {
+  margin-bottom: 0;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+#seasons .scroll {
+  --heading: min(12rem, 42cqi);
+  max-height: 60vh;
+}
+#seasons table {
+  font-size: 0.84rem;
+}
+#seasons th {
+  background: var(--paper);
+  position: sticky;
+}
+#seasons thead th {
+  top: 0;
+  z-index: 2;
+  background: var(--mist);
+}
+#seasons th:first-child {
+  left: 0;
+  min-width: var(--heading);
+  max-width: var(--heading);
+}
+#seasons thead th:first-child {
+  z-index: 3;
+}
+#seasons thead th:not(:first-child),
+#seasons td:not([colspan]) {
+  white-space: nowrap;
+}
+#seasons td[colspan] {
+  text-align: left;
+}
+#seasons caption span,
+#seasons td[colspan] span {
+  display: block;
+  position: sticky;
+  left: 0.6rem;
+  width: fit-content;
+  max-width: calc(100cqi - 1.5rem);
+}
+@container (width >= 18rem) {
+  #seasons td[colspan] span {
+    left: calc(var(--heading) + 0.6rem);
+    max-width: calc(100cqi - var(--heading) - 1.5rem);
+  }
+}
+@container (width < 18rem) {
+  #seasons th {
+    position: static;
+  }
+  #seasons th:first-child {
+    min-width: 8rem;
+  }
+}
+#seasons tbody th {
+  font-weight: 550;
+}
+.atlas-key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding-block: 0.65rem;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.86rem;
+  margin-top: 0.5rem;
+}
+.atlas-key b::first-letter {
+  text-transform: uppercase;
+}
+.atlas-key .legend {
+  margin: 0;
+  font-size: inherit;
+}
+@media (min-height: 32rem) {
+  @container (width >= 18rem) {
+    .atlas-key {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    #profiles button {
+      scroll-margin-top: 6rem;
+    }
+  }
+}
+@container (width < 30rem) {
+  .atlas-key {
+    font-size: 0.8rem;
+    justify-content: space-between;
+  }
+  .atlas-key .legend {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
 #profiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
@@ -300,6 +416,25 @@ tr[aria-current] {
 }
 #profiles svg {
   margin-bottom: 0.6rem;
+}
+@container (18rem <= width < 25rem) {
+  #profiles button:has(svg) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(9.7rem, 1fr);
+    align-items: center;
+    column-gap: 0.5rem;
+  }
+  #profiles b {
+    grid-column: 1/-1;
+    min-height: 0;
+  }
+  #profiles svg {
+    grid-row: 2/4;
+    margin: 0;
+  }
+  #profiles span {
+    grid-column: 2;
+  }
 }
 .credit,
 .actions {

@@ -167,15 +167,14 @@ export const basinName = (basin: string) =>
     .replace("Languedoc Roussillon", "Languedoc-Roussillon") ||
   "France métropolitaine";
 
-export function roundingNote(row: Observation) {
-  if (
-    !row.comparison ||
-    row.comparison === "equal" ||
-    share(row.withdrawalShare) !== share(row.consumptionShare)
-  )
-    return "";
-  return (
-    "Avant arrondi, la part de la consommation est légèrement " +
-    (row.comparison === "higher" ? "supérieure." : "inférieure.")
-  );
+export function shareComparison(row: Observation) {
+  if (!row.comparison) return "";
+  if (row.comparison === "equal")
+    return "Le mois représente la même part des deux totaux annuels.";
+  const higher = row.comparison === "higher";
+  const gap = Math.abs(row.consumptionShare! - row.withdrawalShare!);
+  if (gap < 0.01)
+    return `Avant arrondi, la part du mois est légèrement ${higher ? "supérieure" : "inférieure"} pour la consommation.`;
+  const measure = higher ? "la consommation" : "les prélèvements";
+  return `Le mois pèse davantage dans ${measure} (écart de ${format(gap)} point${gap >= 2 ? "s" : ""}).`;
 }

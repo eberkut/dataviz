@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import raw from "../../../../data/water/water.json";
-import { parseSnapshot, roundingNote, select } from "./model";
+import { parseSnapshot, shareComparison, select } from "./model";
 import { defaults, type State } from "./state";
 import { answer, monthly } from "./view";
 
@@ -66,6 +66,9 @@ it("pairs annual shares with the respective volumes and marks the selected month
 it("links to the smaller group on either side of the comparison", () => {
   expect(almanach(2)).toContain("aucun bassin comparable");
   expect(almanach(1)).toContain('data-basin="Meuse"');
+  expect(
+    answer(lookup({ basin: "Charente", month: 8, view: "almanach" })),
+  ).toContain("les prélèvements (écart de 0,88 point)");
   expect(almanach(8)).toContain('data-basin="Charente"');
   expect(almanach(5)).not.toContain("data-basin=");
   expect(almanach(7)).toContain('data-month="8" data-basin="Charente"');
@@ -79,7 +82,9 @@ it("keeps all 40 basins selectable even when one or both series are absent", () 
   const energy = answer(lookup({ view, basin: "Corse", use: "energie" }));
   expect(energy.match(/data-basin=/g)).toHaveLength(40);
   expect(energy).toContain('data-basin="Corse" aria-pressed="true"');
-  expect(energy.match(/Usage non renseigné/g)).toHaveLength(23);
+  const [table, cards] = energy.split("</table>");
+  for (const section of [table, cards])
+    expect(section.match(/Usage non renseigné/g)).toHaveLength(23);
   const canals = answer(lookup({ view, use: "canaux" }));
   expect(canals).toContain("2,91 %");
   expect(canals).toContain("Part indéfinie, total annuel nul");
@@ -98,7 +103,7 @@ it("distinguishes a small difference from an exact tie and links back to France"
   const row = lookup({ view }).current;
   row.comparison = "lower";
   row.consumptionShare = row.withdrawalShare! - 0.00001;
-  expect(roundingNote(row)).toContain("inférieure");
+  expect(shareComparison(row)).toContain("inférieure");
   row.comparison = "equal";
-  expect(roundingNote(row)).toBe("");
+  expect(shareComparison(row)).toContain("même part");
 });

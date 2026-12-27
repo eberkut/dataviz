@@ -117,6 +117,37 @@ test("a zero annual denominator preserves the other share and its monthly volume
   await page.locator("#use").selectOption("energie");
   await expect(month).toHaveAccessibleName(/juillet.*16/i);
   await page.locator("#bassins").click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const seasons = page.locator("#seasons");
+  await seasons.locator("summary").click();
+  await expect(
+    seasons
+      .getByRole("rowheader", { name: "Corse", exact: true })
+      .locator(".."),
+  ).toContainText(missing);
+  await page.locator("#use").selectOption("canaux");
+  await expect(
+    seasons
+      .getByRole("rowheader", { name: "Corse Consommation" })
+      .locator(".."),
+  ).toContainText(undefinedShare);
+  await expect(
+    seasons
+      .getByRole("rowheader", { name: "Corse Prélèvements" })
+      .locator("..")
+      .locator("td"),
+  ).toHaveCount(12);
+  await seasons
+    .getByRole("columnheader", { name: "décembre" })
+    .scrollIntoViewIfNeeded();
+  await expect(
+    seasons
+      .getByRole("row", { name: /Seine aval Consommation/ })
+      .locator("td span"),
+  ).toBeInViewport({ ratio: 1 });
+  await page.locator("#use").selectOption("energie");
+  await expectAccessible(page);
+  await seasons.locator("summary").click();
   const profiles = page.locator("#profiles button[data-basin]");
   await expect(profiles).toHaveCount(40);
   await page.locator("#profiles button[data-basin=Corse]").press("Enter");
@@ -262,9 +293,32 @@ test("the seasonal shortcut reveals the August exception even from another basin
   await expect(page.locator("#basin")).toHaveValue("Charente");
   await expect(page.locator("#month")).toHaveValue("8");
   const totals = page.locator(".totals");
-  for (const value of ["6,83", "7,71", "39 autres"])
+  for (const value of ["6,83", "7,71", "0,88 point", "39 autres"])
     await expect(totals).toContainText(value);
   await totals.locator("button").click();
   await expect(page.locator("#basin")).toHaveValue("");
   await expect(page.locator("#month")).toHaveValue("8");
+});
+
+test("the mobile atlas keeps the selection and line key beside distant profiles", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(route + "?vue=bassins&usage=irrigation&mois=8");
+  const profile = page.locator('#profiles [data-basin="Lot"]');
+  await profile.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const key = page.locator(".atlas-key");
+  await expect(key).toBeInViewport({ ratio: 1 });
+  for (const label of [
+    "août 2020",
+    "Irrigation",
+    "Consommation",
+    "Prélèvements",
+  ])
+    await expect(key).toContainText(label, { ignoreCase: true });
+  await profile.focus();
+  await profile.press("Enter");
+  await expect(page.locator("#basin")).toHaveValue("Lot");
+  await expect(page.locator("#month")).toHaveValue("8");
+  await expect(page.locator("#use")).toHaveValue("irrigation");
 });

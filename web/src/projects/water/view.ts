@@ -3,8 +3,9 @@ import { ceiling, season, stream } from "./charts";
 import {
   basinName,
   format,
-  roundingNote,
+  shareComparison,
   share,
+  type Profile,
   type Selection,
 } from "./model";
 import { months, shortMonths, uses } from "./state";
@@ -32,7 +33,7 @@ function balance({ current: c, byUse, state, allUses }: Selection) {
         row.litres === null
           ? `<small>${row.withdrawn === null ? missing : zero}</small>`
           : `<span class="meter"><i style="width:${row.litres}%"></i></span><b>${format(row.litres)} L</b>`;
-      return `<button disabled data-use="${key}" aria-pressed="${key === state.use}">${uses[key]}${bar}</button>`;
+      return `<button disabled data-use="${key}" aria-pressed="${key === state.use}"><span class="use-name">${uses[key]}</span>${bar}</button>`;
     });
   return `${diagram}
  <div class="reading">${litres === null ? (withdrawn === null ? "Le modèle ne donne aucun volume pour cet usage dans ce bassin." : zero) : `Consommation en ${months[state.month - 1]}&nbsp;: <strong>${format(litres)} L</strong> sur 100 litres prélevés.`}</div>
@@ -56,7 +57,7 @@ function calendar({ state, counts, profiles }: Selection) {
       ? `Dans tous les bassins comparables, ${month} pèse davantage dans la consommation annuelle que dans les prélèvements annuels.`
       : count.higher === 0
         ? `En ${month}, la part de la consommation ne dépasse celle des prélèvements dans aucun bassin comparable.`
-        : `En ${month}, la part de la consommation dépasse celle des prélèvements dans ${count.higher} bassin${count.higher > 1 ? "s" : ""}.`;
+        : `Dans ${count.higher} bassin${count.higher > 1 ? "s" : ""}, ${month} pèse davantage dans la consommation annuelle que dans les prélèvements annuels.`;
   return `<div class="calendar">
   <h2>Et dans les 40 bassins&nbsp;?</h2>
   <p>Dans combien de bassins le mois pèse-t-il davantage dans la consommation annuelle que dans les prélèvements annuels&nbsp;?</p>
@@ -67,8 +68,8 @@ function calendar({ state, counts, profiles }: Selection) {
     })
     .join("")}</div></div>
  <div class="tally"><h2>${count.higher} sur ${count.eligible}</h2>
- <p>${lead}</p><small>Part inférieure&nbsp;: ${count.lower}. Parts égales&nbsp;: ${count.equal}. Comparaison avant arrondi.</small>
- <p id="exceptions">${exceptions.length ? `Part ${minority === "higher" ? "supérieure" : "inférieure"} pour la consommation&nbsp;: ${exceptions.map((p) => `<button data-basin="${escapeText(p.basin)}">${name(p.basin)} →</button>`).join(" ")}` : ""}</p>
+ <p>${lead}</p><small>Le mois pèse plus dans les prélèvements&nbsp;: ${count.lower}. Parts égales&nbsp;: ${count.equal}. Comparaison avant arrondi.</small>
+ <p id="exceptions">${exceptions.length ? `Part du mois plus élevée dans ${minority === "higher" ? "la consommation annuelle" : "les prélèvements annuels"}&nbsp;: ${exceptions.map((p) => `<button data-basin="${escapeText(p.basin)}">${name(p.basin)} →</button>`).join(" ")}` : ""}</p>
  ${count.zero || count.missing ? `<small>Hors comparaison&nbsp;: ${count.zero} avec un total annuel nul, ${count.missing} sans données.</small>` : ""}
  ${!state.use && state.month === 7 ? '<button data-month="8" data-basin="Charente">En août, seule la Charente fait exception →</button>' : ""}
  <button data-view="bassins">Comparer les profils →</button></div>`;
@@ -113,12 +114,29 @@ function almanach(s: Selection) {
        )
      : missing
  }
- <small>${roundingNote(current)}</small>
- ${current.comparison === "higher" && current.consumed! < current.withdrawn! ? "<small>La consommation se concentre davantage sur ce mois, même si le volume consommé reste inférieur au volume prélevé.</small>" : ""}
- ${!state.use && state.month === 8 && state.basin === "Charente" ? "<p>La Charente est le seul bassin où août pèse moins dans la consommation annuelle que dans les prélèvements annuels. Dans les 39 autres, c’est l’inverse.</p>" : ""}
+ <small class="difference">${shareComparison(current)}</small>
+ ${current.comparison === "higher" && current.consumed! < current.withdrawn! ? "<small>En volume, on consomme pourtant moins d’eau qu’on en prélève.</small>" : ""}
+ ${!state.use && state.month === 8 && state.basin === "Charente" ? "<p>La Charente fait exception. Dans les 39 autres bassins, août pèse davantage dans la consommation.</p>" : ""}
  ${state.basin ? '<button data-basin="">Revenir à la France métropolitaine →</button>' : ""}</div>
  ${calendar(s)}</div>`;
 }
+function seasonalRows(profile: Profile) {
+  const basin = name(profile.basin);
+  if (!profile.annual)
+    return `<tr><th scope="row">${basin}</th><td colspan="12"><span>${missing}</span></td></tr>`;
+  function series(label: string, key: "consumptionShare" | "withdrawalShare") {
+    const cells =
+      profile.months[0][key] === null
+        ? `<td colspan="12"><span>${share(null)}</span></td>`
+        : profile.months.map((row) => `<td>${share(row[key])}</td>`).join("");
+    return `<tr><th scope="row">${basin}<br>${label}</th>${cells}</tr>`;
+  }
+  return (
+    series("Consommation", "consumptionShare") +
+    series("Prélèvements", "withdrawalShare")
+  );
+}
+
 function atlas(s: Selection) {
   const max = ceiling(s.profiles);
   const ordered = [...s.profiles].sort(
@@ -126,7 +144,13 @@ function atlas(s: Selection) {
       Number(b.basin === s.state.basin) - Number(a.basin === s.state.basin),
   );
   return `<h2>Les profils des bassins</h2>
- <p>De janvier à décembre, part de chaque mois dans le total annuel de chaque série. Échelle commune de 0 à ${max}&nbsp;%. Choisissez un bassin pour voir ses volumes.</p>${legend}
+ <p>De janvier à décembre, part de chaque mois dans le total annuel de chaque série. Choisissez un bassin pour voir ses volumes.</p>
+ <details id="seasons"><summary>Comparer les douze mois en chiffres</summary>
+ <div class="scroll" tabindex="0" role="region" aria-label="Parts mensuelles par bassin">
+ <table><caption><span>${uses[s.state.use]} · 2020 · Part de chaque mois dans le total annuel</span></caption>
+ <thead><tr><th scope="col">Bassin et mesure</th>${months.map((m) => `<th scope="col">${m}</th>`).join("")}</tr></thead>
+ <tbody>${ordered.map(seasonalRows).join("")}</tbody></table></div></details>
+ <div class="atlas-key"><b>${months[s.state.month - 1]} 2020 · ${uses[s.state.use]}</b>${legend}<span>0–${max}&nbsp;%</span></div>
  <div id="profiles">${ordered
    .map((p) => {
      const row = p.months[s.state.month - 1];
