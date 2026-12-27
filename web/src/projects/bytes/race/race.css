@@ -1,0 +1,352 @@
+.race {
+  --fine: #35464d;
+  font-variant-numeric: tabular-nums;
+}
+.race :is(h2, p, fieldset) {
+  margin: 0;
+}
+.race fieldset {
+  min-width: 0;
+  border: none;
+  padding: 10px 0;
+}
+.race legend {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.race :is(.race-settings, .race-clock) {
+  border-block: 1px solid var(--fine);
+}
+.race :is(.race-settings, .race-stage, .race-facts, .race-states) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 32px;
+}
+.race :is(.race-settings > div, .race-clock, .race-answer) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.race .race-settings label {
+  margin-right: auto;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.race .race-settings label:last-child {
+  margin: 0;
+}
+.race input[type="number"] {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--muted);
+  font: 500 16px var(--mono);
+  text-align: right;
+  width: 9ch;
+  padding: 5px 3px;
+  appearance: textfield;
+  min-height: 32px;
+}
+.race input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.race input:invalid {
+  border-color: var(--amber);
+}
+.race input[type="range"] {
+  margin: 0 6px;
+  flex: 1;
+  min-width: 65px;
+  width: 25%;
+}
+.race button {
+  font-size: 13px;
+  padding: 8px 11px;
+  min-height: 36px;
+}
+.race .race-answer {
+  align-items: baseline;
+  gap: 6px 24px;
+  margin: 14px 0;
+}
+.race .race-answer h2 {
+  font: 500 clamp(24px, 3vw, 39px)/1.08 var(--display);
+  letter-spacing: -0.035em;
+}
+.race .race-answer p {
+  font-size: clamp(14px, 1.4vw, 16px);
+  color: var(--muted);
+}
+.race .race-stage {
+  grid-template-columns: 37% minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.race svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.race .race-source {
+  --lamp: var(--ink);
+  display: grid;
+  grid-template-columns: 49% 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+}
+.race .race-source + .race-source {
+  --lamp: var(--cyan);
+  border-top: 1px solid var(--fine);
+}
+.race .race-source svg {
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--lamp) 22%, transparent));
+}
+.race .race-time b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 17px;
+}
+.race .race-time b:before {
+  content: "";
+  width: 28px;
+  border-top: 3px dashed var(--lamp);
+}
+.race .race-source + .race-source b:before {
+  border-top-style: solid;
+}
+.race .race-time strong {
+  font: 500 clamp(19px, 2vw, 28px)/1.25 var(--mono);
+  letter-spacing: -0.05em;
+}
+.race .race-source small,
+.race .race-count {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.race .race-count {
+  text-align: center;
+}
+.race .race-count span {
+  color: var(--ink);
+}
+.race .race-progress {
+  border: 1px solid var(--lamp);
+  padding: 2px;
+  height: 11px;
+  margin: 2px 6px 5px;
+  background: repeating-linear-gradient(
+    120deg,
+    transparent 0 4px,
+    var(--fine) 4px 5px
+  );
+}
+.race .race-progress div {
+  background: var(--lamp);
+  height: 100%;
+}
+.race .race-plot [data-target] {
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+.race .race-plot svg + svg {
+  display: none;
+}
+.race .race-help {
+  font: 12px/1.5 var(--mono);
+  color: var(--muted);
+  text-align: center;
+}
+.race .race-clock {
+  gap: 10px 16px;
+  margin-top: 8px;
+}
+.race #race-clock {
+  accent-color: var(--amber);
+}
+.race #race-now {
+  font: 500 16px var(--mono);
+  color: var(--amber);
+}
+.race .race-states {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 16px 0;
+  gap: 10px 24px;
+}
+.race .race-states label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  min-width: 0;
+}
+.race select {
+  width: 100%;
+  font-size: 15px;
+  min-width: 0;
+}
+.race .race-facts,
+.race details {
+  padding: 18px 0;
+  border-top: 1px solid var(--fine);
+}
+.race .race-facts h3 {
+  margin: 0 0 5px;
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.race .race-facts p {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.race .race-facts button {
+  margin-top: 8px;
+}
+.race details {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.race summary {
+  color: var(--ink);
+}
+.race details p {
+  max-width: 80ch;
+  padding-top: 8px;
+}
+@media (max-width: 980px) {
+  .race .race-stage {
+    display: block;
+  }
+  .race .race-sources {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .race .race-source + .race-source {
+    border: 0;
+  }
+  .race .race-settings {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .race .race-states {
+    gap: 10px;
+  }
+}
+.race .race-unit {
+  display: none;
+}
+@media (max-width: 720px) {
+  .race .race-unit {
+    display: inline;
+  }
+  .race [data-link] span {
+    display: none;
+  }
+  .race .race-settings #race-link {
+    width: 7ch;
+  }
+  .race .race-settings button {
+    padding-inline: 7px;
+    min-width: 28px;
+  }
+  .race .race-clock label {
+    font-size: 12px;
+  }
+
+  .race .race-states {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .race .race-states label:last-child {
+    grid-column: span 2;
+  }
+  .race .race-facts {
+    grid-template-columns: 1fr;
+  }
+  .race .race-source {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    padding: 0;
+    align-items: stretch;
+  }
+  .race .race-time {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .race .race-time b {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .race .race-time b:before {
+    width: 16px;
+  }
+  .race .race-time strong {
+    font-size: 17px;
+  }
+  .race .race-source small,
+  .race .race-count {
+    font-size: 12px;
+  }
+  .race .race-count {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .race .race-source svg {
+    max-width: 145px;
+    margin: auto;
+  }
+  .race .race-progress {
+    margin: 0 0 2px;
+    height: 9px;
+  }
+  .race .race-clock {
+    gap: 5px 9px;
+  }
+  .race #race-now {
+    font-size: 13px;
+    margin-right: auto;
+  }
+  .race #race-clock {
+    order: 4;
+    flex: 1 0 100%;
+    margin: 5px 0;
+  }
+  .race .race-plot svg:has(+ svg) {
+    display: none;
+  }
+  .race .race-plot svg + svg {
+    display: block;
+  }
+  .race .race-help {
+    font-size: 11px;
+  }
+  .race .race-answer {
+    margin: 10px 0;
+  }
+  .race .race-settings > div {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .race .race-settings input[type="number"] {
+    width: 8ch;
+  }
+  .race button {
+    font-size: 12px;
+    padding: 6px;
+  }
+}

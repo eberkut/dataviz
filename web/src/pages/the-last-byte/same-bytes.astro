@@ -1,0 +1,13 @@
+---
+import Experiment from "../../projects/bytes/Experiment.astro";
+import experiment from "../../projects/bytes/same";
+import measured from "../../projects/bytes/observed";
+---
+
+<Experiment id="same" {experiment} observed={measured} />
+<script>
+  import { start } from "../../projects/bytes/interactive";
+  import experiment from "../../projects/bytes/same";
+  import observed from "../../projects/bytes/observed";
+  start(experiment, observed);
+</script>

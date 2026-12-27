@@ -338,13 +338,51 @@ test("the published ore rankings and selected uses match the Eurostat edition", 
   );
 });
 
-for (const { slug, experiments } of projects) {
+async function checkBytesChapter(page: Page, suffix: string) {
+  const { bytes, sha256 } = payload("bytes");
+  await expect(page.locator("#snapshot")).toHaveAttribute(
+    "data-sha256",
+    sha256,
+  );
+  if (suffix === "same-bytes/") {
+    await expect(page.locator("#requests")).toHaveValue("10");
+    await expect(page.locator(".winner")).toContainText(
+      "B finishes 20 ms earlier",
+    );
+    await page.locator("[data-add]").click();
+    await expect(page.locator("#requests")).toHaveValue("11");
+    await expect(page.locator(".winner")).toContainText(
+      "A finishes 50 ms earlier",
+    );
+    await page.locator("#observations").click();
+    const { places }: import("../src/projects/bytes/types").Data = JSON.parse(
+      bytes.toString(),
+    );
+    await expect(
+      page.locator(".observed .metrics tbody tr").first().locator("td"),
+    ).toHaveText(
+      ["FR", "GB"].map((code) => (places[code].at(-1)![1] / 1e6).toFixed(2)),
+    );
+  } else if (suffix === "the-race/") {
+    await page.locator('[data-link="1000"]').click();
+    await expect(page.locator("#race-cross")).toContainText("No crossing");
+  } else if (suffix === "reading-everything/") {
+    await page.locator('.scan-tools [data-mode="job"]').click();
+    await expect(page.getByText("Too small", { exact: true })).toHaveCount(2);
+  } else if (suffix === "making-room/") {
+    await page.getByRole("button", { name: "Same dimensions" }).click();
+    await expect(page.locator(".film-answer")).toContainText("12 TB more");
+  }
+}
+
+for (const { id, slug, experiments } of projects) {
   for (const suffix of ["", ...experiments]) {
     const path = slug + suffix;
     // The price and weather checks already open their canonical URLs.
     if (path === prices.slug || path === weather.slug) continue;
     test("published HTML revision for " + path, async ({ page }) => {
       await openRevision(page, path, expectedRevision());
+      if (id === "bytes" && suffix) await checkBytesChapter(page, suffix);
     });
   }
 }

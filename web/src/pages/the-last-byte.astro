@@ -1,0 +1,245 @@
+---
+import Page from "../layouts/Page.astro";
+import { href, repository, datasetStem } from "../lib/registry";
+import { chapters, experimentLink, project } from "../projects/bytes/links";
+import build from "../../.prepared/build.json";
+import "../projects/bytes/bytes.css";
+const { edition, sha256 } = build.datasets.bytes;
+---
+
+<Page
+  title={project.title}
+  description="Explore what sets the speed of a download or a restore, from the first request to the last byte."
+  path={project.slug}
+>
+  <section class="cover">
+    <div>
+      <p class="eyebrow">Four experiments in computing</p>
+      <h1>
+        The Last <br />
+        <span>Byte</span>
+      </h1>
+      <p class="lead">
+        A connection ten times as fast can still finish last. A tape drive can
+        catch a hard drive. What decides when the last byte arrives?
+      </p>
+      <a class="start" href={experimentLink("same")}>
+        Split a download &nbsp; →
+      </a>
+    </div>
+    <a href={experimentLink("film")} aria-label="Look inside the cartridge">
+      <img
+        src={href(project.image)}
+        width="610"
+        height="470"
+        alt={project.alt}
+      />
+    </a>
+  </section>
+  <nav class="contents" aria-label="Experiments">
+    {chapters.map(({ id, name, description }, i) => (
+      <a href={experimentLink(id)}>
+        <span class="eyebrow">0{i + 1} ↗</span>
+        <h2>{name}</h2>
+        <svg
+          viewBox="0 0 174 48"
+          fill="none"
+          stroke="var(--cyan)"
+          aria-hidden="true"
+        >
+          {id === "same" && (
+            <g stroke-width="12">
+              <path d="M0 10H165 M0 36H165" stroke="var(--amber)" />
+              <path d="M0 10H165" stroke-dasharray="16 4" />
+              <path d="M0 36H165" stroke-dasharray="2 18" />
+            </g>
+          )}
+          {id === "race" && (
+            <g stroke-width="2">
+              <path
+                d="M1 43L166 5"
+                stroke-dasharray="6 4"
+                stroke="currentColor"
+              />
+              <path d="M1 43H38" stroke="var(--amber)" />
+              <path d="M38 43L145 5" />
+              <circle cx="106" cy="19" r="4" fill="var(--paper)" />
+            </g>
+          )}
+          {id === "scan" &&
+            [0, 1, 2, 3].map((j) => (
+              <g transform={"translate(0 " + j * 12 + ")"}>
+                <path
+                  stroke-width="7"
+                  d={"M0 6h" + (22 + j * 16) + "M86 6h" + (70 - j * 21)}
+                />
+                <rect
+                  x="86"
+                  y="1"
+                  width="78"
+                  height="10"
+                  stroke="currentColor"
+                />
+              </g>
+            ))}
+          {id === "film" &&
+            Array.from({ length: 7 }, (_, j) => (
+              <g stroke="var(--amber)">
+                <ellipse cx="28" cy="24" rx={10 + j * 2.7} ry={7 + j * 2.5} />
+                <path
+                  d="M28 27C79 40 93 -6 164 8"
+                  transform={"translate(0 " + j * 3 + ")"}
+                />
+              </g>
+            ))}
+        </svg>
+        <p>{description}</p>
+      </a>
+    ))}
+  </nav>
+  <section id="sources">
+    <h2>Sources and methods</h2>
+    <p>
+      The network model separates the time spent waiting for replies from the
+      time spent transferring data. The observations come from{" "}
+      <a href="https://www.measurementlab.net/data/monthly-stats/">
+        M-Lab download tests
+      </a>{" "}
+      by country or territory from November 2025 to October 2026.
+    </p>
+    <p>
+      The storage experiments use specifications from IBM, Fujifilm, Seagate and
+      Samsung. They assume one device reading at its rated speed without
+      compression. Real transfers can take longer.
+    </p>
+    <p>
+      <a href={repository + "/blob/main/docs/methodology/bytes.md"}>
+        Calculations and limits
+      </a>{" "}
+      ·{" "}
+      <a href={repository + "/blob/main/data/bytes/README.md"}>
+        Source documents
+      </a>{" "}
+      ·{" "}
+      <a download href={href(datasetStem(project, sha256) + ".json")}>
+        Data ({edition}, JSON)
+      </a>
+    </p>
+  </section>
+</Page>
+<style>
+  .cover {
+    display: grid;
+    grid-template-columns: 1fr 1.06fr;
+    gap: 12px;
+    align-items: center;
+    padding: 18px 0 28px;
+  }
+  .cover img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  h1 {
+    font-size: clamp(60px, 8.5vw, 120px);
+    letter-spacing: -0.08em;
+    line-height: 0.9;
+    margin: 22px 0;
+  }
+  h1 span,
+  .contents a:hover h2 {
+    color: var(--cyan);
+  }
+  .lead {
+    font-size: clamp(18px, 1.52vw, 22px);
+    max-width: 415px;
+    line-height: 1.42;
+    text-wrap: pretty;
+  }
+  .start {
+    margin-top: 24px;
+    display: inline-block;
+    text-decoration: none;
+    padding: 11px 17px;
+    border-radius: 4px;
+    background: var(--cyan);
+    color: var(--paper);
+    font-weight: 650;
+  }
+  .start:hover {
+    background: var(--amber);
+  }
+  .contents {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: start;
+    gap: 26px;
+    border-top: 1px solid var(--line);
+  }
+  .contents a {
+    padding: 18px 0;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .contents svg {
+    display: block;
+    width: 80%;
+    max-width: 175px;
+    margin: 18px 0;
+  }
+  .contents h2 {
+    font-size: clamp(20px, 2vw, 27px);
+    margin-top: 12px;
+  }
+  .contents p {
+    font-size: 15px;
+    max-width: 28ch;
+    color: var(--muted);
+  }
+  #sources {
+    margin-top: 44px;
+    border-top: 1px solid var(--line);
+    padding: 32px 0 54px;
+  }
+  #sources p {
+    max-width: 72ch;
+    margin-top: 16px;
+  }
+  @media (max-width: 850px) {
+    .contents {
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 20px;
+    }
+  }
+  @media (max-width: 680px) {
+    .cover {
+      grid-template-columns: 1fr;
+      gap: 0;
+      padding-bottom: 8px;
+    }
+    h1 {
+      font-size: clamp(42px, 12.6vw, 74px);
+      margin: 12px 0;
+    }
+    br {
+      display: none;
+    }
+    .cover img {
+      max-width: 390px;
+      margin: auto;
+    }
+    .lead {
+      font-size: 17px;
+    }
+    .start {
+      margin-top: 15px;
+      font-size: 14px;
+    }
+    .contents p {
+      font-size: 14px;
+    }
+    .contents h2 {
+      min-height: 2.1em;
+    }
+  }
+</style>

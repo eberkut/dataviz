@@ -1,5 +1,25 @@
 [
   {
+    "id": "bytes",
+    "slug": "the-last-byte/",
+    "experiments": [
+      "same-bytes/",
+      "the-race/",
+      "reading-everything/",
+      "making-room/"
+    ],
+    "preview": "previews/bytes.png",
+    "previewAlt": "The Last Byte · A reel of magnetic tape between the two halves of its cartridge.",
+    "title": "The Last Byte",
+    "lang": "en",
+    "language": "English",
+    "image": "bytes.svg",
+    "alt": "An opened data cartridge with 1,337 metres of magnetic tape",
+    "active": true,
+    "fixtureNotice": "M-Lab tests and device specifications",
+    "question": "Can a faster connection finish last?"
+  },
+  {
     "id": "water",
     "slug": "a-contre-courant/",
     "experiments": [],
