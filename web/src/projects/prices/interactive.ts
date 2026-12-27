@@ -1,5 +1,5 @@
 import { calendarMarks, calendarPaths } from "./calendar";
-import { bindViewTools } from "../../lib/view-tools";
+import { bindViewTools, byId as element } from "../../lib/view-tools";
 import { pairedWeeks } from "./paired";
 import { createNavigation } from "../../lib/navigation";
 import {
@@ -35,11 +35,9 @@ import {
 } from "./model";
 import { priceImage } from "./export";
 
-function element<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
-const data: Data = JSON.parse(element("snapshot").textContent!);
-const digest = element("snapshot").dataset.sha256!;
+const snapshot = element("snapshot");
+const data: Data = JSON.parse(snapshot.textContent);
+const digest = snapshot.dataset.sha256!;
 const selectors = ["produit", "mois", "week", "sort"] as const;
 const [product, month, week, sort] = selectors.map((id) =>
   element<HTMLSelectElement>(id),

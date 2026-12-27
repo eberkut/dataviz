@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createNavigation } from "./navigation";
+import {
+  createNavigation,
+  editionUrl,
+  differentEdition,
+  adjustedOptions,
+} from "./navigation";
 
 function setup() {
   const history = { pushState: vi.fn(), replaceState: vi.fn() };
@@ -17,6 +22,22 @@ describe("browser history", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it("keeps edition checks separate from changes to supplied options", () => {
+    const options = new URLSearchParams("port=A+B&split=0");
+    const link = new URL(editionUrl(options, "2025", "abc"));
+    expect(link.href).toBe(
+      "https://example.org/story/?port=A+B&split=0&edition=2025&sha256=abc",
+    );
+    expect(differentEdition(options, "2025", "abc")).toBe(false);
+    expect(differentEdition(link.searchParams, "2025", "abc")).toBe(false);
+    expect(differentEdition(link.searchParams, "2026", "abc")).toBe(true);
+    expect(differentEdition(link.searchParams, "2025", "xyz")).toBe(true);
+    expect(
+      adjustedOptions(options, { port: "A B", split: false, year: 2025 }),
+    ).toBe(false);
+    expect(adjustedOptions(options, { split: true })).toBe(true);
   });
 
   it("writes only the last continuous selection", () => {

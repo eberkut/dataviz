@@ -1,9 +1,5 @@
 import { escapeText } from "../../lib/markup";
-import { bindViewTools } from "../../lib/view-tools";
-
-function get<T extends HTMLElement = HTMLElement>(id: string) {
-  return document.getElementById(id) as T;
-}
+import { bindViewTools, byId as get } from "../../lib/view-tools";
 
 export function sensitivity(): typeof import("../../../.prepared/waiting.supplement.json") {
   return JSON.parse(get("snapshot").dataset.supplement!);

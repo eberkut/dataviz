@@ -1,7 +1,19 @@
 import { imageUrl, shareView } from "./download";
 
-function get<T extends HTMLElement = HTMLElement>(id: string) {
+export function byId<T extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as T;
+}
+
+export function readSnapshot<T>(parse: (raw: unknown) => T, label: string) {
+  try {
+    const source = byId("snapshot");
+    const data = parse(JSON.parse(source.textContent));
+    return { data, digest: source.dataset.sha256! };
+  } catch (cause) {
+    byId("view-static").textContent =
+      "The interactive figures could not be verified. Only the starting example is available.";
+    throw new Error(`Invalid ${label} snapshot`, { cause });
+  }
 }
 
 interface FrenchTools {
@@ -17,16 +29,16 @@ export function bindViewTools(
   french?: FrenchTools,
 ) {
   const prefix = french ? "" : "view-";
-  const download = get<HTMLAnchorElement>(prefix + "download");
-  const notice = french?.notice ?? get("view-notice");
-  const manual = get<HTMLInputElement>(prefix + "link");
+  const download = byId<HTMLAnchorElement>(prefix + "download");
+  const notice = french?.notice ?? byId("view-notice");
+  const manual = byId<HTMLInputElement>(prefix + "link");
   const fallback = manual.closest("label") ?? manual;
   const filename =
     french?.filename ??
     (() =>
       location.pathname.split("/").at(-2) +
       "-" +
-      get("view-tools").dataset.edition!);
+      byId("view-tools").dataset.edition!);
 
   let generation = 0;
   function clear() {
@@ -37,7 +49,7 @@ export function bindViewTools(
     notice.textContent = "";
   }
   window.addEventListener("popstate", clear);
-  get(prefix + "share").onclick = async () => {
+  byId(prefix + "share").onclick = async () => {
     clear();
     const id = generation;
     const url = viewUrl();
@@ -58,7 +70,7 @@ export function bindViewTools(
   };
   for (const format of ["png", "svg"] as const) {
     const button =
-      french && format === "png" ? french.png : get(prefix + format);
+      french && format === "png" ? french.png : byId(prefix + format);
     button.onclick = async () => {
       clear();
       const id = generation;
@@ -86,8 +98,8 @@ export function bindViewTools(
     };
   }
   if (!french) {
-    get("view-tools").hidden = false;
-    get("view-static").hidden = true;
+    byId("view-tools").hidden = false;
+    byId("view-static").hidden = true;
   }
   return clear;
 }

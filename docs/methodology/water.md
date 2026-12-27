@@ -41,7 +41,18 @@ and uses in both the monthly and annual totals. Each series has its own denomina
 Consumption is smaller in volume but more concentrated in July. July is the only month
 when its annual share exceeds the withdrawal share in all 40 basins. In August, Charente
 is the sole exception. The [browser model](../../web/src/projects/water/model.ts) compares
-the shares before rounding, counts each eligible basin once and reports ties separately.
+the shares before display rounding and counts each eligible basin once.
+
+Each monthly input is reported in units of 10,000 m³. Allow half a unit on either side
+of each reported value, with zero as the floor. Sum the bounds across the selected uses
+and basins. The smallest monthly share combines the low month with the high values for
+the other eleven months. Reverse those choices for the largest share. Count a lead only
+when the two ranges are disjoint. Keep exact ties in the published shares separate.
+
+Overlap means rounding could explain the difference. It gives no probability. For Sambre
+irrigation, applying a constant 85% to the reported withdrawals and rounding to the nearest
+unit reproduces all twelve consumption entries. In July, the ranges overlap in all 40
+basins for irrigation alone.
 
 ## Which basins count?
 

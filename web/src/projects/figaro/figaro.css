@@ -431,6 +431,7 @@ summary {
 }
 
 @media (scripting: enabled) {
+  body:not([data-ready]) #example[hidden],
   .tools[hidden],
   .settings[hidden],
   .pick[hidden] {
@@ -749,6 +750,7 @@ summary {
   text-align: right;
 }
 #example {
+  text-align: left;
   padding-left: 0;
   color: var(--gold);
   text-decoration: underline;

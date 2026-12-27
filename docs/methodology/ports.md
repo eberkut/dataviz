@@ -68,6 +68,12 @@ the arrival share in 2023. These dates describe the selected ports only.
 
 ## Coverage and exclusions
 
+Eurostat records 0 empty TEU out of 190,690 at Ravenna in 2020 and 4 out of 121,778
+in 2021. The [port authority’s December 2021 report, table 4](https://www.port.ravenna.it/media/files/12_Report-dicembre-2021_con-TABELLE_rev-220216.pdf#page=44)
+gives 44,957 out of 194,868 and 50,374 out of 212,926 respectively. The cause remains
+unresolved. Both years retain their Eurostat figures in the series and aggregates.
+The comparison flags those years and omits them from suggested contrasting examples.
+
 The [extractor](../../src/dataviz/pipelines/ports/source.py) selects all cargo types and
 all partners (`cargo=TOTAL`, `par_mar=TOTAL`), including domestic traffic where reported.
 For each named statistical port it selects both directions (`IN`, `OUT`) and both load

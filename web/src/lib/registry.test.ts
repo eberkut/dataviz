@@ -7,7 +7,18 @@ import {
   projectById,
   projects,
   routes,
+  sourceRoot,
 } from "./registry";
+
+it("pins source links to the build commit when available", () => {
+  const hash = "a".repeat(40);
+  expect(sourceRoot(hash)).toBe(
+    "https://github.com/eberkut/dataviz/blob/" + hash + "/",
+  );
+  expect(sourceRoot("local")).toBe(
+    "https://github.com/eberkut/dataviz/blob/main/",
+  );
+});
 
 it("keeps the active catalog, routes and data assets in sync", () => {
   expect(projects).toEqual(metadata.filter((p) => p.active));

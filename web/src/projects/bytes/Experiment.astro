@@ -19,7 +19,7 @@ const data = snapshot.parse(JSON.parse(raw));
 const { edition, sha256 } = build.datasets.bytes;
 if (data.edition !== edition) throw Error("Inconsistent bytes edition");
 const i = chapters.findIndex((c) => c.id === id);
-const { title, kind, description } = chapters[i];
+const { title, description } = chapters[i];
 const next = chapters[i + 1];
 ---
 
@@ -38,29 +38,24 @@ const next = chapters[i + 1];
       </a>
     ))}
   </nav>
-  <div class="overline">
-    <span class="eyebrow" id="basis">
-      {kind}
-    </span>
-    {id === "same" && (
-      <nav class="views" aria-label="Network comparison">
-        <a href={experimentLink("same")} id="model" aria-current="page">
-          Model
-        </a>
-        <a
-          href={
-            experimentLink(
-              "same",
-              new URLSearchParams({ view: "observations" }),
-            ) + "#measurements"
-          }
-          id="observations"
-        >
-          Observations
-        </a>
-      </nav>
-    )}
-  </div>
+  {id === "same" && (
+    <nav class="views" aria-label="Network comparison">
+      <a href={experimentLink("same")} id="model" aria-current="page">
+        Model
+      </a>
+      <a
+        href={
+          experimentLink(
+            "same",
+            new URLSearchParams({ view: "observations" }),
+          ) + "#measurements"
+        }
+        id="observations"
+      >
+        Observations
+      </a>
+    </nav>
+  )}
   <h1 id="question">{title}</h1>
   <p id="invalid-link" role="status" hidden></p>
   <Snapshot json={raw} {sha256} />

@@ -1,4 +1,4 @@
-import { downloadBytes, viewPixels } from "./download";
+import { svgContents, viewPixels } from "./download";
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./accessibility";
 import { openPortFilters, projects, test } from "./site";
@@ -214,15 +214,7 @@ test("an outdated link keeps the eligible pin and discloses rejected selections"
 });
 
 async function exportedText(page: Page) {
-  const file = await downloadBytes(page, "#view-svg");
-  return page.evaluate((source) => {
-    const svg = new DOMParser().parseFromString(source, "image/svg+xml");
-    if (svg.querySelector("parsererror")) throw Error("Invalid SVG");
-    return Array.from(
-      svg.querySelectorAll("text"),
-      (node) => node.textContent,
-    ).join(" ");
-  }, file.toString());
+  return (await svgContents(page, "#view-svg")).text;
 }
 
 test("Spain’s weighting reversal and threshold sensitivity travel with the chart", async ({
@@ -398,7 +390,10 @@ test("extended names and open tables fit on small screens", async ({
 test("a pinned comparison exports both directions as visible PNG marks", async ({
   page,
 }) => {
-  await page.goto(route + "?port=ES_2ESALC");
+  await page.goto(route);
+  const example = page.locator("#example");
+  await expect(example).toBeInViewport();
+  await example.click();
   const pair = page.locator("#comparison");
   await expect(pair).toContainText("Alicante");
   await expect(pair).toContainText("Caniçal");

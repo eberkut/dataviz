@@ -76,6 +76,8 @@ export function cutaway(tape: Tape, index: number) {
 export function print(c: Comparison): Print {
   const { first, second } = c;
   const pair = [first, second];
+  const showTracks =
+    first.length === second.length && first.tracks !== second.tracks;
   const text = (x: number, y: number, value: string, color = white) =>
     `<text x="${x}" y="${y}" fill="${color}" font-family="sans-serif" font-size="24">${escapeText(value)}</text>`;
   return {
@@ -98,12 +100,22 @@ export function print(c: Comparison): Print {
       pair
         .map(
           (t, i) => `<g transform="translate(0 ${460 + i * 58})">
-      ${text(8, 20, t.name + " · " + number(t.length) + " m")}<rect x="300" y="0" width="${(760 * t.length) / 1400}" height="22" fill="${i === 0 ? white : cyan}"/>
+      ${text(8, 20, t.name + " · " + (showTracks ? number(t.tracks) + " tracks" : number(t.length) + " m"))}
+      ${
+        showTracks
+          ? `<path d="M340 10h720" stroke="${i === 0 ? white : cyan}" stroke-width="32" pathLength="${t.tracks / 128}" stroke-dasharray="0.45 0.55"/>`
+          : `<rect x="300" y="0" width="${(760 * t.length) / 1400}" height="22" fill="${i === 0 ? white : cyan}"/>`
+      }
       </g>`,
         )
         .join(""),
     notes: [
       `Specified · ${shell} shell, ${widthMm} mm tape. Schematic reels. Lens ticks every 0.5 µm.`,
+      ...(showTracks
+        ? [
+            "Equal widths show relative track density. Each stripe represents 128 tracks.",
+          ]
+        : []),
       "Calculated · Solid volume from nominal dimensions, excluding gaps between windings.",
       "Full read at continuous specified rates · " + c.read,
       ...(c.estimate ? ["Hypothetical · " + c.estimate] : []),

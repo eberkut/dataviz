@@ -37,7 +37,7 @@ const experiment: Experiment = {
   initial() {
     const result = compare(defaults);
     return `<section class="network">
- <p class="premise">Send the same <b id="payload">${result.mb} MB</b> over two hypothetical connections. Each request waits for the previous reply. <span id="contrast">B moves data faster, but every reply takes longer to start.</span></p>
+ <p class="premise">Send the same <b id="payload">${result.mb} MB</b> on both links. Each request waits for the one before it. <span id="contrast">B transfers data faster but takes longer to reply.</span></p>
  <div class="desk">
  <div class="timelines">${timelines(result, 770)}</div>
  <div class="controls">
@@ -45,9 +45,10 @@ const experiment: Experiment = {
  <div class="adjust" hidden>
  <button aria-label="Remove one request" data-remove>−</button><button data-add>Add a request +</button>
  </div>
+ <p class="hint" id="prompt">Each request carries an equal share of the file.</p>
  <input id="requests" type="range" min="1" max="1000" value="${result.requests}" hidden>
  <div class="presets" hidden>${[1, 10, 11, 100, 1000].map((n) => `<button data-count="${n}">${number(n)}</button>`).join("")}</div>
- <div role="status"><h2 class="winner">${result.outcome}</h2><p class="hint" id="prompt"></p></div>
+ <div role="status"><h2 class="winner">${result.outcome}</h2></div>
  </div></div>
  <div class="options">
  <details hidden><summary>Change file size and connections</summary>
@@ -88,7 +89,7 @@ const experiment: Experiment = {
       get("#contrast").textContent =
         (a - b) * (waitA - waitB) > 0
           ? (a > b ? "A" : "B") +
-            " moves data faster, but every reply takes longer to start."
+            " transfers data faster but takes longer to reply."
           : "";
       get("#count").textContent = number(n);
       get(".controls label span").textContent =
@@ -105,8 +106,6 @@ const experiment: Experiment = {
       get<HTMLButtonElement>("[data-remove]").disabled = n === 1;
       get<HTMLButtonElement>("[data-add]").disabled = n === bounds.requests;
       get(".winner").textContent = result.outcome;
-      get("#prompt").textContent =
-        n === 10 ? "Add one request. The file stays the same size." : "";
       get("#threshold").textContent =
         result.threshold +
         " Each extra request costs " +

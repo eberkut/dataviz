@@ -67,12 +67,14 @@ function controls(panels: Panel[]) {
  <label>Month<select>${months.map((m, i) => `<option value="${m}">${dates[i]}</option>`).join("")}</select></label></div>
  <small id="place-help">Enter a name or two-letter code.</small>
  <div class="warning" role="status"></div>
- <div class="result" aria-live="polite" aria-atomic="true"></div>
+ <div class="result" id="monthly-result" aria-live="polite" aria-atomic="true"></div>
  <div class="plots">
  <section><h2></h2><div class="field"></div><p class="field-note"></p></section>
  <section><h2>Which place led each month?</h2><div class="strips"></div><p class="key"></p><div class="changes"></div></section>
  </div>
- <section class="partners"><h2></h2><div class="groups"></div><div class="peers"></div></section>
+ <section class="partners"><h2></h2>
+ <a class="local-result" href="#monthly-result"><span></span> <b>See values ↑</b></a>
+ <div class="groups"></div><div class="peers"></div></section>
  <p class="overview"></p>
  <details><summary>Test minimum and coverage</summary>
  <p>Minimum tests in every month</p><div class="floors">${panels.map((p) => `<button data-floor="${p.floor}">${count(p.floor)}</button>`).join("")}</div>
@@ -145,6 +147,10 @@ const experiment: Experiment = {
       panel = panels.find((p) => p.floor === floor)!;
       const pair = compare(panel, state);
       month.value = months[state.month];
+      get(".local-result").hidden = !pair;
+      get(".local-result span").textContent = pair
+        ? dates[state.month] + " · " + pair.answer
+        : "";
       get(".result").innerHTML = result(panel, state);
       get(".plots h2").textContent =
         panel.codes.length + " places in " + dates[state.month];

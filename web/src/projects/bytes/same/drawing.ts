@@ -43,7 +43,7 @@ export function ribbons(result: Result, width: number, print = false) {
     span = extent(Math.max(...rows.map((r) => r.total))),
     scale = axis / span;
   const ticks = phone ? 4 : 8,
-    spacing = print ? 175 : 145,
+    spacing = print ? 175 : 128,
     height = spacing * 2 + 40;
   const dense =
     requests > 150 || rows.some((r) => (r.total * scale) / requests < 5);
@@ -101,7 +101,7 @@ export function ribbons(result: Result, width: number, print = false) {
   }
   const note = dense
     ? "The intervals are too narrow to separate. Each bar groups the waits, then the transfers."
-    : "Each striped interval is one round trip. Each solid block carries part of the file." +
+    : "Stripes show one round trip per request. Solid blocks show transfers." +
       (cuts > 1 && rows.some((r) => r.wait * scale > 3)
         ? " Dashed ticks mark the finish with one fewer request."
         : "");

@@ -55,7 +55,11 @@ it("distinguishes equal length from equal dimensions", () => {
   );
   expect(nine.estimate).toBe("");
   expect(print(nine).notes.join(" ")).not.toContain("Hypothetical");
+  expect(print(nine).notes.join(" ")).toContain("track density");
   expect(nine.first.tracks).toBe(8960);
+  expect(print(nine).graphic).toContain('pathLength="70"');
+  expect(print(nine).graphic).toContain('pathLength="118"');
+  for (const tape of all) expect(tape.tracks % 128).toBe(0);
   expect(compare(get("lto5"), get("lto6")).summary).toContain(
     "0.3 µm thinner and the same length",
   );

@@ -1,3 +1,4 @@
+import { byId as el } from "../../lib/view-tools";
 import { basePath } from "../../lib/base";
 import { siteLabel, validateSite } from "./stations";
 import type { State, Study } from "./model";
@@ -15,7 +16,6 @@ import { createLocator } from "./locator";
 import { displaySite } from "./names";
 
 type Coverage = Study["coverage"];
-const el = (id: string) => document.getElementById(id)!;
 const query = el("query") as HTMLInputElement;
 const outsideScope = (code: string) => /^(97|98)/.test(code);
 const french = new Intl.Collator("fr");

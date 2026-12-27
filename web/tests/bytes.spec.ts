@@ -39,8 +39,22 @@ async function checkExport(page: Page, answer: string) {
 test("a request changes the lead, history and the exported time together", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(network);
-  await page.locator("[data-add]").press("Enter");
+  const add = page.locator("[data-add]");
+  // The fixture build adds a demo banner above the publication.
+  await page.evaluate(() =>
+    window.scrollBy(0, document.querySelector(".watermark")?.clientHeight ?? 0),
+  );
+  await expect(add).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".winner")).toContainText(
+    "B finishes 20 ms earlier",
+  );
+  const y = (await add.boundingBox())!.y;
+  await add.press("Enter");
+  await expect(add).toBeFocused();
+  await expect(page.locator(".winner")).toBeInViewport({ ratio: 1 });
+  expect((await add.boundingBox())!.y).toBeCloseTo(y, 0);
   await expect(page.locator(".winner")).toContainText(
     "A finishes 50 ms earlier",
   );
@@ -141,11 +155,31 @@ test("a link limit reverses the race while scrubbing preserves final times", asy
   await expect(file).toHaveValue("67760");
   await expect(page.locator(".race-answer")).toContainText(/tie|together/i);
 });
+test("phone shortcuts keep the verdict nearby and link back to its evidence", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(project.slug);
+  await page.getByRole("link", { name: /Compare countries/ }).click();
+  await page.locator('[data-peer="JP"]').click();
+  const verdict = page.locator(".local-result");
+  await expect(verdict).toBeInViewport();
+  await expect(verdict).toContainText("Japan");
+  await verdict.click();
+  await expect(page.locator(".metrics")).toBeInViewport();
+  await page.goto(race);
+  await page.locator("#race-above").click();
+  await expect(verdict).toBeInViewport();
+  await expect(verdict).toContainText("0.749 ms");
+  await expect(page.locator("#race-target")).toBeHidden();
+  await verdict.click();
+  await expect(page.locator(".race-answer")).toBeInViewport();
+});
 test("a tape comparison carries both cartridges into the full read", async ({
   page,
 }) => {
   await page.goto(film);
-  await page.getByRole("button", { name: "Same dimensions" }).click();
+  await page.getByRole("button", { name: "More tracks" }).click();
   await checkExport(page, "LTO-9");
   await page.getByRole("link", { name: /Compare full reads/ }).click();
   await expect(page.locator(".scan-selected")).toHaveCount(2);

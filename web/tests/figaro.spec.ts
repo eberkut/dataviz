@@ -90,6 +90,10 @@ test("the collection opens a breakdown with selectable countries and contributio
 test("changing industry updates the leading contributors and distinguishes a domestic origin", async ({
   page,
 }) => {
+  // Older browsers have Web Crypto but no Uint8Array.toHex.
+  await page.addInitScript(() =>
+    Object.defineProperty(Uint8Array.prototype, "toHex", { value: undefined }),
+  );
   await page.goto(route);
   await page.locator("#connections").click();
   const leaders = page.locator("#leaders");
@@ -267,6 +271,7 @@ test("the boundary moves through the same accounts and the pair survives Connect
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(route + "?view=chords&producer=AT");
   await expect(page.locator("#notice")).toBeHidden();
+  await expect(page.locator("#example")).toBeInViewport();
   await page.locator("#example").press("Enter");
   const rows = page.locator(".strip");
   const order = await rows.evaluateAll((nodes) =>

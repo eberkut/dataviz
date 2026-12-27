@@ -5,8 +5,8 @@ export const widthMm = 12.65;
 export const shell = "102 × 105.4 × 21.5 mm";
 export const examples = [
   ["Longer tape", "lto10la", "lto10pa"],
-  ["Same dimensions", "lto9", "lto10la"],
-  ["Same length", "lto5", "lto6"],
+  ["More tracks", "lto9", "lto10la"],
+  ["Thinner tape, same length", "lto5", "lto6"],
 ] as const;
 
 export type Tape = Device & {

@@ -1,21 +1,19 @@
-import { createNavigation } from "../../lib/navigation";
-import { bindViewTools } from "../../lib/view-tools";
+import { createNavigation, differentEdition } from "../../lib/navigation";
+import { bindViewTools, byId as get } from "../../lib/view-tools";
 import { snapshot } from "./schema";
 import { compose } from "./export";
 import type { Experiment } from "./types";
 
 export function start(main: Experiment, observations?: Experiment) {
-  const root = document.getElementById("experiment")!;
-  const question = document.getElementById("question")!;
-  const basis = document.getElementById("basis")!;
-  const message = document.getElementById("invalid-link")!;
-  const source = document.getElementById("snapshot")!;
+  const root = get("experiment");
+  const question = get("question");
+  const message = get("invalid-link");
+  const source = get("snapshot");
   const digest = source.dataset.sha256!;
   const data = snapshot.parse(JSON.parse(source.textContent!));
   const nav = createNavigation(history);
   const views = document.querySelectorAll<HTMLAnchorElement>(".views a");
   const heading = question.textContent;
-  const label = basis.textContent;
   let current: Experiment;
   let controller: ReturnType<Experiment["mount"]>;
   let selection: URLSearchParams;
@@ -52,11 +50,7 @@ export function start(main: Experiment, observations?: Experiment) {
     try {
       if ([...params.keys()].some((key) => params.getAll(key).length > 1))
         throw Error();
-      if (
-        (params.has("edition") && params.get("edition") !== data.edition) ||
-        (params.has("sha256") && params.get("sha256") !== digest)
-      )
-        throw Error();
+      if (differentEdition(params, data.edition, digest)) throw Error();
       const view = params.get("view");
       if (view === "observations" && observations) target = observations;
       else if (view !== null && (!observations || view !== "model"))
@@ -81,7 +75,6 @@ export function start(main: Experiment, observations?: Experiment) {
           current === main
             ? heading
             : "Do faster downloads mean shorter waits?";
-        basis.textContent = current === main ? label : "M-Lab · measured";
         for (const link of views) {
           if (link.id === (current === main ? "model" : "observations"))
             link.setAttribute("aria-current", "page");
@@ -132,7 +125,7 @@ export function start(main: Experiment, observations?: Experiment) {
       }
     });
   }
-  const reset = document.getElementById("restart")!;
+  const reset = get("restart");
   reset.hidden = false;
   reset.onclick = () => {
     const defaults = current.normalize(new URLSearchParams(), data);

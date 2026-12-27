@@ -297,7 +297,6 @@ def add_example(key, registry, selection, monkeypatch):
             "previewAlt": "Example chart",
             "fixtureNotice": "sample observations",
             "lang": "en",
-            "language": "English",
         }
     )
     shutil.copyfile(site.PUBLIC / registry[0]["preview"], site.PUBLIC / registry[-1]["preview"])

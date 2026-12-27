@@ -121,6 +121,16 @@ def selection(raw: bytes | None = None) -> dict:
     return index
 
 
+def selected_manifest(folder: Path, edition: str, label: str) -> bytes:
+    """Check a fixed edition before its pipeline validates the payload and provenance."""
+    path = folder / "manifest.json"
+    raw = read(path)
+    expected = {"edition": edition, "manifest": str(path), "sha256": digest(raw)}
+    if selection()["active"].get(folder.name) != expected:
+        raise ValueError(f"Invalid {label} edition reference")
+    return raw
+
+
 @contextmanager
 def install(
     project: str, reference: dict, changes: dict[Path, tuple[bytes, bytes]]

@@ -1,3 +1,35 @@
+export function editionUrl(
+  params: URLSearchParams,
+  edition: string,
+  digest: string,
+) {
+  const query = new URLSearchParams(params);
+  query.set("edition", edition);
+  query.set("sha256", digest);
+  return location.origin + location.pathname + "?" + query;
+}
+
+export function differentEdition(
+  params: URLSearchParams,
+  edition: string,
+  digest: string,
+) {
+  return (
+    (params.has("edition") && params.get("edition") !== edition) ||
+    (params.has("sha256") && params.get("sha256") !== digest)
+  );
+}
+
+// Only compare options explicitly supplied in the link. Omitted options use defaults.
+export function adjustedOptions(params: URLSearchParams, state: object) {
+  return Object.entries(state).some(
+    ([key, value]) =>
+      params.has(key) &&
+      params.get(key) !==
+        String(typeof value === "boolean" ? Number(value) : value),
+  );
+}
+
 // Browsers can rate-limit history writes. Keep rendering while the latest
 // request waits, and discard it when the visitor goes Back.
 interface Push {

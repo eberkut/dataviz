@@ -100,11 +100,7 @@ def manifest(raw: bytes) -> bytes:
 
 
 def load() -> tuple[str, bytes]:
-    path = ACTIVE / "manifest.json"
-    info = storage.read(path)
-    expected = {"edition": EDITION, "manifest": str(path), "sha256": storage.digest(info)}
-    if storage.selection()["active"].get("figaro") != expected:
-        raise ValueError("Invalid FIGARO edition reference")
+    info = storage.selected_manifest(ACTIVE, EDITION, "FIGARO")
     raw = storage.read(ACTIVE / "figaro.json")
     if manifest(raw) != info or Figaro.model_validate_json(raw).encode() != raw:
         raise ValueError("FIGARO payload or provenance mismatch")

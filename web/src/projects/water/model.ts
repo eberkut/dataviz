@@ -39,7 +39,7 @@ export interface Observation {
   withdrawalShare: number | null;
   consumptionShare: number | null;
   litres: number | null;
-  comparison: "higher" | "lower" | "equal" | null;
+  comparison: "higher" | "lower" | "equal" | "uncertain" | null;
 }
 
 export interface Profile {
@@ -59,6 +59,7 @@ export interface Selection {
     higher: number;
     lower: number;
     equal: number;
+    uncertain: number;
     eligible: number;
     missing: number;
     zero: number;
@@ -76,34 +77,61 @@ function profile(data: Data, basin: string, use: string): Profile {
   // Keep the source hundredths through aggregation and exact share comparisons.
   const totals = months.map((_, month) => {
     let w = 0,
-      c = 0;
+      c = 0,
+      positiveW = 0,
+      positiveC = 0;
     for (const row of rows) {
       w += row[month][0];
       c += row[month][1];
+      if (row[month][0]) positiveW++;
+      if (row[month][1]) positiveC++;
     }
-    return { w, c };
+    // Use half-units so the lower bound is exact even for cells floored at zero.
+    return {
+      w,
+      c,
+      lowW: 2 * w - positiveW,
+      lowC: 2 * c - positiveC,
+      highW: 2 * w + rows.length,
+      highC: 2 * c + rows.length,
+    };
   });
   const W = totals.reduce((sum, { w }) => sum + w, 0);
   const C = totals.reduce((sum, { c }) => sum + c, 0);
+  const lowW = totals.reduce((sum, m) => sum + m.lowW, 0);
+  const lowC = totals.reduce((sum, m) => sum + m.lowC, 0);
+  const highW = 2 * W + rows.length * months.length;
+  const highC = 2 * C + rows.length * months.length;
+
+  // Compare month / (month + rest) by cross-multiplying against the other
+  // eleven months. The month cannot vary independently of its annual total.
+  function compare(m: (typeof totals)[number]): Observation["comparison"] {
+    if (!W || !C) return null;
+    if (BigInt(m.c) * BigInt(W) === BigInt(m.w) * BigInt(C)) return "equal";
+    if (
+      BigInt(m.lowC) * BigInt(lowW - m.lowW) >
+      BigInt(m.highW) * BigInt(highC - m.highC)
+    )
+      return "higher";
+    if (
+      BigInt(m.lowW) * BigInt(lowC - m.lowC) >
+      BigInt(m.highC) * BigInt(highW - m.highW)
+    )
+      return "lower";
+    return "uncertain";
+  }
   return {
     basin,
     annual: rows.length ? { withdrawn: W / 100, consumed: C / 100 } : null,
-    months: totals.map(({ w, c }) => {
-      const delta = BigInt(c) * BigInt(W) - BigInt(w) * BigInt(C);
+    months: totals.map((m) => {
+      const { w, c } = m;
       return {
         withdrawn: rows.length ? w / 100 : null,
         consumed: rows.length ? c / 100 : null,
         withdrawalShare: W ? (100 * w) / W : null,
         consumptionShare: C ? (100 * c) / C : null,
         litres: w ? (100 * c) / w : null,
-        comparison:
-          !W || !C
-            ? null
-            : delta > 0
-              ? "higher"
-              : delta < 0
-                ? "lower"
-                : "equal",
+        comparison: compare(m),
       };
     }),
   };
@@ -121,6 +149,7 @@ export function select(data: Data, state: State): Selection {
       higher: 0,
       lower: 0,
       equal: 0,
+      uncertain: 0,
       eligible: 0,
       missing: 0,
       zero: 0,
@@ -169,8 +198,10 @@ export const basinName = (basin: string) =>
 
 export function shareComparison(row: Observation) {
   if (!row.comparison) return "";
+  if (row.comparison === "uncertain")
+    return "L’arrondi des données peut suffire à expliquer cet écart.";
   if (row.comparison === "equal")
-    return "Le mois représente la même part des deux totaux annuels.";
+    return "Dans les données publiées, le mois représente la même part des deux totaux annuels.";
   const higher = row.comparison === "higher";
   const gap = Math.abs(row.consumptionShare! - row.withdrawalShare!);
   if (gap < 0.01)

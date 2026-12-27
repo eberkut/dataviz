@@ -8,9 +8,10 @@ function pin(row: Row, first: boolean, y: number) {
   const [a, i, d, o] = row.counts;
   return `<g transform="translate(0 ${y})">
     <text font-size="24" font-weight="bold">${first ? "▼" : "▲"} ${escapeText(name(row))}</text>
-    <text y="34" fill="${sea}">Arriving · ${pair.arriving} · ${volume(i)} of ${volume(a)} TEU</text>
-    <text x="566" y="34" fill="${rust}">Departing · ${pair.departing} · ${volume(o)} of ${volume(d)} TEU</text>
-    <text y="65">Overall · ${share(row.overall)} · ${volume(i + o)} of ${volume(row.total)} TEU empty</text>
+    <text y="34" fill="${sea}">Arriving · ${escapeText(pair.arriving)} · ${volume(i)} of ${volume(a)} TEU</text>
+    <text x="566" y="34" fill="${rust}">Departing · ${escapeText(pair.departing)} · ${volume(o)} of ${volume(d)} TEU</text>
+    <text y="65">Overall · ${escapeText(share(row.overall))} · ${volume(i + o)} of ${volume(row.total)} TEU empty</text>
+    ${row.discrepancy ? `<text y="90" font-size="17">${escapeText(row.discrepancy)}</text>` : ""}
   </g>`;
 }
 
@@ -69,9 +70,9 @@ export function chart(selection: Selection, url: string, digest: string) {
         <text x="22" y="644" font-size="23" font-weight="bold">${pooled ? "All traffic" : "Average of ports"} · ${state.year}</text>
         <text x="22" y="678">${volume(rates.total)} TEU handled</text>
         <g text-anchor="middle" font-size="30" font-weight="bold">
-          <text x="510" y="646">${share(rates.overall)}</text>
-          <text x="746" y="646">${primary.arriving}</text>
-          <text x="982" y="646">${primary.departing}</text>
+          <text x="510" y="646">${escapeText(share(rates.overall))}</text>
+          <text x="746" y="646">${escapeText(primary.arriving)}</text>
+          <text x="982" y="646">${escapeText(primary.departing)}</text>
         </g>
         <g text-anchor="middle">
           <text x="510" y="678">overall</text><text x="746" y="678">arriving</text><text x="982" y="678">departing</text>
@@ -80,9 +81,9 @@ export function chart(selection: Selection, url: string, digest: string) {
       <rect y="701" width="1100" height="50" fill="#d9eae8"/>
       <text x="22" y="733">${pooled ? "Average of ports" : "All traffic"} · ${state.year}</text>
       <g text-anchor="middle" font-weight="bold">
-        <text x="510" y="733">${share(alternative.overall)}</text>
-        <text x="746" y="733">${secondary.arriving}</text>
-        <text x="982" y="733">${secondary.departing}</text>
+        <text x="510" y="733">${escapeText(share(alternative.overall))}</text>
+        <text x="746" y="733">${escapeText(secondary.arriving)}</text>
+        <text x="982" y="733">${escapeText(secondary.departing)}</text>
       </g>
       <text y="789">Each port counts equally in the average. All traffic pools empty and total TEU for each share.</text>
       <text y="823">Total arrivals · ${volume(rates.counts[0])} TEU</text>

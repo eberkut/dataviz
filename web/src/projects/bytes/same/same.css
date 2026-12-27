@@ -146,6 +146,7 @@
   }
   .network input[type="range"],
   .network .presets,
+  .network #prompt,
   .network [role="status"] {
     grid-column: 1/-1;
   }
@@ -157,6 +158,10 @@
   }
   .network .hint {
     font-size: 13px;
+  }
+  .network [role="status"] {
+    grid-row: 1;
+    margin-bottom: 10px;
   }
   .network .winner {
     font-size: 23px;

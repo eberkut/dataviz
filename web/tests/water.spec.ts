@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./accessibility";
-import { downloadBytes, viewPixels } from "./download";
+import { svgContents, downloadBytes, viewPixels } from "./download";
 import { projects, test } from "./site";
 
 const route = projects.find(({ id }) => id === "water")!.slug;
@@ -218,21 +218,9 @@ test("standalone exports distinguish undefined shares, zero withdrawals and abse
 }) => {
   await page.goto(route + canals);
   const digest = await page.locator("#snapshot").getAttribute("data-sha256");
-  async function svg() {
-    const file = await downloadBytes(page, "#svg");
-    return page.evaluate((source) => {
-      const xml = new DOMParser().parseFromString(source, "image/svg+xml");
-      return {
-        link: xml.querySelector("desc")?.textContent,
-        text: Array.from(
-          xml.querySelectorAll("text"),
-          (node) => node.textContent,
-        ).join(" "),
-      };
-    }, file.toString());
-  }
+  const svg = () => svgContents(page, "#svg");
   const calendar = await svg();
-  const link = new URL(calendar.link!);
+  const link = new URL(calendar.description!);
   expect(Object.fromEntries(link.searchParams)).toMatchObject({
     bassin: "Corse",
     usage: "canaux",
