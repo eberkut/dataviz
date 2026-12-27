@@ -32,6 +32,11 @@ coverage and changes to earlier years before selecting a candidate.
 Use the [FIGARO runbook](figaro.md) to replay the fixed edition from its two archived inputs.
 Review a new release separately because Eurostat can revise earlier years.
 
+## Verify the water accounts
+
+Follow the [water runbook](water.md) to reproduce the 2020 simulation from France Stratégie's
+detailed workbook. Review any source correction separately. This edition has no scheduled refresh.
+
 ## Verify the coding-agent edition
 
 Use the [reproduction runbook](waiting.md) to compare a clean analysis of the pinned recordings
@@ -126,6 +131,9 @@ check the same edition digest on the other experiments. In the eighth race, exte
 from five to six extra minutes brings a passing answer into reach. In Still Running?, changing
 the remaining time from ten to thirty minutes removes the clear advantage of waiting. This edition
 has no freshness deadline.
+
+For À contre-courant, the probe checks the edition digest and recalculates litres consumed
+per 100 litres withdrawn across metropolitan France. It checks July, then switches to January.
 
 For The Second Label, the probe opens Estonia’s electronics account, checks the edition
 digest and compares the contributions from China and Finland with the full download.

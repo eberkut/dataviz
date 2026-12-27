@@ -8,6 +8,11 @@ includes the data and the steps to reproduce its calculations.
 
 ## Publications
 
+[**À contre-courant**](https://eberkut.github.io/dataviz/a-contre-courant/) (French) asks how
+much of every 100 litres withdrawn is consumed. Compare the seasons across 40 basins in
+metropolitan France using simulations for 2020.
+[Method](docs/methodology/water.md) · [Data and attribution](data/water/README.md)
+
 [**The Second Label**](https://eberkut.github.io/dataviz/the-second-label/) (English) traces
 where each €100 of demand for an EU industry's output creates value. Compare the producer's
 contribution with those of suppliers at home and abroad.

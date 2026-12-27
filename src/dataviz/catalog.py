@@ -10,6 +10,7 @@ from .pipelines.materials import snapshot as materials
 from .pipelines.ports import snapshot as ports
 from .pipelines.prices import snapshot as prices
 from .pipelines.waiting import snapshot as waiting
+from .pipelines.water import snapshot as water
 from .pipelines.weather import assets as weather
 
 if TYPE_CHECKING:
@@ -55,6 +56,10 @@ def _waiting(_profile: Profile) -> Dataset:
     return Dataset(waiting.EDITION, *waiting.load())
 
 
+def _water(_profile: Profile) -> Dataset:
+    return Dataset(*water.load())
+
+
 def _weather(profile: Profile) -> Dataset:
     edition, raw, files = weather.prepare(fixtures=profile == "fixtures")
     return Dataset(edition, raw, files=files)
@@ -63,6 +68,7 @@ def _weather(profile: Profile) -> Dataset:
 LOADERS: dict[str, Callable[[Profile], Dataset]] = {
     "prices": _prices,
     "waiting": _waiting,
+    "water": _water,
     "weather": _weather,
     "materials": _materials,
     "ports": _ports,

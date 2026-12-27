@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "Basin": {
+      "pattern": "^(Rhin|Moselle|Meuse|Sambre|Escaut|rivières d''Ile-de-France|Seine amont|vallée de la Marne|côtiers Artois embouchure Seine|Oise|Seine aval|côtiers Normands|côtiers Bretons|Vilaine|Loire source|Allier|Loire moyenne|Vienne à la Maine|Creuse|Mayenne|Loire aval|côtiers sud de la Loire|Garonne amont|Garonne aval|Tarn|Lot|Dordogne|Adour|Charente|côtiers aquitain et charentais|Saône amont|Doubs|Saône aval|Rhône amont|Rhône aval|Isère et Drôme|Durance|côtiers du Languedoc Roussillon|côtiers de Côte d''Azur|Corse)$",
+      "type": "string"
+    },
+    "Pair": {
+      "description": "Withdrawal and consumption, each in units of 10,000 m³.",
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "minimum": 0,
+          "type": "integer"
+        }
+      ],
+      "type": "array"
+    },
+    "Profile": {
+      "description": "Canaux, Elevage, Energie, Industrie, Irrigation, Résidentiel, Tertiaire",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Year"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "maxItems": 7,
+      "minItems": 7,
+      "type": "array"
+    },
+    "Year": {
+      "description": "January to December.",
+      "items": {
+        "$ref": "#/$defs/Pair"
+      },
+      "maxItems": 12,
+      "minItems": 12,
+      "type": "array"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "basins": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Profile"
+      },
+      "minProperties": 40,
+      "propertyNames": {
+        "$ref": "#/$defs/Basin"
+      },
+      "title": "Basins",
+      "type": "object"
+    },
+    "edition": {
+      "const": "2020",
+      "title": "Edition",
+      "type": "string"
+    }
+  },
+  "required": [
+    "edition",
+    "basins"
+  ],
+  "title": "Water",
+  "type": "object"
+}
