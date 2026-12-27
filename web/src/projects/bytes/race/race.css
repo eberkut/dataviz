@@ -70,6 +70,7 @@
   min-height: 36px;
 }
 .race .race-answer {
+  scroll-margin-top: 1rem;
   align-items: baseline;
   gap: 6px 24px;
   margin: 14px 0;

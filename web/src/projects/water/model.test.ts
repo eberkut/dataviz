@@ -41,6 +41,20 @@ describe("Metropolitan accounts", () => {
     expect(lookup({ use: "energie" }).allUses).toEqual(current);
   });
 
+  it("treats shares that can meet at exactly 30% as uncertain", () => {
+    const sample = structuredClone(data);
+    const months = sample.basins.Rhin[0]!;
+    months.fill([0, 0]);
+    months[0] = [5, 1];
+    const january = () =>
+      select(sample, { ...defaults, basin: "Rhin", use: "canaux", month: 1 })
+        .current.comparison;
+    months[1] = [5, 4];
+    expect(january()).toBe("uncertain");
+    months[1] = [4, 4];
+    expect(january()).toBe("lower");
+  });
+
   it("allows identical monthly profiles within the rounding of Sambre irrigation", () => {
     const { counts, current, profile } = lookup({
       basin: "Sambre",

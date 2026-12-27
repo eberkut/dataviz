@@ -1,7 +1,7 @@
 import { escapeText } from "../../lib/markup";
 import { comparison } from "./history";
 import { countryGroup, countryRows } from "./national";
-import { flags, footprintRatio, share } from "./format";
+import { flags, footprintRatio, furnitureNote, share } from "./format";
 import {
   type Cell,
   type Data,
@@ -138,6 +138,7 @@ function products(data: Data, s: State) {
     content: `<text x="60" y="158">Gross ore mined worldwide to meet EU demand, including investment.</text>
     <text x="60" y="221" font-size="32" font-weight="bold" fill="${teal}">${escapeText(metals[s.metal])}</text>
     <text x="1140" y="221" text-anchor="end">EU total · ${value(TOTAL)}${TOTAL.t === null ? "" : " t"}${suffix(TOTAL)}</text>
+    ${s.metal === "gold" ? `<text x="60" y="253" font-size="19">${furnitureNote}</text>` : ""}
     <g font-size="22" font-weight="bold">
       <text x="60" y="286">${title}${rows.length > 8 ? " and selected use" : ""}</text>
       <text x="1008" y="286" text-anchor="end">Tonnes</text>

@@ -152,6 +152,7 @@ test("one status explains both estimates and keeps the reader’s choice separat
   await expect(status).toHaveAttribute("aria-atomic", "true");
   await expect(status).toContainText("+8.77");
   await expect(status).not.toContainText("reverse");
+  await expect(compare).toContainText("See how weighting flips the lead");
   await compare.press("Enter");
   await expect(status).toContainText(
     "Counting each task equally: −5.89 points. No interval calculated.",

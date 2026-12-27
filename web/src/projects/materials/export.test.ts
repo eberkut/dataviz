@@ -14,6 +14,7 @@ describe("standalone materials image", () => {
     const svg = render("year=2024");
     expect(svg).toContain("What do we mine for?");
     expect(svg).toContain("All metal ores");
+    expect(render("metal=gold")).toContain("including jewellery");
     expect(svg).toContain("EU total · 669,999,795 t");
     expect(svg).toContain("Top eight final uses");
     expect(svg).not.toContain("and selected use");

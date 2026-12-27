@@ -79,14 +79,15 @@ function render() {
     question({ view: connections ? "fold" : "connections" }) + "\u00a0→";
   const factor = traceScale(current.rows, state.origin);
   get("scale").textContent = factor > 1 ? " · widths ×" + factor : "";
-  get("question").textContent = question(state);
-  get("guide").textContent = guide(current);
   const pin = !connections
     ? current.rows.find((row) => row.code === state.pin)
     : undefined;
+  get("question").textContent =
+    pin && producer ? "Who leads when suppliers count?" : question(state);
+  get("guide").textContent = guide(current);
   get("example").hidden =
-    state.year !== defaults.year ||
-    state.industry !== defaults.industry ||
+    requested.year !== defaults.year ||
+    requested.industry !== defaults.industry ||
     !!pin;
   get("pair-label").hidden = !pin;
   if (pin) {
@@ -220,8 +221,12 @@ function render() {
     get("origins").innerHTML = originsTable(producer);
   }
   get("accounts").innerHTML = ledger(current, true);
-  if (active?.id && !active.isConnected)
-    document.getElementById(active.id)?.focus({ preventScroll: true });
+  if (active?.id && !active.isConnected) {
+    const restored = document.getElementById(active.id);
+    restored?.focus({ preventScroll: true });
+    if (restored?.matches(".strip:focus-visible"))
+      restored.scrollIntoView({ block: "nearest" });
+  }
   get("spoken").textContent =
     scope(state) +
     ". " +
@@ -335,7 +340,9 @@ for (const button of highlights) {
 get("example").onclick = () => {
   update({ producer: "AT", pin: "ES", cut: "direct", part: "" });
   cuts[0].focus({ preventScroll: true });
-  get("fold-tools").scrollIntoView({ block: "start" });
+  get("scope").scrollIntoView({ block: "start" });
+  if (get("answer").getBoundingClientRect().bottom > window.innerHeight)
+    get("fold-tools").scrollIntoView({ block: "start" });
 };
 function highlight(part: Part) {
   update({

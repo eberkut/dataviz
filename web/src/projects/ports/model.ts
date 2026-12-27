@@ -62,6 +62,7 @@ interface Comparison {
 export interface Selection extends Comparison {
   state: State;
   rows: Row[];
+  example: [Row, Row] | null;
   port: Row | null;
   peer: Row | null;
   history: (Comparison & { year: number })[];
@@ -267,6 +268,7 @@ export function createModel(data: Data) {
       state,
       rows,
       port,
+      example: contrast(rows),
       peer: pinned || (port && nearest(rows, port)),
       ...summaries(rows, state.weight),
       panelSize: panel.length,

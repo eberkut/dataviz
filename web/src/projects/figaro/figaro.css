@@ -633,6 +633,7 @@ summary {
   text-align: right;
 }
 .strip {
+  scroll-margin-bottom: 4px;
   min-height: max(24px, 1.66em);
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -913,26 +914,24 @@ summary {
 #weights :is(th, td) + * {
   padding-left: 0.32rem;
 }
-#paired {
-  display: none;
+#scope,
+#fold-tools {
+  scroll-margin-top: 1rem;
 }
-@container (width < 54rem) {
-  #paired:not([hidden]) {
-    display: block;
-    padding-bottom: 0.4rem;
-    margin-bottom: 0.4rem;
-    border-bottom: 1px dashed var(--line);
-  }
-  #paired::before {
-    content: "Selected pair";
-    font-size: 0.82rem;
-    color: #ead6e6;
-  }
-  .sample {
-    min-height: 2rem;
-    background: var(--sheet);
-    color: var(--gold);
-  }
+#paired:not([hidden]) {
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.4rem;
+  border-bottom: 1px dashed var(--line);
+}
+#paired::before {
+  content: "Selected pair";
+  font-size: 0.82rem;
+  color: #ead6e6;
+}
+.sample {
+  min-height: 2rem;
+  background: var(--sheet);
+  color: var(--gold);
 }
 @container (width < 30rem) {
   .wheel text {

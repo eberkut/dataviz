@@ -33,6 +33,19 @@ it("keeps every overall tick in place when the direction bands appear", () => {
   expect(split).toContain('fill="#137375"');
 });
 
+it("labels the suggested contrast until the reader selects a port", () => {
+  const sample = select();
+  const opening = quay(sample, 1100);
+  expect(opening).toContain(">Alicante · ES</text>");
+  expect(opening).toContain(">Caniçal · PT</text>");
+  const pair = quay({ ...sample, rows: sample.example! }, 360);
+  expect(pair).toContain('text-anchor="start" font-weight="bold">Alicante');
+  expect(pair).toContain('text-anchor="end" font-weight="bold">Caniçal');
+  expect(quay(select({ port: "ES_2ESALC" }), 1100)).not.toContain(
+    ">Alicante · ES</text>",
+  );
+});
+
 it("assigns each port its share of total handling across the whole quay", () => {
   const s = select({ scope: "all", weight: "pooled", floor: 0 });
   const svg = quay(s, 360);
@@ -40,6 +53,8 @@ it("assigns each port its share of total handling across the whole quay", () => 
     svg.matchAll(/<path d="M[\d.]+ [^"]+h([^"]+)" stroke="#10374a"/g),
     (m) => Number(m[1]),
   );
+  expect(svg).toContain("Langeoog · DE / Esens · DE");
+  expect(quay(s, 220)).not.toContain(">Langeoog · DE / Esens · DE</text>");
   expect(widths).toHaveLength(181);
   const total = widths.reduce((sum, w) => sum + w, 0);
   for (const [i, row] of s.rows.entries()) {

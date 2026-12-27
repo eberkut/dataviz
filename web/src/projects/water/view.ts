@@ -76,8 +76,8 @@ function calendar({ state, counts, profiles }: Selection) {
  <button data-view="bassins">Comparer les profils →</button></div>`;
 }
 
-const legend =
-  '<p class="legend lines"><span>Consommation</span> <span>Prélèvements</span></p>';
+const legend = (consumption: string, withdrawals: string) =>
+  `<p class="legend lines"><span>${consumption}</span> <span>${withdrawals}</span></p>`;
 function almanach(s: Selection) {
   const { current, profile, state } = s;
   const max = ceiling([profile]);
@@ -93,7 +93,7 @@ function almanach(s: Selection) {
   return `<h2>${month[0].toUpperCase() + month.slice(1)} dans le bilan annuel</h2>
  <div class="year"><div>${
    annual?.withdrawn
-     ? `${legend}<div class="plot"><span>${max}&nbsp;%</span>${season(profile, state.month, max)}<span>0&nbsp;%</span></div>
+     ? `${legend("Part de la consommation annuelle", "Part des prélèvements annuels")}<div class="plot"><span>${max}&nbsp;%</span>${season(profile, state.month, max)}<span>0&nbsp;%</span></div>
  <div class="axis" aria-hidden="true">${shortMonths.map((m, i) => `<span class="${i + 1 === state.month ? "selected" : ""}"><span>${m}</span><abbr>${m[0].toUpperCase()}</abbr></span>`).join("")}</div>`
      : annual
        ? "Aucun prélèvement sur l’année."
@@ -156,7 +156,7 @@ function atlas(s: Selection) {
  <table><caption><span>${uses[s.state.use]} · 2020 · Part de chaque mois dans le total annuel</span></caption>
  <thead><tr><th scope="col">Bassin et mesure</th>${months.map((m) => `<th scope="col">${m}</th>`).join("")}</tr></thead>
  <tbody>${ordered.map(seasonalRows).join("")}</tbody></table></div></details>
- <div class="atlas-key"><b>${months[s.state.month - 1]} 2020 · ${uses[s.state.use]}</b>${legend}<span>0–${max}&nbsp;%</span></div>
+ <div class="atlas-key"><b>${months[s.state.month - 1]} 2020 · ${uses[s.state.use]}</b>${legend("Consommation", "Prélèvements")}<span>0–${max}&nbsp;%</span></div>
  <div id="profiles">${ordered
    .map((p) => {
      const row = p.months[s.state.month - 1];

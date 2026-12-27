@@ -17,9 +17,9 @@ const { project } = Astro.props;
     <p class="eyebrow">{project.title}</p>
     <h2>{project.question}</h2>
     <p>
-      For every €100 of demand for motor vehicles, the industry itself added{" "}
-      {money(opening.mean.direct)} on average across EU countries in 2024.
-      Follow the suppliers behind nine industries.
+      In 2024, foreign suppliers added an average of{" "}
+      {money(opening.mean.eu + opening.mean.away)} per €100 of final demand for
+      motor vehicles. Each of the 27 EU countries counts equally.
     </p>
     <small>Eurostat FIGARO · 2022–2024 · Modelled estimates</small>
     <ProjectLinks project={project} />
