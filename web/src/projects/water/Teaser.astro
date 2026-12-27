@@ -1,0 +1,41 @@
+---
+import ProjectLinks from "../../components/ProjectLinks.astro";
+import { href, type Project } from "../../lib/registry";
+import { opening } from "./data";
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+---
+
+<article class="feature water" lang={project.lang}>
+  <div class="illustration">
+    <img src={href(project.image)} alt={project.alt} width="640" height="304" />
+  </div>
+  <div class="story">
+    <p class="eyebrow">
+      {project.title} &nbsp; / &nbsp; {project.language}
+    </p>
+    <h2>{project.question}</h2>
+    <p>
+      En juillet 2020, l’irrigation consomme{" "}
+      {Math.round(opening.byUse.irrigation.litres!)} litres sur 100 qu’elle
+      prélève, contre {Math.round(opening.byUse.energie.litres!)} sur 100 pour
+      le secteur de l’énergie. Suivez l’eau au fil des saisons dans 40 bassins.
+    </p>
+    <small>France Stratégie · Simulation de 2020</small>
+    <ProjectLinks project={project} />
+  </div>
+</article>
+<style>
+  .water {
+    --ink: #102e48;
+    --red: #343d91;
+    --paper: #f1f6f8;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  .illustration {
+    background: #dceef4;
+  }
+</style>

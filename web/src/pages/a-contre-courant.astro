@@ -1,0 +1,128 @@
+---
+import Page from "../layouts/Page.astro";
+import Snapshot from "../components/Snapshot.astro";
+import { projectById, datasetStem, href, repository } from "../lib/registry";
+import build from "../../.prepared/build.json";
+import { data, opening, sha256 } from "../projects/water/data";
+import { answer, monthly } from "../projects/water/view";
+import { basinName } from "../projects/water/model";
+import { months, uses, defaults } from "../projects/water/state";
+import "@fontsource-variable/fraunces/wght-italic.css";
+import "../projects/water/water.css";
+const project = projectById("water");
+const revision = /^[a-f0-9]{40}$/.test(build.revision)
+  ? build.revision
+  : "main";
+---
+
+<Page path={project.slug} title={project.title} description={project.question}>
+  <Snapshot data={data} sha256={sha256} />
+  <div class="mast">
+    <h1>À contre-courant</h1>
+    <p>
+      Une partie de l’eau prélevée retourne au milieu naturel. Que devient le
+      reste&nbsp;?
+    </p>
+  </div>
+  <div id="controls" class="bar" inert>
+    <div id="views">
+      <button id="partage">Le partage de l’eau</button>
+      <button id="almanach">Au fil des mois</button>
+      <button id="bassins">Les 40 bassins</button>
+    </div>
+    <select id="basin" aria-label="Bassin">
+      {["", ...opening.profiles.map((p) => p.basin)].map((b) => (
+        <option value={b}>{basinName(b)}</option>
+      ))}
+    </select>
+    <select id="month" aria-label="Mois">
+      {months.map((m, i) => (
+        <option value={i + 1} selected={i + 1 === defaults.month}>
+          {m}
+        </option>
+      ))}
+    </select>
+    <select id="use" aria-label="Usage">
+      {Object.entries(uses).map(([v, label]) => (
+        <option value={v}>{label}</option>
+      ))}
+    </select>
+  </div>
+  <p id="notice" hidden></p>
+  <noscript>
+    Simulation de 2020. Activez JavaScript pour choisir un mois, un bassin ou un
+    usage.
+  </noscript>
+  <div id="summary" class="sr" role="status"></div>
+  <div id="answer" tabindex="-1" set:html={answer(opening)} />
+  <p class="credit">
+    Estimations de France Stratégie pour 2020, année sèche.{" "}
+    <a href="#sources">Comment les lire&nbsp;?</a>
+  </p>
+  <div id="tools" class="actions" hidden>
+    <button id="reset">Revenir au départ</button>
+    <button id="share">Partager la sélection</button>
+    <button id="png">Enregistrer en PNG</button>
+    <button id="svg">Enregistrer en SVG</button>
+    <a id="download" hidden></a>
+    <label hidden>
+      Lien à copier <input id="link" readonly />
+    </label>
+    <span id="feedback" role="status"></span>
+  </div>
+  <details id="numbers">
+    <summary>Les volumes mois par mois</summary>
+    <div
+      class="scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Comptes mensuels"
+    >
+      <table id="monthly" set:html={monthly(opening)} />
+    </div>
+  </details>
+  <section id="sources">
+    <h2>Sources et méthode</h2>
+    <div>
+      <p>
+        France Stratégie a simulé la demande en eau avec la météo réelle de
+        2020, une année particulièrement sèche. Les volumes mensuels sont des
+        estimations. Ils ne mesurent ni le débit des cours d’eau ni les réserves
+        disponibles.
+      </p>
+      <p>
+        L’eau consommée s’évapore, passe dans les plantes puis dans l’air ou
+        entre dans la composition des produits. L’irrigation explique une grande
+        partie du pic estival. Dans 24 bassins, plus de la moitié de la
+        consommation annuelle se concentre entre juin et août. Si on retire
+        l’irrigation du calcul, aucun bassin ne dépasse ce seuil.
+      </p>
+      <p>
+        La somme des volumes estimés dans les 40 bassins donne le total
+        métropolitain. Un usage absent des données reste hors du calcul. Quand
+        le total annuel est nul, on ne peut pas calculer la part d’un mois.
+      </p>
+      <p>
+        France Stratégie,{" "}
+        <a href="https://www.strategie-plan.gouv.fr/publications/demande-eau-prospective-territorialisee-lhorizon-2050">
+          La demande en eau
+        </a>
+        , données détaillées du 11 février 2025, scénario 2020.
+      </p>
+      <p>
+        <a
+          href={repository + "/blob/" + revision + "/docs/methodology/water.md"}
+        >
+          Méthode détaillée (en anglais)
+        </a>{" "}
+        ·{" "}
+        <a download href={href(datasetStem(project, sha256) + ".json")}>
+          Données (JSON)
+        </a>
+      </p>
+    </div>
+  </section>
+</Page>
+<script>
+  import "../projects/water/interactive";
+</script>

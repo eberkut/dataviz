@@ -1,0 +1,33 @@
+{
+  "bytes": 27688,
+  "column": "D",
+  "edition": "2020",
+  "path": "water.json",
+  "publisher": "France Stratégie",
+  "retrieved": "2026-12-27",
+  "schemaVersion": 1,
+  "sha256": "7d30043cd34f32eb2347db5031334ad5208d3f0afc26b6c7ea559b5567716f3e",
+  "sheets": [
+    "Prélèvements",
+    "Consommations"
+  ],
+  "sources": {
+    "data.xlsx": {
+      "bytes": 248651,
+      "sha256": "08570c75cbe41b9ca7b8467cffc8742d3b2c0bc1101bf06245c8d00436697bdc",
+      "url": "https://www.strategie-plan.gouv.fr/files/2025-02/Prelevements%20et%20Consommations_Publication.xlsx"
+    }
+  },
+  "terms": "https://www.strategie-plan.gouv.fr/mentions-legales",
+  "unit": "10 000 m³",
+  "uses": [
+    "Canaux",
+    "Elevage",
+    "Energie",
+    "Industrie",
+    "Irrigation",
+    "Résidentiel",
+    "Tertiaire"
+  ],
+  "workbookModified": "2025-02-11"
+}

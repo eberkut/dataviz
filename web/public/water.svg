@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 304">
+  <defs>
+    <pattern id="ripples" width="72" height="13" patternUnits="userSpaceOnUse">
+      <path d="M0 5Q9 0 18 5T54 5T90 5" fill="none" stroke="#f1f6f8" opacity=".47"/>
+    </pattern>
+    <g id="reeds" fill="#164966">
+      <path d="M0 0Q-12-114-44-138Q-16-93-11 0H19Q21-80 54-109Q20-95 11-27Q6-113 35-170Q4-146 1-65Q-2-107-22-116Q-8-94 0 0"/>
+      <path d="M4 0Q10-92-4-158" stroke="#164966" stroke-width="4" fill="none"/>
+      <path d="M-5-154l-6-29" stroke="#164966" stroke-linecap="round" stroke-width="10"/>
+    </g>
+  </defs>
+  <rect width="640" height="304" fill="#dceef4"/>
+  <circle cx="453" cy="142" r="115" fill="#f9fcff"/>
+  <path fill="#aacfdc" d="M0 88Q108 115 207 159T419 152T640 78V245H0"/>
+  <path fill="#6ba6c5" d="M0 186Q142 134 292 186T640 112V252H0"/>
+  <path fill="#247db5" d="M0 184Q142 164 287 207T640 171V304H0"/>
+  <path fill="#343d91" d="M0 232Q123 200 300 237T640 218V304H0"/>
+  <rect y="224" width="640" height="80" fill="url(#ripples)"/>
+  <g stroke="#102e48" fill="none">
+    <path d="M236 162L218 206L242 243M262 167L281 203L278 245" stroke-width="5"/>
+    <path d="M176 66q15-2 23 10q5-13 25-16m-98-18q11 0 19 9q6-10 18-11m351 29q9 0 16 8q6-11 22-12" stroke-width="3"/>
+  </g>
+  <path fill="#f1f6f8" d="M162 182Q213 109 298 132C229 69 360 27 409 92L396 108Q365 75 331 99Q383 157 291 183Q234 196 199 174Z"/>
+  <path fill="#102e48" d="M424 101L480 137L411 114L391 86Q365 66 330 75Q392 39 424 101"/>
+  <path fill="#f1f6f8" d="M410 91Q369 55 323 113L381 128L419 111Z"/>
+  <path fill="#164966" d="M396 99Q403 115 417 111L469 133L420 105Z"/>
+  <circle cx="402" cy="95" r="5" fill="#102e48"/>
+  <path fill="#176798" d="M133 194Q216 87 313 141Q257 190 185 178Z"/>
+  <path fill="#102e48" d="M133 194Q181 130 241 129L202 148L236 142L185 173L217 163Z"/>
+  <path d="M188 177Q250 136 295 139M211 178Q252 152 288 151M242 175Q254 164 277 162" fill="none" stroke="#80c6dc" stroke-width="3"/>
+  <path fill="#80c6dc" d="M401 267Q429 246 465 267L484 253V280L466 270Q431 287 401 267"/>
+  <circle cx="416" cy="266" r="3" fill="#102e48"/>
+  <path d="M189 244H322M211 251H297M393 225H529" stroke="#dceef4" stroke-width="3"/>
+  <use href="#reeds" transform="translate(53 249) scale(1.3)"/>
+  <use href="#reeds" transform="translate(112 251) scale(.65)"/>
+  <use href="#reeds" transform="translate(563 243) scale(-.75 .75)"/>
+  <use href="#reeds" transform="translate(622 249)"/>
+  <path fill="#102e48" d="M0 230Q78 241 169 256H0M640 233L512 253H640"/>
+</svg>

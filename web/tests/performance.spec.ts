@@ -135,6 +135,31 @@ for (const story of [undefined, ...stories]) {
     expect(metrics.ready).toBeDefined();
     if (metrics.ready! > 2000) console.warn("Chart ready after two seconds");
     if (story.id === "figaro") return measureFigaro(page);
+    if (story.id === "water") {
+      const timings = await page.locator("#month").evaluate(async (element) => {
+        const month = element as HTMLSelectElement;
+        const answer = () =>
+          document.querySelector("#answer .reading")!.textContent;
+        const frame = () =>
+          new Promise((resolve) => requestAnimationFrame(resolve));
+        const results = [];
+        for (let i = 0; i < 20; i++) {
+          const value = String((i % 12) + 1);
+          await frame();
+          const before = answer();
+          const start = performance.now();
+          month.value = value;
+          month.dispatchEvent(new Event("change", { bubbles: true }));
+          await frame();
+          await frame();
+          results.push(performance.now() - start);
+          if (month.value !== value || answer() === before)
+            throw Error("No water balance update for month " + value);
+        }
+        return results.sort((a, b) => a - b);
+      });
+      return report(timings);
+    }
     if (story.slug.endsWith("/still-running/"))
       await page.locator("#still-wait").click();
     if (story.id === "ports") await openPortFilters(page);

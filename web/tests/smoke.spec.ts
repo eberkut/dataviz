@@ -162,6 +162,35 @@ test("the build index and downloads match all active editions", async ({
   });
 });
 
+test("the published water balance sums local volumes before division", async ({
+  page,
+}) => {
+  const project = projects.find(({ id }) => id === "water")!;
+  const { bytes, sha256 } = payload(project.id);
+  const { basins }: import("../src/projects/water/model").Data = JSON.parse(
+    bytes.toString(),
+  );
+  await openRevision(page, project.slug, expectedRevision());
+  await expect(page.locator("#snapshot")).toHaveAttribute(
+    "data-sha256",
+    sha256,
+  );
+  for (const month of [7, 1]) {
+    if (month !== 7) await page.locator("#month").selectOption(String(month));
+    let withdrawn = 0;
+    let consumed = 0;
+    for (const series of Object.values(basins).flat()) {
+      if (!series) continue;
+      const [input, use] = series[month - 1]!;
+      withdrawn += input;
+      consumed += use;
+    }
+    await expect(page.locator("#answer .reading")).toContainText(
+      ((100 * consumed) / withdrawn).toFixed(2).replace(".", ","),
+    );
+  }
+});
+
 test("the published Estonia trace agrees with the full FIGARO edition", async ({
   page,
 }) => {

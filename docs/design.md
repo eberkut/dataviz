@@ -244,6 +244,11 @@ Use a count alongside a percentage when a small sample can look decisive. Give t
 way to inspect the dates behind it. In the monthly bars, zero means that no comparable week
 met the budget. A dash means there were no comparable weeks.
 
+When two lines cross, check the units behind them. A month can account for a larger share
+of annual consumption than of annual withdrawals even when less water was consumed than
+withdrawn. Pair each share with its own numerator and denominator. If a reader can select
+an exception, check whether rounding hides the difference that made it exceptional.
+
 Find two equal totals made up of different observations. Can the reader see which ones overlap?
 Keep scales fixed across views when comparing distances matters. If you rescale to show detail,
 make the new range visible beside the marks.

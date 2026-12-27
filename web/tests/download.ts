@@ -18,11 +18,11 @@ export async function downloadBytes(
 }
 
 // Keep the full raster in the browser. Each chart checks its own marks.
-export async function viewPixels(page: Page) {
-  const file = await downloadFile(page, "#view-png");
+export async function viewPixels(page: Page, prefix = "view-") {
+  const file = await downloadFile(page, "#" + prefix + "png");
   expect(file.suggestedFilename()).toMatch(/\.png$/);
   return page
-    .locator("#view-download")
+    .locator("#" + prefix + "download")
     .evaluateHandle(async (link: HTMLAnchorElement) => {
       const image = new Image();
       image.src = link.href;
