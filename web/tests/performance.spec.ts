@@ -10,6 +10,8 @@ test.skip(
 const datasets: Record<string, { edition: string }> = build.datasets;
 
 const readouts: Record<string, string> = {
+  requests: "count",
+  "race-size": "race-gb",
   prime: "amount",
   "rw-step": "rw-number",
   "race-delay": "race-minutes",
@@ -75,6 +77,33 @@ async function measureFigaro(page: Page) {
   report(timings);
 }
 
+async function measureSelect(page: Page, selector: string, readout: string) {
+  const timings = await page
+    .locator(selector)
+    .evaluate(async (element, output) => {
+      const select = element as HTMLSelectElement;
+      const answer = () => document.querySelector(output)!.textContent;
+      const frame = () =>
+        new Promise((resolve) => requestAnimationFrame(resolve));
+      const results = [];
+      for (let i = 0; i < 20; i++) {
+        const index = (select.selectedIndex + 1) % select.options.length;
+        await frame();
+        const before = answer();
+        const start = performance.now();
+        select.selectedIndex = index;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        await frame();
+        await frame();
+        results.push(performance.now() - start);
+        if (select.selectedIndex !== index || answer() === before)
+          throw Error("No update for " + output + " at " + select.value);
+      }
+      return results.sort((a, b) => a - b);
+    }, readout);
+  report(timings);
+}
+
 // Playwright routing disables the HTTP cache. Include the document and every
 // loaded resource. Preview may serve uncompressed bytes, so report both sizes.
 const stories = projects.flatMap((story) => [
@@ -135,31 +164,12 @@ for (const story of [undefined, ...stories]) {
     expect(metrics.ready).toBeDefined();
     if (metrics.ready! > 2000) console.warn("Chart ready after two seconds");
     if (story.id === "figaro") return measureFigaro(page);
-    if (story.id === "water") {
-      const timings = await page.locator("#month").evaluate(async (element) => {
-        const month = element as HTMLSelectElement;
-        const answer = () =>
-          document.querySelector("#answer .reading")!.textContent;
-        const frame = () =>
-          new Promise((resolve) => requestAnimationFrame(resolve));
-        const results = [];
-        for (let i = 0; i < 20; i++) {
-          const value = String((i % 12) + 1);
-          await frame();
-          const before = answer();
-          const start = performance.now();
-          month.value = value;
-          month.dispatchEvent(new Event("change", { bubbles: true }));
-          await frame();
-          await frame();
-          results.push(performance.now() - start);
-          if (month.value !== value || answer() === before)
-            throw Error("No water balance update for month " + value);
-        }
-        return results.sort((a, b) => a - b);
-      });
-      return report(timings);
-    }
+    if (story.id === "water")
+      return measureSelect(page, "#month", "#answer .reading");
+    if (story.slug.endsWith("/making-room/"))
+      return measureSelect(page, ".film select:first-child", ".film-answer");
+    if (story.slug.endsWith("/reading-everything/"))
+      return measureSelect(page, ".scan-tools select", ".scan-answer");
     if (story.slug.endsWith("/still-running/"))
       await page.locator("#still-wait").click();
     if (story.id === "ports") await openPortFilters(page);
@@ -203,5 +213,10 @@ for (const story of [undefined, ...stories]) {
         return results.sort((a, b) => a - b);
       }, readouts);
     report(timings);
+    if (story.slug.endsWith("/same-bytes/")) {
+      await page.locator("#observations").click();
+      console.log("Changing the month in observations");
+      await measureSelect(page, ".observed select", ".observed .metrics");
+    }
   });
 }

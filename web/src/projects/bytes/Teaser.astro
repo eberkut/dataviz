@@ -1,0 +1,45 @@
+---
+import ProjectLinks from "../../components/ProjectLinks.astro";
+import { href, type Project } from "../../lib/registry";
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+---
+
+<article class="feature bytes" lang="en">
+  <div class="illustration">
+    <img src={href(project.image)} alt={project.alt} width="610" height="470" />
+  </div>
+  <div class="story">
+    <p class="eyebrow">
+      {project.title} &nbsp; / &nbsp; {project.language}
+    </p>
+    <h2>{project.question}</h2>
+    <p>
+      Split a download into smaller requests and watch the lead change hands.
+      Try four experiments with networks, disks and magnetic tape.
+    </p>
+    <small>M-Lab · Device specifications · Calculated scenarios</small>
+    <ProjectLinks {project} />
+  </div>
+</article>
+<style>
+  .bytes {
+    --ink: #eff5f0;
+    --paper: #11181c;
+    --red: #66e6d9;
+    --explore-hover: #ffb656;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .illustration {
+    background: var(--paper);
+  }
+  small {
+    color: #bad0ce;
+  }
+  .bytes :global(.primary) {
+    color: var(--paper);
+  }
+</style>

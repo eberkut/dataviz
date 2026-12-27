@@ -42,6 +42,11 @@ detailed workbook. Review any source correction separately. This edition has no 
 Use the [reproduction runbook](waiting.md) to compare a clean analysis of the pinned recordings
 with the selected edition and its supplement. This edition has no scheduled refresh.
 
+## Verify The Last Byte
+
+Use the [reproduction runbook](bytes.md) to replay the twelve M-Lab monthly summaries
+with the reviewed hardware catalogue. This edition has no scheduled refresh.
+
 ## Select a reviewed candidate
 
 Follow the relevant runbook above. Get approval for the comparison before replacing selected
@@ -124,6 +129,11 @@ allows up to 90 seconds for the expected revision to appear. If the index matche
 serves older HTML, compare the page revisions in the summary and retry after CDN propagation.
 The summary counts errors from stale pages separately. A failed asset request on the expected
 revision fails the test.
+
+For The Last Byte, the probe checks all four experiment digests. It adds an eleventh request
+to reverse the winner and compares the October download medians for France and the United
+Kingdom with the payload. It checks that a 1 Gbps link removes the crossing, that two tapes
+cannot hold a 400 GB job and that the same dimensions can hold another 12 TB.
 
 In Rewind, the probe calculates the passing counts at steps 25 and 26 from the selected
 recordings. It advances the playhead and reveals the lost pass for Django #11276. Two shared links

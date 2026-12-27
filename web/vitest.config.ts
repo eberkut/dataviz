@@ -13,6 +13,8 @@ export default defineConfig({
         // The build loads prepared data. Playwright exercises DOM and canvas.
         "src/lib/download.ts",
         "src/lib/view-tools.ts",
+        "src/projects/bytes/interactive.ts",
+        "src/projects/bytes/*/index.ts",
         "src/projects/water/{data,interactive}.ts",
         "src/projects/figaro/{data,interactive}.ts",
         "src/projects/materials/{data,interactive}.ts",

@@ -1,5 +1,10 @@
 {
   "active": {
+    "bytes": {
+      "edition": "2026-10",
+      "manifest": "data/bytes/manifest.json",
+      "sha256": "fabe03daf3b959de9340fe0624e94e77ee672a67c956a6bdd18fc0fed63ff5ac"
+    },
     "figaro": {
       "edition": "2026",
       "manifest": "data/figaro/manifest.json",

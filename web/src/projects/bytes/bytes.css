@@ -1,0 +1,230 @@
+:root[data-project="bytes"] {
+  --paper: #11181c;
+  --ink: #eff5f0;
+  --panel: #192429;
+  --muted: #b3c5ca;
+  --line: #41555a;
+  --cyan: #66e6d9;
+  --amber: #ffb656;
+  --red: var(--cyan);
+  --soft: #193032;
+  --mono: ui-monospace, Consolas, "Liberation Mono", monospace;
+  --display: "DM Sans Variable", sans-serif;
+  --display-font: "DM Sans Variable";
+  color-scheme: dark;
+  accent-color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+.wrap {
+  width: min(1120px, 93%);
+}
+.watermark,
+.skip {
+  color: var(--paper);
+}
+header.wrap,
+footer.wrap {
+  border-color: var(--line);
+}
+header.wrap .brand img {
+  background: var(--ink);
+  border-radius: 50%;
+}
+:focus-visible {
+  outline-color: var(--amber);
+}
+.eyebrow,
+.chapters small {
+  font: 600 0.72rem/1.35 var(--mono);
+  letter-spacing: 0.09em;
+  color: var(--cyan);
+  text-transform: uppercase;
+  margin: 0;
+}
+.chapters,
+.tools,
+.pager,
+.overline,
+#view-tools,
+.views {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.chapters {
+  gap: clamp(16px, 3vw, 44px);
+  font-size: 0.88rem;
+}
+.chapters a,
+.views a,
+.pager a {
+  text-decoration: none;
+  padding: 12px 0;
+  color: var(--muted);
+  font-weight: 550;
+}
+.chapters a[aria-current] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--cyan);
+}
+.chapters a:hover,
+.pager a:hover,
+.views a:hover {
+  color: var(--cyan);
+}
+.overline,
+.pager,
+.tools {
+  justify-content: space-between;
+  margin-top: 24px;
+}
+.views {
+  gap: 3px;
+}
+.views a {
+  padding: 7px 10px;
+  font-size: 0.85rem;
+}
+.views a[aria-current] {
+  background: var(--panel);
+  border-radius: 5px;
+  color: var(--ink);
+}
+#question {
+  font-size: clamp(32px, 3.8vw, 56px);
+  margin: 12px 0 24px;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.04;
+  font-weight: 580;
+  letter-spacing: -0.043em;
+  text-wrap: balance;
+}
+h3,
+figure {
+  margin: 0;
+}
+button,
+select,
+input:not([type="range"]) {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid #63797e;
+  border-radius: 5px;
+  padding: 8px 13px;
+  font-size: 14px;
+  font-weight: 560;
+  min-height: 40px;
+}
+input[type="range"] {
+  accent-color: var(--cyan);
+}
+button:enabled:hover,
+select:hover {
+  border-color: var(--cyan);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button.active,
+button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+details summary {
+  cursor: pointer;
+}
+.tools {
+  border-block: 1px solid var(--line);
+  padding: 20px 0;
+  margin-top: 42px;
+  font-size: 0.88rem;
+}
+#view-link {
+  width: min(100%, 360px);
+}
+#view-tools {
+  max-width: 100%;
+}
+#view-notice:empty {
+  display: none;
+}
+#invalid-link {
+  color: var(--amber);
+  margin: 10px 0;
+}
+.pager {
+  margin: 8px 0;
+  font-size: 0.9rem;
+}
+footer.wrap {
+  margin-top: 24px;
+}
+@media (max-width: 720px) {
+  .wrap {
+    width: calc(100% - 36px);
+  }
+  .chapters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 10px;
+    font-size: 13px;
+  }
+  .chapters small,
+  .eyebrow {
+    font-size: 10px;
+  }
+  .chapters a {
+    padding: 8px 0 5px;
+  }
+  .views a {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .overline {
+    margin-top: 14px;
+    gap: 4px;
+  }
+  #question {
+    margin: 8px 0 18px;
+    font-size: clamp(30px, 8.5vw, 41px);
+  }
+  #view-tools {
+    gap: 5px;
+  }
+  #view-tools button {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}
+.chapters small,
+.film .film-value small {
+  display: inline;
+  margin: 0;
+  color: var(--cyan);
+}
+.film .film-value small {
+  color: inherit;
+}
+.film-answer {
+  text-wrap: pretty;
+}
+/* Reserve the controls' actual rows while the interactive module loads. */
+@media (scripting: enabled) {
+  .network #requests[hidden],
+  .film-controls[hidden] {
+    display: block !important;
+    visibility: hidden;
+  }
+  .scan .scan-tools[hidden],
+  .network .adjust[hidden],
+  .network .presets[hidden] {
+    display: flex !important;
+    visibility: hidden;
+  }
+}

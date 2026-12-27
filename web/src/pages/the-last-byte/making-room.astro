@@ -1,0 +1,12 @@
+---
+import Experiment from "../../projects/bytes/Experiment.astro";
+import experiment from "../../projects/bytes/film";
+---
+
+<Experiment id="film" {experiment} />
+<script>
+  import { start } from "../../projects/bytes/interactive";
+  import experiment from "../../projects/bytes/film";
+
+  start(experiment);
+</script>

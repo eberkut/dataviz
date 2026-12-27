@@ -1,0 +1,173 @@
+.network .premise {
+  font-size: clamp(16px, 1.5vw, 20px);
+  max-width: 70ch;
+  text-wrap: pretty;
+  margin-bottom: 28px;
+}
+.network .desk,
+.network .crossing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 40px;
+  padding: 24px 0;
+  align-items: center;
+}
+.network .desk {
+  border-block: 1px solid var(--line);
+}
+.network svg {
+  display: block;
+  width: 100%;
+  font-weight: 550;
+  overflow: visible;
+}
+.network .hint {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.network .controls {
+  border-left: 1px solid var(--line);
+  padding-left: 26px;
+}
+.network output {
+  font-size: 48px;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.network .adjust,
+.network .presets,
+.network .options,
+.network .key,
+.network .fields {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.network .adjust {
+  margin: 12px 0 6px;
+}
+.network [data-add] {
+  flex: 1;
+  background: var(--cyan);
+  color: var(--paper);
+}
+.network [data-add]:enabled:hover {
+  background: var(--amber);
+}
+.network input[type="range"] {
+  width: 100%;
+  margin: 12px 0;
+}
+.network .presets {
+  margin-bottom: 20px;
+  gap: 4px;
+}
+.network .presets button {
+  font: 13px var(--mono);
+  padding: 4px 8px;
+  min-height: 34px;
+  background: transparent;
+}
+.network .presets button[aria-pressed="true"] {
+  color: var(--cyan);
+}
+.network .winner {
+  font-size: 26px;
+  line-height: 1.16;
+  margin-bottom: 9px;
+}
+.network .options,
+.network .fields {
+  flex-wrap: wrap;
+  font-size: 15px;
+  gap: 12px;
+  margin: 20px 0;
+}
+.network .fields {
+  align-items: flex-end;
+}
+.network summary {
+  color: var(--cyan);
+  font-weight: 600;
+}
+.network .fields label {
+  display: grid;
+  font-size: 14px;
+  gap: 5px;
+}
+.network .fields input {
+  width: 128px;
+}
+.network .crossing {
+  grid-template-columns: 1.2fr 1fr;
+  gap: 6%;
+  margin: 8px 0 24px;
+}
+.network .curves {
+  min-width: 0;
+}
+.network .crossing h2 {
+  font-size: clamp(24px, 2.4vw, 36px);
+  margin-bottom: 13px;
+}
+.network #batch {
+  font-size: 16px;
+  margin: 12px 0;
+}
+.network .key b + b {
+  color: #b8b2ff;
+}
+@media (max-width: 850px) {
+  .network .desk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 12px 0 20px;
+  }
+  .network .controls {
+    border: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 10px;
+    align-items: center;
+    font-size: 14px;
+  }
+  .network output {
+    font-size: 32px;
+  }
+  .network .adjust {
+    margin: 0;
+  }
+  .network .adjust button {
+    padding: 7px;
+  }
+  .network input[type="range"],
+  .network .presets,
+  .network [role="status"] {
+    grid-column: 1/-1;
+  }
+  .network .premise {
+    margin-bottom: 18px;
+  }
+  .network .presets {
+    margin-bottom: 12px;
+  }
+  .network .hint {
+    font-size: 13px;
+  }
+  .network .winner {
+    font-size: 23px;
+    margin-bottom: 4px;
+  }
+  .network .crossing {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 18px;
+  }
+  .network .curves {
+    width: 100%;
+  }
+}

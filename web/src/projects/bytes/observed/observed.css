@@ -1,0 +1,215 @@
+.observed {
+  font-size: 0.94rem;
+  line-height: 1.45;
+  & .first {
+    color: var(--cyan);
+  }
+  & .second {
+    color: var(--amber);
+  }
+  & h2 {
+    font-size: 1.28rem;
+    letter-spacing: -0.02em;
+    margin: 0 0 16px;
+  }
+  & p,
+  & small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    margin: 0.65rem 0;
+  }
+  & .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 14px;
+  }
+  & label {
+    min-width: 0;
+    font: 600 0.75rem var(--mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  & label input,
+  & label select {
+    display: block;
+    width: 100%;
+    margin-top: 7px;
+    min-width: 0;
+    font: 520 1rem var(--display);
+    min-height: 44px;
+  }
+  & .result {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 6%;
+    align-items: center;
+    padding: 20px 0;
+    border-block: 1px solid var(--line);
+  }
+  & .verdict {
+    font: 530 clamp(1.45rem, 2.1vw, 2.1rem)/1.16 var(--display);
+    color: var(--ink);
+    letter-spacing: -0.025em;
+    margin: 8px 0 0;
+    text-wrap: pretty;
+  }
+  & table {
+    width: 100%;
+    font-size: 0.875rem;
+    border-collapse: collapse;
+    text-align: right;
+  }
+  & th,
+  & td {
+    text-align: right;
+    padding: 8px 7px;
+    border-top: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  & tr > :first-child {
+    text-align: left;
+    padding-left: 0;
+  }
+  & .metrics th,
+  & .metrics td {
+    border: 0;
+    padding: 4px 0;
+  }
+  & .metrics tr > :first-child {
+    color: var(--muted);
+    font-weight: 450;
+  }
+  & .metrics tbody tr:not(:last-child) td {
+    font: 500 clamp(1.1rem, 1.8vw, 1.7rem) var(--mono);
+    letter-spacing: -0.045em;
+  }
+  & .plots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4%;
+    padding: 20px 0;
+  }
+  & .plots section + section {
+    border-left: 1px solid var(--line);
+    padding-left: 5%;
+  }
+  & .plots p {
+    font: 0.8rem/1.5 var(--mono);
+    margin: 0.35rem 0;
+  }
+  & svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  & [data-dot],
+  & [data-month] {
+    cursor: pointer;
+  }
+  & [data-dot]:hover {
+    fill: var(--ink);
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+  & .partners {
+    padding: 20px 0;
+    border-block: 1px solid var(--line);
+  }
+  & .groups,
+  & .peers,
+  & .floors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 10px 0;
+  }
+  & .peers button {
+    font: 0.9rem var(--mono);
+    padding-inline: 0.6rem;
+  }
+  & .groups b {
+    font: 600 0.94rem var(--mono);
+    margin-left: 0.5rem;
+  }
+  & details {
+    border-bottom: 1px solid var(--line);
+  }
+  & summary {
+    padding: 14px 0;
+  }
+  & .scroll {
+    overflow: auto;
+  }
+  & caption {
+    padding: 8px;
+    text-align: left;
+  }
+  & .warning:not(:empty) {
+    padding: 12px 0;
+    color: var(--amber);
+  }
+}
+@media (max-width: 850px) {
+  .observed {
+    & .choices {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    & .choices label:last-child {
+      grid-column: span 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    & label select {
+      width: auto;
+      margin: 0;
+    }
+    & label input {
+      padding-inline: 7px;
+    }
+    & .result {
+      display: block;
+      padding: 14px 0;
+    }
+    & .metrics {
+      margin-top: 12px;
+    }
+    & .plots {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 18px;
+    }
+    & .plots section + section {
+      padding: 0 0 14px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    & .groups {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 0.8fr;
+    }
+    & .groups button {
+      font-size: 0.8rem;
+      padding: 6px 2px;
+    }
+    & .groups b {
+      display: block;
+      margin: 4px 0 0;
+    }
+  }
+}
+
+.observed .measurement {
+  max-width: 79ch;
+  margin-bottom: 20px;
+  color: var(--ink);
+  font-size: 1rem;
+  text-wrap: pretty;
+}
+.observed .metrics th:first-child {
+  white-space: normal;
+  padding-right: 6px;
+}

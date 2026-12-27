@@ -8,6 +8,11 @@ includes the data and the steps to reproduce its calculations.
 
 ## Publications
 
+[**The Last Byte**](https://eberkut.github.io/dataviz/the-last-byte/) (English) explores what
+slows a download or a restore. Compare network tests around the world, race a hard drive
+against magnetic tape and look inside a cartridge.
+[Method](docs/methodology/bytes.md) · [Data and attribution](data/bytes/README.md)
+
 [**À contre-courant**](https://eberkut.github.io/dataviz/a-contre-courant/) (French) asks how
 much of every 100 litres withdrawn is consumed. Compare the seasons across 40 basins in
 metropolitan France using simulations for 2020.

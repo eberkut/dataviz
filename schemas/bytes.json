@@ -1,0 +1,207 @@
+{
+  "$defs": {
+    "Code": {
+      "pattern": "^[A-Z]{2}$",
+      "type": "string"
+    },
+    "Device": {
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "enum": [
+            "lto",
+            "ibm",
+            "hdd",
+            "ssd"
+          ],
+          "title": "Family",
+          "type": "string"
+        },
+        "gb": {
+          "exclusiveMinimum": 0,
+          "title": "Gb",
+          "type": "integer"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "length": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tape length in metres.",
+          "title": "Length"
+        },
+        "load": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Nominal load time in seconds.",
+          "title": "Load"
+        },
+        "name": {
+          "pattern": "^[a-zA-Z0-9 -]+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Average positioning time in seconds.",
+          "title": "Position"
+        },
+        "rate": {
+          "description": "Maximum native or sequential rate in MB/s.",
+          "exclusiveMinimum": 0,
+          "title": "Rate",
+          "type": "integer"
+        },
+        "standby": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Typical standby to ready in seconds.",
+          "title": "Standby"
+        },
+        "thickness": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tape thickness in µm.",
+          "title": "Thickness"
+        },
+        "tracks": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tracks"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "family",
+        "gb",
+        "rate"
+      ],
+      "title": "Device",
+      "type": "object"
+    },
+    "Observation": {
+      "description": "Test count, median download in bit/s and median minimum round trip in µs.",
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        }
+      ],
+      "type": "array"
+    },
+    "Series": {
+      "description": "November 2025 to October 2026. A null is a missing month.",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Observation"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "maxItems": 12,
+      "minItems": 12,
+      "type": "array"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "edition": {
+      "const": "2026-10",
+      "title": "Edition",
+      "type": "string"
+    },
+    "hardware": {
+      "items": {
+        "$ref": "#/$defs/Device"
+      },
+      "maxItems": 19,
+      "minItems": 19,
+      "title": "Hardware",
+      "type": "array"
+    },
+    "places": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Series"
+      },
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/Code"
+      },
+      "title": "Places",
+      "type": "object"
+    }
+  },
+  "required": [
+    "edition",
+    "hardware",
+    "places"
+  ],
+  "title": "Bytes",
+  "type": "object"
+}

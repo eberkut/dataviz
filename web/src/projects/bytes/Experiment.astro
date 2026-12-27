@@ -1,0 +1,88 @@
+---
+import Page from "../../layouts/Page.astro";
+import Snapshot from "../../components/Snapshot.astro";
+import ViewTools from "../../components/ViewTools.astro";
+import { href, datasetStem } from "../../lib/registry";
+import { chapters, project, experimentLink, type Chapter } from "./links";
+import { snapshot } from "./schema";
+import type { Experiment } from "./types";
+import raw from "../../../.prepared/bytes.json?raw";
+import build from "../../../.prepared/build.json";
+import "./bytes.css";
+interface Props {
+  id: Chapter;
+  experiment: Experiment;
+  observed?: Experiment;
+}
+const { id, experiment, observed } = Astro.props;
+const data = snapshot.parse(JSON.parse(raw));
+const { edition, sha256 } = build.datasets.bytes;
+if (data.edition !== edition) throw Error("Inconsistent bytes edition");
+const i = chapters.findIndex((c) => c.id === id);
+const { title, kind, description } = chapters[i];
+const next = chapters[i + 1];
+---
+
+<Page
+  path={project.slug + project.experiments[i]}
+  title={title + " · " + project.title}
+  description={description}
+>
+  <nav class="chapters" aria-label="Experiments">
+    {chapters.map((c, j) => (
+      <a
+        href={experimentLink(c.id)}
+        aria-current={i === j ? "page" : undefined}
+      >
+        <small>0{j + 1}</small> {c.name}
+      </a>
+    ))}
+  </nav>
+  <div class="overline">
+    <span class="eyebrow" id="basis">
+      {kind}
+    </span>
+    {id === "same" && (
+      <nav class="views" aria-label="Network comparison">
+        <a href={experimentLink("same")} id="model" aria-current="page">
+          Model
+        </a>
+        <a
+          href={
+            experimentLink(
+              "same",
+              new URLSearchParams({ view: "observations" }),
+            ) + "#measurements"
+          }
+          id="observations"
+        >
+          Observations
+        </a>
+      </nav>
+    )}
+  </div>
+  <h1 id="question">{title}</h1>
+  <p id="invalid-link" role="status" hidden></p>
+  <Snapshot json={raw} {sha256} />
+  <div id="experiment">
+    <div set:html={experiment.initial(data)} />
+  </div>
+  {observed && (
+    <noscript>
+      <section id="measurements" set:html={observed.initial(data)} />
+    </noscript>
+  )}
+  <div class="tools">
+    <ViewTools {edition} />
+    <button id="restart" hidden>
+      Reset
+    </button>
+    <a download href={href(datasetStem(project, sha256) + ".json")}>
+      Data ({edition}, JSON)
+    </a>
+  </div>
+  <div class="pager">
+    <a href={href(project.slug)}>← All four experiments</a>
+    {next && <a href={experimentLink(next.id)}>Next · {next.name} →</a>}
+  </div>
+</Page>

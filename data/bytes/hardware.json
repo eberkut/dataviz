@@ -1,0 +1,284 @@
+{
+  "accessed": "2026-12-27",
+  "sources": {
+    "ibm": {
+      "url": "https://www.ibm.com/support/pages/lto-and-3592-throughput-information-performance-troubleshooting",
+      "reference": "IBM, LTO and 3592 throughput, uncompressed capacity and maximum speed tables"
+    },
+    "fuji": {
+      "url": "https://asset.fujifilm.com/www/in/files/2026-02/5b9e21f292e6d44c32a4bf46fa0ba407/datamedia_catalog_lto_09.pdf#page=2",
+      "reference": "Fujifilm, page 2, Basic Specifications and Physical Characteristics. Native media, length in m and thickness in µm"
+    },
+    "lto8": {
+      "url": "https://www.ibm.com/support/pages/system/files/inline-files/WSCAccelerateTape101-9-27-18.pdf#page=37",
+      "reference": "IBM, page 37, LTO Ultrium 8 full-height drive"
+    },
+    "position": {
+      "url": "https://www.ibm.com/docs/en/dtl/2.11.3?topic=performance-lto-specifications",
+      "reference": "IBM, LTO specifications, nominal load and average positioning from load point in seconds"
+    },
+    "tracks": {
+      "url": "https://www.ibm.com/docs/en/ts4300-tape-library?topic=overview-supported-tape-cartridges",
+      "reference": "IBM TS4300, supported cartridges, LTO-9 and LTO-10 recording formats, data tracks"
+    },
+    "legacy": {
+      "url": "https://www.ibm.com/docs/tr/STAKKZ/pdf/ts4300-tape-library-documentation.pdf",
+      "reference": "IBM TS4300, Table 2, Cartridge data capacity and recording formats, LTO-6 to LTO-8 data tracks"
+    },
+    "exos": {
+      "url": "https://www.seagate.com/content/dam/seagate/en_ca/content-fragments/products/datasheets/exos-m-v2/exos-m-v2-DS2045-3-2506-en_CA.pdf#page=2",
+      "reference": "Seagate Exos M, page 2, ST30000NM004K SATA"
+    },
+    "manual": {
+      "url": "https://www.seagate.com/content/dam/seagate/assets/support/internal-hard-drives/enterprise-hard-drives/exos-m/_shared/files/Seagate_Exos_M_SATA_Product_Manual_32-30-28-24TB_210048100D.pdf#page=7",
+      "reference": "Seagate Exos M SATA, page 7, 30 TB column, outer-diameter rate and typical standby to ready in seconds"
+    },
+    "x10": {
+      "url": "https://www.seagate.com/files/www-content/product-content/enterprise-hdd-fam/enterprise-capacity-3-5-hdd-10tb/_shared/docs/100828056b.pdf#page=7",
+      "reference": "Seagate Exos X10 SATA, page 7, 10 TB, maximum outer-diameter rate"
+    },
+    "sas1": {
+      "url": "https://news.samsung.com/global/samsung-now-introducing-worlds-largest-capacity-15-36tb-ssd-for-enterprise-storage-systems",
+      "reference": "Samsung PM1633a SAS, 15.36 TB and maximum sequential read speed"
+    },
+    "sas2": {
+      "url": "https://news.samsung.com/global/samsung-electronics-begins-mass-production-of-industrys-largest-capacity-ssd-30-72tb-for-next-generation-enterprise-systems",
+      "reference": "Samsung PM1643 SAS, 30.72 TB and maximum sequential read speed"
+    },
+    "lto5": {
+      "url": "https://www.ibm.com/docs/en/announcement_archive/ENUS112-163/ENUS112-163.PDF#page=6",
+      "reference": "IBM 112-163, page 6, servo and track layout, LTO-5 and LTO-6 data tracks"
+    }
+  },
+  "devices": [
+    {
+      "id": "lto1",
+      "name": "LTO-1",
+      "family": "lto",
+      "gb": 100,
+      "rate": 20,
+      "sources": [
+        "ibm"
+      ]
+    },
+    {
+      "id": "lto2",
+      "name": "LTO-2",
+      "family": "lto",
+      "gb": 200,
+      "rate": 40,
+      "sources": [
+        "ibm"
+      ]
+    },
+    {
+      "id": "lto3",
+      "name": "LTO-3",
+      "family": "lto",
+      "gb": 400,
+      "rate": 80,
+      "sources": [
+        "ibm"
+      ]
+    },
+    {
+      "id": "lto4",
+      "name": "LTO-4",
+      "family": "lto",
+      "gb": 800,
+      "rate": 120,
+      "sources": [
+        "ibm"
+      ]
+    },
+    {
+      "id": "lto5",
+      "name": "LTO-5",
+      "family": "lto",
+      "gb": 1500,
+      "rate": 140,
+      "length": 846,
+      "thickness": 6.4,
+      "tracks": 1280,
+      "sources": [
+        "ibm",
+        "fuji",
+        "lto5"
+      ]
+    },
+    {
+      "id": "lto6",
+      "name": "LTO-6",
+      "family": "lto",
+      "gb": 2500,
+      "rate": 160,
+      "length": 846,
+      "thickness": 6.1,
+      "tracks": 2176,
+      "sources": [
+        "ibm",
+        "fuji",
+        "legacy"
+      ]
+    },
+    {
+      "id": "lto7",
+      "name": "LTO-7",
+      "family": "lto",
+      "gb": 6000,
+      "rate": 300,
+      "length": 960,
+      "thickness": 5.6,
+      "tracks": 3584,
+      "sources": [
+        "fuji",
+        "legacy"
+      ]
+    },
+    {
+      "id": "lto8",
+      "name": "LTO-8",
+      "family": "lto",
+      "gb": 12000,
+      "rate": 360,
+      "length": 960,
+      "thickness": 5.6,
+      "tracks": 6656,
+      "sources": [
+        "fuji",
+        "legacy",
+        "lto8"
+      ]
+    },
+    {
+      "id": "lto9",
+      "name": "LTO-9",
+      "family": "lto",
+      "gb": 18000,
+      "rate": 400,
+      "length": 1035,
+      "thickness": 5.2,
+      "tracks": 8960,
+      "sources": [
+        "fuji",
+        "tracks"
+      ]
+    },
+    {
+      "id": "lto10la",
+      "name": "LTO-10 LA",
+      "family": "lto",
+      "gb": 30000,
+      "rate": 400,
+      "length": 1035,
+      "thickness": 5.2,
+      "tracks": 15104,
+      "load": 12,
+      "position": 65,
+      "sources": [
+        "fuji",
+        "tracks",
+        "position"
+      ]
+    },
+    {
+      "id": "lto10pa",
+      "name": "LTO-10 PA",
+      "family": "lto",
+      "gb": 40000,
+      "rate": 400,
+      "length": 1337,
+      "thickness": 4.0,
+      "tracks": 15104,
+      "load": 12,
+      "position": 73,
+      "sources": [
+        "fuji",
+        "tracks",
+        "position"
+      ]
+    },
+    {
+      "id": "ja1",
+      "name": "JA1",
+      "family": "ibm",
+      "gb": 300,
+      "rate": 40,
+      "sources": [
+        "ibm"
+      ]
+    },
+    {
+      "id": "e05",
+      "name": "E05",
+      "family": "ibm",
+      "gb": 700,
+      "rate": 100,
+      "sources": [
+        "ibm"
+      ]
+    },
+    {
+      "id": "e06",
+      "name": "E06",
+      "family": "ibm",
+      "gb": 1000,
+      "rate": 160,
+      "sources": [
+        "ibm"
+      ]
+    },
+    {
+      "id": "e07",
+      "name": "E07",
+      "family": "ibm",
+      "gb": 1600,
+      "rate": 250,
+      "sources": [
+        "ibm"
+      ]
+    },
+    {
+      "id": "x10",
+      "name": "Exos X10",
+      "family": "hdd",
+      "gb": 10000,
+      "rate": 249,
+      "sources": [
+        "x10"
+      ]
+    },
+    {
+      "id": "exosm",
+      "name": "Exos M",
+      "family": "hdd",
+      "gb": 30000,
+      "rate": 275,
+      "standby": 30,
+      "sources": [
+        "exos",
+        "manual"
+      ]
+    },
+    {
+      "id": "pm1633a",
+      "name": "PM1633a",
+      "family": "ssd",
+      "gb": 15360,
+      "rate": 1200,
+      "sources": [
+        "sas1"
+      ]
+    },
+    {
+      "id": "pm1643",
+      "name": "PM1643",
+      "family": "ssd",
+      "gb": 30720,
+      "rate": 2100,
+      "sources": [
+        "sas2"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "bytes": 67903,
+  "edition": "2026-10",
+  "hardware": {
+    "bytes": 6900,
+    "path": "hardware.json",
+    "sha256": "895b51caa9366ecb010e80942c061fbfae908d60857e14d160d51ee5a43a931d"
+  },
+  "path": "bytes.json",
+  "publisher": "Measurement Lab",
+  "retrieved": "2026-12-27",
+  "schemaVersion": 1,
+  "sha256": "5ae55dbf40b6c44fa8ddda89943150ad84d3701db7116595b8ba68fa25a66154",
+  "sources": {
+    "2025-11.parquet": {
+      "bytes": 59093,
+      "sha256": "e97147013ed967a6877d512fa523ff5d85fe5f4061b1b2724693c807b0423300",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20251101T000000Z/20251201T000000Z/downloads_by_country/data.parquet"
+    },
+    "2025-12.parquet": {
+      "bytes": 58523,
+      "sha256": "fe69bb881762cae0a0374287bb2c2f2db89dd5bc01c5308dcfd2d50e5e063797",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20251201T000000Z/20260101T000000Z/downloads_by_country/data.parquet"
+    },
+    "2026-01.parquet": {
+      "bytes": 59001,
+      "sha256": "4d34ee7e2b649e54254f03e805934dd58ac7c56fca79d1c0c2b45d12e8f2a6d8",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20260101T000000Z/20260201T000000Z/downloads_by_country/data.parquet"
+    },
+    "2026-02.parquet": {
+      "bytes": 58699,
+      "sha256": "4f39d4a5267969ec1248c56de5e9ba64d5874b7e07a688a8a918bb141123a09d",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20260201T000000Z/20260301T000000Z/downloads_by_country/data.parquet"
+    },
+    "2026-03.parquet": {
+      "bytes": 58804,
+      "sha256": "e6908a5a061f3cd4378cafe2a3b14ac877a71c42783a9953101a7fd9a584e1bf",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20260301T000000Z/20260401T000000Z/downloads_by_country/data.parquet"
+    },
+    "2026-04.parquet": {
+      "bytes": 58621,
+      "sha256": "11a460cb1f66e15ad1bc13a7ceed5abad0e3f27c8822f4a1d2c60a4f5da4faab",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20260401T000000Z/20260501T000000Z/downloads_by_country/data.parquet"
+    },
+    "2026-05.parquet": {
+      "bytes": 60016,
+      "sha256": "0c6cae4e508e9818d54d1ee3bfe47c530ee97b1d396b010abe0795cc9cc064d9",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20260501T000000Z/20260601T000000Z/downloads_by_country/data.parquet"
+    },
+    "2026-06.parquet": {
+      "bytes": 59350,
+      "sha256": "4cb992a6373ddb15ba9456bfd886371f3b7a221dc4fc71672ba3ceed3c639fcd",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20260601T000000Z/20260701T000000Z/downloads_by_country/data.parquet"
+    },
+    "2026-07.parquet": {
+      "bytes": 59095,
+      "sha256": "9f716ed5ed075cb381ddf8d262c40429a4462e864e28219b0998da54066c3b07",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20260701T000000Z/20260801T000000Z/downloads_by_country/data.parquet"
+    },
+    "2026-08.parquet": {
+      "bytes": 59077,
+      "sha256": "44ec2b91f7941df5724b4f1d4e6419c1c3a21f818470df5b6b1bebae1ceb314f",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20260801T000000Z/20260901T000000Z/downloads_by_country/data.parquet"
+    },
+    "2026-09.parquet": {
+      "bytes": 58933,
+      "sha256": "db1315cc49210abd2e0a03d4f9f8b112154339cdea5916822b236c43e4926e0c",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20260901T000000Z/20261001T000000Z/downloads_by_country/data.parquet"
+    },
+    "2026-10.parquet": {
+      "bytes": 58707,
+      "sha256": "1049304951ed673872c06eb93f930fd3297a4f559bf647ed6d4070592b04189f",
+      "url": "https://storage.googleapis.com/mlab-sandbox-iqb-us-central1/cache/v1/20261001T000000Z/20261101T000000Z/downloads_by_country/data.parquet"
+    }
+  },
+  "terms": "https://www.measurementlab.net/data/monthly-stats/"
+}

@@ -1,0 +1,238 @@
+.scan {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.scan .scan-tools,
+.scan .scan-tools > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.scan .scan-tools {
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+.scan .scan-tools [data-control] {
+  flex: auto;
+  min-width: min(100%, 290px);
+}
+.scan .scan-tools [hidden],
+.scan .scan-tools[hidden] {
+  display: none;
+}
+.scan .scan-tools input {
+  flex: 1;
+  min-width: 42px;
+  width: 0;
+  margin: 0;
+}
+.scan .scan-tools span {
+  font: 600 15px var(--mono);
+  color: var(--cyan);
+  min-width: 8ch;
+  text-align: right;
+}
+.scan .scan-answer {
+  font-size: clamp(17px, 1.8vw, 23px);
+  line-height: 1.3;
+  margin: 17px 0;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.scan table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.scan .scan-results {
+  table-layout: fixed;
+}
+.scan :is(td, th) {
+  border-bottom: 1px solid var(--line);
+  height: 40px;
+  padding: 5px 0;
+}
+.scan .scan-results th:first-child {
+  width: 9rem;
+}
+.scan .scan-results :is(td, th):not(:first-child) {
+  padding-left: 3%;
+}
+.scan th {
+  font-weight: 620;
+  font-size: 15px;
+}
+.scan th small {
+  font-weight: 400;
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.scan .scan-results thead th {
+  border-color: var(--muted);
+  font-size: 14px;
+  vertical-align: top;
+}
+.scan .scan-results :is(td, th):nth-child(2) {
+  --readout: 11ch;
+  --fill: var(--cyan);
+  --size: 10px;
+}
+.scan .scan-results :is(td, th):nth-child(3) {
+  --readout: 9ch;
+  --fill: var(--ink);
+  --size: 16px;
+}
+.scan .scan-results[data-read="full"] td:nth-child(3),
+.scan .scan-results[data-read="job"] td:nth-child(2) {
+  --fill: var(--amber);
+}
+.scan .scan-results td,
+.scan .scan-results thead th > span {
+  font: 500 15px var(--mono);
+}
+.scan .scan-results thead th > span {
+  display: flex;
+  justify-content: space-between;
+  margin-right: var(--readout);
+  padding-top: 2px;
+  color: var(--muted);
+}
+.scan .scan-results td div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr var(--readout);
+  text-align: right;
+  color: var(--fill);
+}
+.scan .scan-results td[colspan] {
+  color: var(--amber);
+}
+.scan .scan-results td span {
+  display: block;
+  height: var(--size);
+  background:
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 5%),
+    linear-gradient(var(--line), var(--line)) center/100% 1px no-repeat;
+}
+.scan .scan-results td i {
+  display: block;
+  height: 100%;
+  background: var(--fill);
+}
+.scan .scan-results td:nth-child(2) i {
+  box-shadow: 1px 0 var(--ink);
+}
+.scan .scan-results td:nth-child(3) span {
+  position: relative;
+  background: var(--panel);
+  outline: 1px solid var(--muted);
+  outline-offset: 2px;
+}
+.scan .scan-results td:nth-child(3) span:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(10% - 1px),
+      var(--paper) calc(10% - 1px) 10%
+    ),
+    repeating-linear-gradient(
+        90deg,
+        transparent 0 calc(2% - 1px),
+        var(--paper) calc(2% - 1px) 2%
+      )
+      bottom/100% 30% no-repeat;
+}
+.scan .scan-selected {
+  background: var(--soft);
+  box-shadow: -4px 0 var(--cyan);
+}
+.scan .scan-body p,
+.scan details {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 85ch;
+  margin: 12px 0;
+}
+.scan summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+.scan details table {
+  max-width: 32rem;
+  margin: 10px 0;
+  color: var(--ink);
+}
+.scan details :is(th, td):not(:first-child) {
+  text-align: right;
+}
+@media (min-width: 901px) {
+  .scan .scan-results th small {
+    float: right;
+    margin-top: 3px;
+  }
+}
+@media (max-width: 900px) {
+  .scan .scan-results th:first-child {
+    width: 6rem;
+  }
+  .scan .scan-tools {
+    gap: 6px;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 760px) {
+  .scan .scan-tools {
+    padding-block: 8px;
+  }
+  .scan .scan-tools [data-control] {
+    flex-basis: 100%;
+  }
+  .scan .scan-tools :is(select, button) {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .scan .scan-tools > div {
+    gap: 4px;
+  }
+  .scan .scan-answer {
+    margin-block: 12px;
+  }
+  .scan .scan-results th:first-child {
+    width: 4.5rem;
+  }
+  .scan .scan-results td div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 5px;
+    text-align: left;
+    font-size: 13px;
+  }
+  .scan .scan-results td span {
+    height: 9px;
+  }
+  .scan .scan-results thead th > span {
+    margin: 0;
+    font-size: 11px;
+    flex-wrap: wrap;
+  }
+  .scan .scan-results th,
+  .scan .scan-results thead th,
+  .scan .scan-results td[colspan] {
+    font-size: 13px;
+  }
+  .scan .scan-results :is(td, th) {
+    height: 47px;
+  }
+  .scan .scan-results :is(td, th):not(:first-child) {
+    padding-left: 4%;
+  }
+}
