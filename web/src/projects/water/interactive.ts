@@ -1,7 +1,14 @@
 import { createNavigation } from "../../lib/navigation";
 import { bindViewTools } from "../../lib/view-tools";
 import { chart } from "./export";
-import { parseSnapshot, select, share, format, basinName } from "./model";
+import {
+  parseSnapshot,
+  select,
+  share,
+  format,
+  basinName,
+  shareComparison,
+} from "./model";
 import {
   defaults,
   months,
@@ -55,7 +62,10 @@ function render(state: State) {
     get<HTMLSelectElement>(key).value = String(state[key]);
   for (const button of get("views").querySelectorAll("button"))
     button.setAttribute("aria-pressed", String(button.id === state.view));
+  const expanded = !!result.querySelector("#seasons[open]");
   result.innerHTML = answer(selection);
+  if (expanded && state.view === "bassins")
+    get<HTMLDetailsElement>("seasons").open = true;
   for (const button of result.querySelectorAll("button"))
     button.disabled = false;
   get("monthly").innerHTML = monthly(selection);
@@ -77,12 +87,13 @@ function render(state: State) {
     scope.push(
       "Consommation " + share(current.consumptionShare),
       "Prélèvements " + share(current.withdrawalShare),
+      shareComparison(current),
     );
   if (state.view !== "partage")
     scope.push(
       `Bassins où la part de la consommation est supérieure, ${higher} sur ${eligible}`,
     );
-  get("summary").textContent = scope.join(". ");
+  get("summary").textContent = scope.filter(Boolean).join(" · ");
 }
 function change(changes: Partial<State>) {
   const state = { ...selection.state, ...changes };

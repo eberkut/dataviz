@@ -2,7 +2,7 @@ import { escapeText } from "../../lib/markup";
 import { ceiling, season, stream } from "./charts";
 import {
   basinName,
-  roundingNote,
+  shareComparison,
   format,
   share,
   type Observation,
@@ -164,9 +164,9 @@ function comparison(s: Selection) {
         <text x="320" y="112">${format(current.consumed!)} sur ${format(profile.annual.consumed)} Mm³ · ${share(current.consumptionShare)}</text>`
           : `<text x="320" y="93">${missing}</text>`
       }
-      <text x="320" y="139" font-size="17">${roundingNote(current)}</text>
+      <text x="320" y="139" font-size="17">${shareComparison(current)}</text>
       <text y="166" font-weight="bold">${count.eligible} bassins comparables · avant arrondi, la part du mois est supérieure pour la consommation dans ${count.higher} cas.</text>
-      <text y="202">Part inférieure (${count.lower}) · égalité (${count.equal}) · hors comparaison pour total annuel nul (${count.zero}) ou usage non renseigné (${count.missing}).</text>
+      <text y="202">Part plus élevée pour les prélèvements (${count.lower}) · égalité (${count.equal}) · total annuel nul (${count.zero}) · usage non renseigné (${count.missing}).</text>
       <g transform="translate(0 246)">${content.svg}</g>`,
   };
 }
