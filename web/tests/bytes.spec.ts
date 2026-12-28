@@ -153,6 +153,9 @@ test("a link limit reverses the race while scrubbing preserves final times", asy
   await page.locator('[data-link="10000"]').click();
   await page.locator("#race-target").click();
   await expect(file).toHaveValue("67760");
+  await expect(page.locator("#race-result")).toBeFocused();
+  await expect(page.locator(".race-answer")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".race-plot")).toBeInViewport();
   await expect(page.locator(".race-answer")).toContainText(/tie|together/i);
 });
 test("phone shortcuts keep the verdict nearby and link back to its evidence", async ({

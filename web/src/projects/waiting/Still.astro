@@ -432,7 +432,9 @@ const initial = compare(data[10][9]);
     el("result").textContent = outcome;
     el("choice").textContent = "You chose to " + decision + ".";
     el("compare").textContent =
-      `Compare ${exampleElapsed()} min elapsed, 10 left`;
+      exampleElapsed() === 30
+        ? "See how weighting flips the lead · 30 min elapsed, 10 left"
+        : "Compare 10 min elapsed, 10 left";
     el("difference").textContent =
       "Wait minus restart: " + signed(gap) + " percentage points";
     el("interval").textContent =

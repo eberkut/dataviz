@@ -1,4 +1,6 @@
 import { type Cell, ratio } from "./model";
+export const furnitureNote =
+  "Eurostat groups furniture with other goods, including jewellery. It gives no figure for furniture alone.";
 export const flags = {
   "": "",
   i: "imputed",

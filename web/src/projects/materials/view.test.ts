@@ -14,6 +14,9 @@ describe("EU final uses", () => {
   it("includes each ore's leader, even outside the eight largest EU uses", () => {
     const { intro, chart, table, details } = overview(data, state());
     expect(intro).toMatch(/670\.00 Mt.*Construction.*124\.29 Mt.*18\.6%/);
+    expect(overview(data, state("metal=gold")).intro).toMatch(
+      /70.8%.*including jewellery/,
+    );
     const uses = Array.from(
       chart.matchAll(/class="use" data-use="([^"]+)"/g),
       (match) => match[1],

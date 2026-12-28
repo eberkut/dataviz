@@ -7,13 +7,7 @@ import {
 import { bindViewTools, byId as get, readSnapshot } from "../../lib/view-tools";
 import { quay, tide } from "./charts";
 import { chart } from "./export";
-import {
-  crossover,
-  contrast,
-  countryName,
-  createModel,
-  parseSnapshot,
-} from "./model";
+import { crossover, countryName, createModel, parseSnapshot } from "./model";
 import { parameters, parseState, type State } from "./state";
 import {
   comparison,
@@ -50,10 +44,22 @@ function draw() {
   const timeline = current.state.history;
   get("quay").hidden = timeline;
   get("tide").hidden = !timeline;
-  get(timeline ? "tide" : "quay").innerHTML = timeline
-    ? tide(current, width)
-    : quay(current, width);
+  const container = get(timeline ? "tide" : "quay");
+  container.innerHTML = timeline ? tide(current, width) : quay(current, width);
+  // A direct listener keeps touch hit testing from favouring adjacent columns.
+  container
+    .querySelector("[data-example]")
+    ?.addEventListener("click", openExample);
 }
+
+function openExample() {
+  if (!current.example) return;
+  const [a, b] = current.example;
+  update({ port: a.code, peer: b.code, split: true });
+  select("port").focus({ preventScroll: true });
+  get("pins").scrollIntoView({ block: "start" });
+}
+get("example").onclick = openExample;
 
 function showPins() {
   const { port, peer, rows, state } = current;
@@ -71,18 +77,10 @@ function showPins() {
     );
     select("peer").value = state.peer;
   }
-  const pair = contrast(rows);
+  const pair = current.example;
   const example = get("example");
   example.hidden = !pair || (pair[0] === port && pair[1] === peer);
-  if (pair) {
-    const [a, b] = pair;
-    example.textContent = exampleLabel(a, b);
-    example.onclick = () => {
-      update({ port: a.code, peer: b.code, split: true });
-      select("port").focus({ preventScroll: true });
-      get("pins").scrollIntoView({ block: "start" });
-    };
-  }
+  if (pair) example.textContent = exampleLabel(...pair);
   get("match").textContent = !port
     ? rows.length === 1
       ? "Select the port for quarterly figures."
@@ -290,7 +288,9 @@ select("port").onchange = () =>
 select("peer").onchange = () => update({ peer: select("peer").value });
 function mark(event: Event) {
   if (event.target instanceof Element)
-    return event.target.closest<SVGElement>("[data-port],[data-year]")?.dataset;
+    return event.target.closest<SVGElement>(
+      "[data-port],[data-year],[data-example]",
+    )?.dataset;
 }
 plot.onpointerover = (event) => {
   const target = mark(event);
@@ -298,7 +298,11 @@ plot.onpointerover = (event) => {
   const point =
     target?.year &&
     current.history.find((item) => item.year === Number(target.year));
-  if (row) inspect.textContent = readout(row);
+  if (target?.example !== undefined && current.example)
+    inspect.textContent =
+      current.example.map((r) => name(r) + " " + share(r.overall)).join(" / ") +
+      " overall";
+  else if (row) inspect.textContent = readout(row);
   else if (point && point.summary) {
     const pair = directions(point.summary);
     inspect.textContent = `${point.year} · ${pair.arriving} arriving · ${pair.departing} departing`;

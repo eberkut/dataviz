@@ -62,6 +62,7 @@ test("the collection opens a breakdown with selectable countries and contributio
   page,
 }) => {
   await page.goto("./");
+  await expect(page.locator("article.label")).toContainText("€50.14");
   await page.getByRole("link", { name: "Explore The Second Label" }).click();
   await expect(page.locator("#view-tools")).toBeVisible();
   await page.locator('#chart [data-producer="AT"]').click();
@@ -265,6 +266,42 @@ test("compare all industries and return to the chart without losing keyboard foc
   await expect(page.locator('#accounts [data-country="AT"]')).toBeInViewport();
 });
 
+test("adding the comparison strips keeps keyboard focus in view", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(route + "?pin=ES&cut=direct");
+  const row = page.locator("#strip-RO");
+  await row.press("Enter");
+  await expect(page.locator("#paired")).toBeVisible();
+  await expect(row).toBeFocused();
+  await expect(row).toBeInViewport({ ratio: 1 });
+});
+
+test("enlarged text keeps the example answer in sight", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(route);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  await page.locator("#example").press("Enter");
+  await expect(page.locator("#answer")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('button[data-cut="direct"]')).toBeInViewport();
+});
+
+test("the pinned comparison stays in sight and the worked example names its industry", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(route);
+  await page.locator("#example").click();
+  await expect(page.locator("#paired")).toBeInViewport({ ratio: 1 });
+  await page.locator("#industry").selectOption("C21");
+  await page.locator('[data-cut="withinEU"]').click();
+  await expect(page.locator("#paired b")).toHaveText(["€83.14", "€83.28"]);
+  await expect(page.locator("#illustration")).toContainText(
+    "motor vehicles (2024)",
+  );
+});
+
 test("the boundary moves through the same accounts and the pair survives Connections", async ({
   page,
 }) => {
@@ -273,6 +310,8 @@ test("the boundary moves through the same accounts and the pair survives Connect
   await expect(page.locator("#notice")).toBeHidden();
   await expect(page.locator("#example")).toBeInViewport();
   await page.locator("#example").press("Enter");
+  await expect(page.locator("#scope")).toBeInViewport();
+  await expect(page.locator("#question")).toContainText("suppliers");
   const rows = page.locator(".strip");
   const order = await rows.evaluateAll((nodes) =>
     nodes.map((n) => n.getAttribute("data-producer")),

@@ -38,7 +38,7 @@ export const name = (row: Row) => row.name + " · " + row.country;
 // Publisher-supplied labels only appear in text nodes.
 
 export const exampleLabel = (a: Row, b: Row) =>
-  `Compare ${name(a)} and ${name(b)} →`;
+  `Similar empty shares, opposite directions. Compare ${name(a)} and ${name(b)} →`;
 
 export function sample(s: Selection) {
   const size = s.state.history ? s.panelSize : s.rows.length;

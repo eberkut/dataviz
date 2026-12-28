@@ -1,6 +1,6 @@
 import { escapeText } from "../../lib/markup";
 import { crossover, type Selection } from "./model";
-import { directions, readout } from "./view";
+import { directions, name, readout } from "./view";
 
 export const ink = "#10374a";
 export const sea = "#137375";
@@ -31,7 +31,7 @@ function plot(
     </g>`;
   }).join("");
   const frame = (marks: string) => {
-    const h = height + (timeline ? 55 : 28);
+    const h = height + (timeline ? 55 : 32);
     // With no measured viewport, stretch only the marks. Axis labels stay at 12px.
     if (!width)
       return `<svg class="static-quay" aria-hidden="true" focusable="false" width="100%" height="${h}" fill="${ink}" font-family="monospace" font-size="12">${grid}
@@ -42,12 +42,16 @@ function plot(
 }
 
 export function quay(
-  { rows, summary, port, peer, state }: Selection,
+  { rows, summary, port, peer, state, example }: Selection,
   width?: number,
 ) {
   if (!summary) return "";
   const { left, right, height, top, bottom, y, frame } = plot(width, false);
   const span = Math.min(right - left, rows.length * 120);
+  const suggestion = !port && width ? example : null;
+  const [first, second] = suggestion ?? [];
+  let firstX = 0;
+  let secondX = 0;
   let edge = (left + right - span) / 2;
   const marks = rows
     .map((row) => {
@@ -65,24 +69,44 @@ export function quay(
       const tick = `M${px(w * 0.12)} ${y(row.overall)}h${px(w * 0.76)}`;
       const high = y(Math.max(row.arriving, row.departing));
       const low = y(Math.min(row.arriving, row.departing));
+      if (row === first) firstX = x + size / 2;
+      if (row === second) secondX = x + size / 2;
       const selected = row === port || row === peer;
-      const marker = row === port ? top : bottom;
-      const direction = row === port ? -1 : 1;
       return `<g data-port="${row.code}" transform="translate(${px(x)} 0)">
       <title>${escapeText(readout(row))}</title>
-      <rect class="berth" y="${top}" width="${px(size)}" height="${height}" fill-opacity="${selected ? 0.12 : 0}"/>
+      <rect class="berth" y="${top}" width="${px(size)}" height="${height}" fill-opacity="${selected || row === first || row === second ? 0.12 : 0}"/>
       <g transform="translate(${px(inset)} 0)">
         ${state.split ? `<rect y="${high}" width="${w}" height="${px(low - high)}" fill="${row.gap > 0 ? sea : "url(#outbound)"}"/>` : ""}
         <path d="${tick}" stroke="${paper}" stroke-width="5"/>
         <path d="${tick}" stroke="${ink}" stroke-width="3"/>
       </g>
-      ${selected ? `<path transform="translate(${px(size / 2)} ${marker}) scale(1 ${direction})" d="M0 0l-5 9h10Z"/>` : ""}
+      ${selected ? marker(size / 2, row === port) : ""}
     </g>`;
     })
     .join("");
+
+  function marker(x: number, above: boolean, label = "") {
+    const start = x < (left + right) / 2;
+    const space = (start ? right - x : x - left) - 9;
+    const caption =
+      label && label.length * 8 <= space
+        ? `<text x="${start ? 9 : -9}" y="${above ? -3 : 12}" text-anchor="${start ? "start" : "end"}" font-weight="bold">${escapeText(label)}</text>`
+        : "";
+    return `<g transform="translate(${px(x)} ${above ? top : bottom})">${caption}<path transform="scale(1 ${above ? -1 : 1})" d="M0 0l-5 9h10Z"/></g>`;
+  }
+
+  // At traffic scale two small ports can occupy the same pixel.
+  let pins = "";
+  if (suggestion) {
+    const [a, b] = suggestion.map(name);
+    pins =
+      Math.abs(firstX - secondX) < 1
+        ? marker((firstX + secondX) / 2, true, a + " / " + b)
+        : marker(firstX, true, a) + marker(secondX, false, b);
+  }
   return frame(`<defs><pattern id="outbound" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
     <rect width="6" height="6" fill="${rust}"/><path d="M0 0V6" stroke="${paper}" stroke-width="2" opacity=".55"/>
-  </pattern></defs>${marks}`);
+  </pattern></defs>${marks}${suggestion ? `<g data-example="">${pins}</g>` : pins}`);
 }
 
 export function tide(selection: Selection, width = 1120) {

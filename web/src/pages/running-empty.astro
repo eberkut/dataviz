@@ -5,7 +5,6 @@ import ViewTools from "../components/ViewTools.astro";
 import { projectById, datasetStem, href, sourceRoot } from "../lib/registry";
 import build from "../../.prepared/build.json";
 import { data, edition, model, opening, sha256 } from "../projects/ports/data";
-import { contrast } from "../projects/ports/model";
 import { floors } from "../projects/ports/state";
 import {
   exampleLabel,
@@ -20,7 +19,7 @@ import { quay } from "../projects/ports/charts";
 import "../projects/ports/ports.css";
 
 const project = projectById("ports");
-const example = contrast(opening.rows);
+const { example } = opening;
 const period = edition.replace("-", "–");
 const source = sourceRoot(build.revision);
 ---

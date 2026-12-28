@@ -68,7 +68,7 @@ function initial(data: Data) {
    <span class="race-unit" aria-hidden="true">Gbps</span>
    ${presets.map((n) => `<button type="button" data-link="${n}" aria-pressed="${n === opening.mbps}" aria-label="${n === "uncapped" ? "No cap" : n / 1000 + " Gbps"}">${n === "uncapped" ? "No cap" : n / 1000 + "<span> Gbps</span>"}</button>`).join("")}</div>
  </fieldset>
- <div class="race-answer" id="race-result" role="status"><h2>${title}</h2><p>${reason}</p></div>
+ <div class="race-answer" id="race-result" role="status" tabindex="-1"><h2>${title}</h2><p>${reason}</p></div>
  <div class="race-stage">
   <div class="race-sources">${readout(r)}</div>
   <div><div class="race-plot">${plot(r, 675)}${plot(r, 350)}</div>
@@ -180,9 +180,9 @@ const mount: Experiment["mount"] = (root, data, commit) => {
         " MB";
       tie.onclick = () => {
         change({ mb: target });
-        const cross = get("#race-cross");
-        cross.tabIndex = -1;
-        cross.focus({ preventScroll: true });
+        const verdict = get("#race-result");
+        verdict.focus({ preventScroll: true });
+        verdict.scrollIntoView({ block: "start" });
       };
     }
     for (const id of ["below", "above"]) {

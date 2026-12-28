@@ -8,7 +8,7 @@ import {
   type Metal,
   type State,
 } from "./model";
-import { exact, share, tonnes } from "./format";
+import { exact, furnitureNote, share, tonnes } from "./format";
 
 const oreNames = {
   copper: "Copper",
@@ -95,7 +95,7 @@ export function overview(data: Data, s: State) {
     )
     .join("");
   return {
-    intro,
+    intro: s.metal === "gold" ? intro + " " + furnitureNote : intro,
     leadCount: incomplete ? null : leadCount,
     leader: incomplete ? null : categories[best.code].toLowerCase(),
     chart,

@@ -387,12 +387,41 @@ test("extended names and open tables fit on small screens", async ({
   ).toBeLessThanOrEqual(320);
 });
 
+test.describe("suggested port labels", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("the labels open the suggested contrast and columns find the closest share", async ({
+    page,
+  }) => {
+    await page.goto(route + "?year=2022");
+    const annotations = page.locator("#quay [data-example] text");
+    const pair = page.locator("#comparison h3");
+    for (const label of ["Lübeck", "Burgas"]) {
+      const annotation = annotations.filter({ hasText: label });
+      await annotation.tap();
+      await expect(pair).toHaveText(["Lübeck · DE", "Burgas · BG"]);
+      await page.goBack();
+    }
+    await page.locator('#quay [data-port="BG_0BGBOJ"] .berth').click();
+    await expect(pair).toHaveText(["Burgas · BG", /Fredericia/]);
+  });
+});
+
 test("a pinned comparison exports both directions as visible PNG marks", async ({
   page,
 }) => {
   await page.goto(route);
   const example = page.locator("#example");
   await expect(example).toBeInViewport();
+  const quay = page.locator("#quay svg");
+  const bottom = await quay
+    .locator("text")
+    .filter({ hasText: "Caniçal" })
+    .boundingBox();
+  const bounds = await quay.boundingBox();
+  expect(bottom!.y + bottom!.height).toBeLessThanOrEqual(
+    bounds!.y + bounds!.height,
+  );
   await example.click();
   const pair = page.locator("#comparison");
   await expect(pair).toContainText("Alicante");

@@ -53,6 +53,7 @@ test("a single in-flight download respects Back and later choices", async ({
   await page.goto(route);
   await page.locator("#industry").selectOption("C26");
   await expect(page.locator("#status")).toContainText("Loading");
+  await expect(page.locator("#example")).toBeHidden();
   await page.goBack();
   await expect(page.locator("#load")).toBeHidden();
   await page.locator("#year").selectOption("2022");

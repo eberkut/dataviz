@@ -153,7 +153,7 @@ input[type="range"] {
   }
   @container (width >= 600px) {
     body:not([data-ready]) #quay {
-      min-height: 318px;
+      min-height: 322px;
     }
   }
 }
@@ -224,6 +224,7 @@ input[type="range"] {
   width: calc(100% - 44px);
   overflow: visible;
 }
+#plot [data-example],
 #plot [data-port],
 #plot [data-year] {
   cursor: pointer;
