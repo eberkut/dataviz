@@ -3,6 +3,7 @@ import {
   credit,
   weekReference,
   descriptions,
+  limitLabel,
   showKey,
   euro,
   formats,
@@ -167,11 +168,12 @@ function card(wheel: SVGSVGElement, data: Data, state: State, digest: string) {
   paragraph(context, 26);
   if (state.matched && result.total) {
     y += 14;
-    paragraph("Une colonne par semaine commune · en vert, dans le budget", 25);
+    const limit = limitLabel(state.premium).toLowerCase();
+    paragraph("Une colonne par semaine commune · en vert, " + limit, 25);
     const pair = pairedWeeks(data, state);
     const column = pair.common.findIndex((w) => w.date === state.thursday);
     const { rows, joined, both } = pair.withinBudget(state.premium);
-    const overlap = `Les deux formats dans le budget · ${both}/${joined.length}`;
+    const overlap = `Les deux formats ${limit} · ${both}/${joined.length}`;
     description.append(" " + overlap + ".");
     const step = Math.min(50, 795 / joined.length);
     for (const { label, marks, count } of rows) {

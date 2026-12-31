@@ -14,7 +14,7 @@ import {
   firstYear,
   leaderChanges,
 } from "../projects/materials/model";
-import { overview } from "../projects/materials/view";
+import { excavation, overview } from "../projects/materials/view";
 import "../projects/materials/materials.css";
 import "../projects/materials/history.css";
 import "../projects/materials/national.css";
@@ -39,17 +39,13 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
 });
 ---
 
-<Page path={project.slug} title={project.title} description={project.question}>
+<Page path={project.slug} title={project.title} description={project.headline}>
   <Snapshot data={data} sha256={sha256} />
   <div class="ore-heading">
     <div>
       <p class="eyebrow">{project.title}</p>
-      <h1 id="question">{project.question}</h1>
-      <p>
-        Follow the ore mined worldwide for what the EU buys and builds. In{" "}
-        {latest}, {opening.leader} led overall but ranked first for only{" "}
-        {opening.leadCount} of the 12 ore categories.
-      </p>
+      <h1 id="question">{project.headline}</h1>
+      <p id="excavation">{excavation(data, initial)}</p>
     </div>
     <img src={href(project.image)} alt="" width="640" height="304" />
   </div>
@@ -128,7 +124,7 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
 
     <aside class="ore-example" aria-labelledby="gold-title">
       <div>
-        <h3 id="gold-title">How much gold goes into furniture?</h3>
+        <h3 id="gold-title">Why is furniture listed under gold?</h3>
         <p>
           Eurostat gives no separate figure for furniture. It groups furniture
           with other manufactured goods, including jewellery. Together they
@@ -143,7 +139,7 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
     </aside>
     <div class="history-heading">
       <div>
-        <h2>Did the same uses always lead?</h2>
+        <h2>The leading uses over time</h2>
         <p>
           In {steady} of the {individual.length} ore categories, the same use
           led every year from {firstYear} to {latest}.
@@ -178,7 +174,7 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
       </aside>
     )}
     <label class="enhance pick-use" hidden>
-      Explore a final use
+      Final use
       <select id="category">
         {Object.entries(categories)
           .sort((a, b) => a[1].localeCompare(b[1], "en"))
@@ -217,8 +213,7 @@ const retrieved = new Date(data.retrieved).toLocaleDateString("en-GB", {
       <div id="country-summary"></div>
       <button id="contrast-country"></button>
       <p class="group-note">
-        Eurostat fills gaps in the source data by imputation. Values marked
-        “imputed” include those adjustments.
+        Eurostat estimated the missing values marked “imputed”.
       </p>
     </div>
     <div id="country-chart"></div>

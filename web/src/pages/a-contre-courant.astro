@@ -13,13 +13,13 @@ const project = projectById("water");
 const source = sourceRoot(build.revision);
 ---
 
-<Page path={project.slug} title={project.title} description={project.question}>
+<Page path={project.slug} title={project.title} description={project.headline}>
   <Snapshot data={data} sha256={sha256} />
   <div class="mast">
     <h1>À contre-courant</h1>
     <p>
-      Une partie de l’eau prélevée retourne au milieu naturel. Que devient le
-      reste&nbsp;?
+      La part de l’eau prélevée qui retourne au milieu naturel varie selon les
+      usages et les saisons.
     </p>
   </div>
   <div id="controls" class="bar" inert>
@@ -87,13 +87,6 @@ const source = sourceRoot(build.revision);
         2020, une année particulièrement sèche. Les volumes mensuels sont des
         estimations. Ils ne mesurent ni le débit des cours d’eau ni les réserves
         disponibles.
-      </p>
-      <p>
-        L’eau consommée s’évapore, passe dans les plantes puis dans l’air ou
-        entre dans la composition des produits. L’irrigation explique une grande
-        partie du pic estival. Dans 24 bassins, plus de la moitié de la
-        consommation annuelle se concentre entre juin et août. Si on retire
-        l’irrigation du calcul, aucun bassin ne dépasse ce seuil.
       </p>
       <p>
         La somme des volumes estimés dans les 40 bassins donne le total

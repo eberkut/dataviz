@@ -68,6 +68,11 @@ button.primary {
 button.primary:hover {
   background: #324371;
 }
+:is(.still-actions, .race-controls) button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 3px 0 var(--gold);
+}
 button:disabled {
   opacity: 0.7;
   cursor: default;

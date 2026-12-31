@@ -151,6 +151,10 @@ function comparison(s: Selection) {
   const { current, profile, counts, state } = s;
   const count = counts[state.month - 1];
   const content = state.view === "almanach" ? almanac(s) : basins(s);
+  const tally =
+    count.eligible === count.uncertain
+      ? `Sens de l’écart indéterminé dans les ${count.eligible} bassins comparables.`
+      : `${count.eligible} bassins comparables · part plus élevée pour la consommation (${count.higher}) · indéterminé (${count.uncertain})`;
   return {
     height: 246 + content.height,
     svg: `<text y="29">Chaque part rapporte le volume du mois à son propre total annuel. Volumes en millions de m³ (Mm³).</text>
@@ -165,17 +169,17 @@ function comparison(s: Selection) {
           : `<text x="320" y="93">${missing}</text>`
       }
       <text x="320" y="139" font-size="17">${shareComparison(current)}</text>
-      <text y="166" font-weight="bold">${count.eligible} bassins comparables · part plus élevée pour la consommation (${count.higher}) · indéterminé (${count.uncertain})</text>
+      <text y="166" font-weight="bold">${tally}</text>
       <text y="202">Part plus élevée pour les prélèvements (${count.lower}) · égalité publiée (${count.equal}) · total annuel nul (${count.zero}) · usage non renseigné (${count.missing})</text>
       <text y="230" font-size="17">* Sens de l’écart incertain : l’arrondi des volumes mensuels peut suffire à expliquer la différence entre les parts.</text>
       <g transform="translate(0 246)">${content.svg}</g>`,
   };
 }
 
-const questions = {
-  partage: "Sur 100 litres prélevés, combien sont consommés ?",
-  almanach: "Quel poids a chaque mois dans les volumes annuels ?",
-  bassins: "Comment les saisons de l’eau varient-elles d’un bassin à l’autre ?",
+const titles = {
+  partage: "Consommation et retour au milieu naturel",
+  almanach: "La part de chaque mois dans les volumes annuels",
+  bassins: "Les saisons de l’eau dans les 40 bassins",
 };
 
 export function chart(s: Selection, url: string, digest: string) {
@@ -191,7 +195,7 @@ export function chart(s: Selection, url: string, digest: string) {
     <g transform="translate(50 0)" font-family="Arial,sans-serif" font-size="20" fill="#102e48">
       <text y="70" font-size="62" ${display}>À contre-courant</text>
       <text x="1100" y="64" text-anchor="end" letter-spacing="3">FRANCE  /  2020</text>
-      <text y="121" font-size="32" font-family="Georgia,serif">${questions[state.view]}</text>
+      <text y="121" font-size="32" font-family="Georgia,serif">${titles[state.view]}</text>
       <text y="171" font-size="26" fill="${azure}" font-weight="bold">${selection}</text>
       <path d="M0 195H1100" stroke="${rule}"/>
       <g transform="translate(0 210)">${content.svg}</g>

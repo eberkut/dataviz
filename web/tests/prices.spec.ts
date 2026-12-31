@@ -83,9 +83,15 @@ test("the premium control stays under a stationary finger", async ({
   page,
   browserName,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await openPrices(page);
-  for (const matched of [true, false]) {
+  for (const [width, month, matched] of [
+    [390, "6", true],
+    [390, "6", false],
+    [1200, fixtures ? "6" : "5", true],
+    [1440, fixtures ? "6" : "5", true],
+  ] as const) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
+    await page.locator("#mois").selectOption(month);
     await page.locator("#commun").setChecked(matched);
     await page.locator("#prime").fill("0");
     const more = page.locator("#more");
@@ -93,8 +99,9 @@ test("the premium control stays under a stationary finger", async ({
     const box = await more.boundingBox();
     if (!box) throw Error("Missing premium control");
     const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2 + 5;
+    const y = box.y + box.height / 2;
     for (let i = 0; i < 5; i++) {
+      expect((await more.boundingBox())!.y).toBeCloseTo(box.y, 0);
       if (browserName === "webkit") await page.touchscreen.tap(x, y);
       else await page.mouse.click(x, y);
     }
@@ -506,10 +513,17 @@ for (const missing of ["vrac", "filet"] as const) {
     );
     const summary = page.locator("#summary");
     await expect(summary).toHaveText(
-      new RegExp(
-        `^Aucune semaine comparable en ${missing}\\. .*0,25 €/kg.* ${count} semaines? sur ${quotes.length} en ${other}`,
-      ),
+      new RegExp(`^Aucune semaine comparable en ${missing}\\. `),
     );
+    await expect(summary).toContainText("0,25 €/kg");
+    await expect(summary).toContainText("en " + other);
+    const result =
+      quotes.length === 1
+        ? "la seule semaine comparable"
+        : count === 0 || count === quotes.length
+          ? `${quotes.length} semaines comparables`
+          : `${count} semaine${count > 1 ? "s" : ""} sur ${quotes.length}`;
+    await expect(summary).toContainText(result);
     await expect(page.locator("#count")).toHaveText("—");
     const image = await download(page, "#svg", "svg");
     const text = await page.evaluate((source) => {

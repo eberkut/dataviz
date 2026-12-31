@@ -31,9 +31,9 @@ export const labels: Record<Part, string> = {
   away: "Outside EU",
 };
 export const cuts = {
-  direct: "Producer",
-  domestic: "Home country",
-  withinEU: "EU",
+  direct: "Producer only",
+  domestic: "All domestic firms",
+  withinEU: "All EU firms",
 };
 export type Cut = keyof typeof cuts;
 export const orders = {

@@ -10,10 +10,12 @@ import { chart } from "./export";
 import { crossover, countryName, createModel, parseSnapshot } from "./model";
 import { parameters, parseState, type State } from "./state";
 import {
+  area,
   comparison,
   exampleLabel,
   directions,
   finding,
+  introduction,
   name,
   quarters,
   readout,
@@ -137,13 +139,11 @@ function render() {
     ...model.countries(s.scope).map((c) => new Option(countryName(c), c)),
   );
   select("country").value = s.country;
-  const area = s.country
-    ? countryName(s.country)
-    : s.scope === "eu"
-      ? "EU countries"
-      : "All reporting countries";
+  const lead = get("intro");
+  lead.innerHTML = introduction(current);
+  lead.hidden = !lead.textContent;
   get("selection").textContent =
-    area +
+    area(s) +
     " · " +
     (s.floor ? volume(s.floor) + "+ TEU" : "All sizes") +
     " · " +

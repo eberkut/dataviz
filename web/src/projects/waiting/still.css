@@ -258,11 +258,6 @@ button.still-board {
 .still-map p {
   margin-top: 0.45rem;
 }
-.still-actions button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow: 0 3px 0 var(--gold);
-}
 
 .still-edit {
   text-align: center;
@@ -275,7 +270,6 @@ button.still-board {
   font-size: 1.05rem;
   font-weight: 700;
 }
-#still-choice:not(:empty),
 #still-compare {
   margin-top: 0.65rem;
 }

@@ -15,11 +15,6 @@ import { labels, parts, industries, type State } from "./state";
 export function scope({ industry, year }: State) {
   return industries[industry] + " · " + year;
 }
-export function question({ view }: Pick<State, "view">) {
-  return view === "fold"
-    ? "Where is the value created?"
-    : "Which foreign countries contribute most?";
-}
 export function heading({ producer }: Selection) {
   return producer ? country(producer.code) : "Average across 27 countries";
 }

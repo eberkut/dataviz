@@ -173,11 +173,11 @@ rules, calculation, visual design and refresh schedule.
    an edition. Use [shared storage](../src/dataviz/storage.py) for path checks, digests and
    replacement. If a publisher supplies updates, give acquisition its own job that produces a review
    candidate.
-3. Add the slug, language, title, question, image, preview and fixture notice to the
+3. Add the slug, language, title, headline, image, preview and fixture notice to the
    [route registry](../web/src/lib/projects.json). Put the model, controls, styles and teaser in
    `web/src/projects/<id>/`. The [homepage](../web/src/pages/index.astro) loads `Teaser.astro` for
    each active ID in registry order. Include
-   [ProjectLinks](../web/src/components/ProjectLinks.astro) in the teaser so readers can open the
+   [ProjectCard](../web/src/components/ProjectCard.astro) in the teaser so readers can open the
    story or go straight to its sources. The registry also drives the sitemap, downloads, cold-load
    tests and Lighthouse URLs.
 4. Compose `web/src/pages/<slug>.astro` with [Page](../web/src/layouts/Page.astro) and Snapshot.

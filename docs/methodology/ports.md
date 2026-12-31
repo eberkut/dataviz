@@ -38,9 +38,9 @@ The opening selection includes 71 ports in 20 EU countries that each handled at 
 100,000 TEU in 2025, counting arrivals and departures together. At 31 ports the two
 empty shares differ by at least 20 percentage points in either direction.
 
-- **Equal ports** averages the individual percentages separately for arrivals, departures
-  and overall traffic. A small port has the same influence as a large one.
-- **By traffic** sums the counts across ports before dividing. Each port's width shows
+- **Each port counts equally**. Average the individual percentages separately for arrivals,
+  departures and overall traffic. A small port has the same influence as a large one.
+- **Weight by traffic**. Sum the counts across ports before dividing. Each port's width shows
   total traffic. Only arrivals contribute to the pooled arrival share, and only departures
   contribute to the departure share.
 
@@ -91,8 +91,13 @@ The download contains 1,693 complete port-years. HaminaKotka (FI) meets the quar
 but Eurostat reports 575,112 TEU in 2025 against 610,419 for international traffic alone in
 [Statistics Finland table 12iz](https://pxdata.stat.fi/PXWeb/pxweb/en/StatFin/StatFin__uvliik/12iz.px)
 (port FIKTK, both directions, all traffic types). The Finnish figure is higher in every year
-examined. The difference remains unexplained. Excluding this port leaves 234 selectable
-codes across the period and 181 in 2025 across all reporting areas with no traffic minimum.
+examined. The difference remains unexplained.
+
+This is a judgement call. The discrepancy at HaminaKotka spans the entire series, so we
+exclude the port from comparisons. At Ravenna the conflicting evidence concerns two years.
+Keeping Eurostat’s figures avoids dropping the port from the fixed panel or mixing sources.
+Excluding HaminaKotka leaves 234 selectable codes across the period and 181 in 2025 across all
+reporting areas with no traffic minimum.
 
 The EU filter uses the same 27 countries throughout, including their reporting territories.
 The wider selection also includes Norway, Türkiye and UK records through 2019. In 2022

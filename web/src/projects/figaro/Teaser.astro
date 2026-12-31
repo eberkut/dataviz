@@ -1,8 +1,8 @@
 ---
-import ProjectLinks from "../../components/ProjectLinks.astro";
-import { href, type Project } from "../../lib/registry";
+import ProjectCard from "../../components/ProjectCard.astro";
+import type { Project } from "../../lib/registry";
 import { opening } from "./data";
-import { money } from "./model";
+import { byOutput } from "./weighting";
 interface Props {
   project: Project;
 }
@@ -10,37 +10,26 @@ const { project } = Astro.props;
 ---
 
 <article class="feature label" lang={project.lang}>
-  <div class="illustration">
-    <img src={href(project.image)} alt={project.alt} width="640" height="304" />
-  </div>
-  <div class="story">
-    <p class="eyebrow">{project.title}</p>
-    <h2>{project.question}</h2>
+  <ProjectCard {project}>
     <p>
-      In 2024, foreign suppliers added an average of{" "}
-      {money(opening.mean.eu + opening.mean.away)} per €100 of final demand for
-      motor vehicles. Each of the 27 EU countries counts equally.
+      For every €100 of final demand for motor vehicles, the domestic
+      contribution averaged €{Math.round(opening.mean.domestic)} across EU
+      countries in 2024. Weighting countries by output raised it to €
+      {Math.round(byOutput(opening.rows).domestic)}.
     </p>
-    <small>Eurostat FIGARO · 2022–2024 · Modelled estimates</small>
-    <ProjectLinks project={project} />
-  </div>
+    <small>Eurostat FIGARO · 27 EU countries · 2022–2024 estimates</small>
+  </ProjectCard>
 </article>
 <style>
   .label {
     --ink: #fff1df;
+    --art: var(--paper);
     --paper: #281b35;
     --red: #fc917f;
-    --explore-hover: #edc463;
     background: var(--paper);
     color: var(--ink);
   }
   small {
     color: #ead6e6;
-  }
-  .label :global(.primary) {
-    color: var(--paper);
-  }
-  .illustration {
-    background: #281b35;
   }
 </style>

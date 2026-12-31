@@ -16,7 +16,7 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
 <Page
   path={slug}
   title={title}
-  description="A field guide to waiting for coding agents. Replay recorded runs and decide when to stop, wait or try again."
+  description="Three experiments replay recorded coding tasks. When would you stop, wait or try again?"
 >
   <section class="deck">
     <div>
@@ -25,7 +25,9 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
         <br />
         There Yet?
       </h1>
-      <p class="subtitle">A field guide to waiting for coding agents.</p>
+      <p class="subtitle">
+        Three replays of coding tasks. You decide when to stop.
+      </p>
     </div>
     <img src={href(project.image)} width="640" height="480" alt="" />
   </section>
@@ -35,7 +37,7 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       <h2>Rewind</h2>
       <p>
         With a 25-step limit, {passing} of {data.rewind.mini.length} runs would
-        pass the tests. Some fail again later. When would you stop the agent?
+        pass the tests. Some fail again later.
       </p>
       <b aria-hidden="true">→</b>
     </a>
@@ -43,8 +45,8 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       <span>02</span>
       <h2>First Isn’t Always Best</h2>
       <p>
-        The first of five solutions is ready. Is it worth waiting for more? Try
-        choosing with and without a way to test them.
+        Five attempts at one task, replayed as if they started together. Is it
+        worth waiting for a better answer?
       </p>
       <b aria-hidden="true">→</b>
     </a>
@@ -61,11 +63,8 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
   <section id="sources" class="prose">
     <h2>Sources and methods</h2>
     <p>
-      Each experiment replays recorded attempts. A pass means the benchmark
-      accepted the result. In Rewind, you can see grades the agent never saw. In
-      the race, you set a deadline before seeing which solutions passed. In
-      Still Running? you decide whether to restart before you see the pass
-      rates.
+      A pass means the benchmark accepted the result. A passing patch can still
+      have defects.
     </p>
     <p>
       Rewind uses 1,000 Qwen3-Coder runs on SWE-bench Verified from{" "}
@@ -91,10 +90,7 @@ const { passing } = playback(data.rewind, position(new URLSearchParams()));
       {data.race.groups.toLocaleString("en-US")} groups had exactly five
       attempts with distinct finish times and usable grades.
     </p>
-    <p>
-      Independent analysis · {editionLabel}. All three experiments run on this
-      device. No prompts or conversations are included.
-    </p>
+    <p>{editionLabel} edition. The data contain no prompts or conversations.</p>
     <p>
       <a href={source + "docs/methodology/waiting.md"}>
         Calculations and exclusions

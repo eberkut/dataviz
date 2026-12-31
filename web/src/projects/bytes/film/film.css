@@ -154,7 +154,8 @@
   margin-top: 24px;
   color: var(--muted);
 }
-.film .film-explain p {
+.film .film-explain p,
+.film details p {
   max-width: 76ch;
   margin: 0 0 13px;
   line-height: 1.52;

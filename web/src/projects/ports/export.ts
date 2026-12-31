@@ -1,7 +1,7 @@
 import { escapeText } from "../../lib/markup";
 import { ink, sea, rust, quay, tide } from "./charts";
-import { countryName, crossover, type Row, type Selection } from "./model";
-import { directions, focus, name, sample, share, volume } from "./view";
+import { crossover, type Row, type Selection } from "./model";
+import { area, directions, focus, name, sample, share, volume } from "./view";
 
 function pin(row: Row, first: boolean, y: number) {
   const pair = directions(row);
@@ -37,11 +37,7 @@ export function chart(selection: Selection, url: string, digest: string) {
   const primary = directions(rates);
   const secondary = directions(alternative);
   const period = history[0].year + "–" + history.at(-1)!.year;
-  const region = state.country
-    ? countryName(state.country)
-    : state.scope === "eu"
-      ? "EU countries"
-      : "All reporting countries";
+  const region = area(state);
   const size = state.floor
     ? "At least " + volume(state.floor) + " TEU per port"
     : "All port sizes";
@@ -59,7 +55,7 @@ export function chart(selection: Selection, url: string, digest: string) {
     <rect width="1200" height="151" fill="#d9eae8"/>
     <g fill="${ink}" font-family="Arial,sans-serif" font-size="20" transform="translate(50 0)">
       <text y="74" font-family="Georgia,serif" font-size="62" font-weight="bold">Running <tspan fill="${rust}" font-style="italic">Empty</tspan></text>
-      <text y="120" font-family="Georgia,serif" font-size="28">How much container traffic travels empty?</text>
+      <text y="120" font-family="Georgia,serif" font-size="28">Empty shares of container traffic</text>
       <text x="1100" y="60" font-family="monospace" text-anchor="end">dataviz / ${state.history ? period : state.year}</text>
       <text x="1100" y="118" text-anchor="end" font-weight="bold" font-size="26">${sample(selection)}</text>
       <text y="190" font-weight="bold">${escapeText(region)} · ${size} · ${state.history ? "Same ports throughout " + period : "Four complete quarters in " + state.year}</text>
@@ -91,10 +87,10 @@ export function chart(selection: Selection, url: string, digest: string) {
       ${details.map((row, index) => pin(row, index === 0, 876 + index * 122)).join("")}
       <g transform="translate(0 ${footer})">
         <path d="M0 0H1100" stroke="${ink}"/>
-        <text y="36">TEU = twenty-foot equivalent unit. All partners, including domestic traffic. HaminaKotka excluded.</text>
+        <text y="36">TEU = twenty-foot equivalent unit. Domestic and international traffic. HaminaKotka excluded.</text>
         <text y="72">Eurostat maritime statistics · ${period} · SHA-256 ${escapeText(digest.slice(0, 12))}</text>
         <text y="104">Author’s calculations. Eurostat is not responsible for these results or their interpretation.</text>
-        <text y="145" font-weight="bold">Explore this selection</text>
+        <text y="145" font-weight="bold">Link to this selection</text>
         ${link.map((line, i) => `<text font-family="monospace" font-size="17" y="${174 + i * 24}">${escapeText(line)}</text>`).join("")}
       </g>
     </g>

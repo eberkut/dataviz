@@ -1,0 +1,79 @@
+---
+import { href, type Project } from "../lib/registry";
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const english = project.lang === "en";
+const url = href(project.slug);
+const sources = english ? "Sources and methods" : "Sources et méthode";
+---
+
+<a class="cover" href={url} aria-labelledby={project.id}>
+  <img src={href(project.image)} alt={project.alt} />
+  <h2 id={project.id}>
+    <span class="eyebrow">
+      {project.title} <span aria-hidden="true">↗</span>
+    </span>
+    {project.headline}
+  </h2>
+</a>
+<div class="story">
+  <slot />
+  <a
+    class="sources"
+    href={url + "#sources"}
+    aria-label={sources + " · " + project.title}
+  >
+    {sources}
+  </a>
+</div>
+
+<style>
+  .cover {
+    text-decoration: none;
+  }
+  .cover img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2.1;
+    object-fit: var(--fit, contain);
+    background: var(
+      --art,
+      repeating-linear-gradient(90deg, #d9e3be 0 2em, #e0e9c9 2em 4em)
+    );
+  }
+  h2 {
+    padding: var(--inset) var(--inset) 0;
+    font-size: clamp(1.7rem, 3.2cqi, 2.35rem);
+  }
+  .eyebrow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font:
+      770 0.8rem/1.2 "DM Sans Variable",
+      sans-serif;
+  }
+  .eyebrow span {
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+  a:focus-visible {
+    outline-color: var(--red);
+  }
+  .story {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 0.85rem var(--inset) 0.6rem;
+    align-items: flex-start;
+  }
+  .sources {
+    padding-block: 0.65rem;
+    margin-top: auto;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+</style>

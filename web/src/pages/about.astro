@@ -15,21 +15,22 @@ import { href, repository } from "../lib/registry";
       </a>
       <h1>À propos</h1>
       <p>
-        dataviz rassemble des récits interactifs fondés sur des données
-        publiques. Chaque récit propose une première réponse. À vous de choisir
-        d’autres dates, de changer les conditions de la comparaison et de voir
-        si la conclusion tient toujours.
-      </p>
-      <h2>Données et méthodes</h2>
-      <p>
-        Chaque récit précise la date des données, leur origine, les calculs et
-        les limites de la comparaison. Vous pouvez consulter les sources et la
-        méthode depuis la <a href={href()}>collection</a>.
+        dataviz réunit des publications interactives réalisées à partir de
+        données publiques.
       </p>
       <p>
-        Les calculs se font dans votre navigateur. Le site n’utilise aucun outil
-        de mesure d’audience.
+        Une moyenne peut masquer des écarts considérables. Un résultat peut
+        s’inverser selon la période retenue ou la manière de compter. Les
+        graphiques permettent de reprendre les comparaisons et d’en essayer
+        d’autres.
       </p>
+      <p>
+        Chaque publication de la <a href={href()}>collection</a> précise ses
+        sources, ses méthodes de calcul et les limites des données. Les données
+        préparées pour le site sont disponibles sur{" "}
+        <a href={repository + "/tree/main/data"}>GitHub</a>.
+      </p>
+      <p>Le site n’utilise aucun outil de mesure d’audience.</p>
       <h2>Crédits</h2>
       <p>
         Le <a href={repository}>code source</a> est sous licence Apache-2.0. Les
@@ -44,20 +45,20 @@ import { href, repository } from "../lib/registry";
       </a>
       <h1>About</h1>
       <p>
-        dataviz is a collection of interactive stories based on public data.
-        Each story offers a first answer. You can try different dates or change
-        the terms of the comparison to see whether the conclusion still holds.
-      </p>
-      <h2>Data and methods</h2>
-      <p>
-        Each story uses a dated snapshot of the data. The sources and methods
-        linked from the <a href={href()}>collection</a> explain where the
-        numbers come from, how we calculate them and what the comparison can
-        tell us.
+        dataviz is a collection of interactive publications based on public
+        data.
       </p>
       <p>
-        The calculations run in your browser. This site uses no analytics tools.
+        An average can conceal substantial differences. A result can reverse
+        with a different time period or a different way of counting. The
+        graphics let readers revisit those comparisons and make their own.
       </p>
+      <p>
+        Each publication in the <a href={href()}>collection</a> documents its
+        sources, calculations and limitations. The data prepared for the site
+        are available on <a href={repository + "/tree/main/data"}>GitHub</a>.
+      </p>
+      <p>The site uses no analytics tools.</p>
       <h2>Credits</h2>
       <p>
         The <a href={repository}>source code</a> is available under Apache-2.0.

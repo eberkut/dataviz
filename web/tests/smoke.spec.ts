@@ -185,7 +185,7 @@ test("the published water balance sums local volumes before division", async ({
       withdrawn += input;
       consumed += use;
     }
-    await expect(page.locator("#answer .reading")).toContainText(
+    await expect(page.locator('#uses button[data-use=""] b')).toContainText(
       ((100 * consumed) / withdrawn).toFixed(2).replace(".", ","),
     );
   }
@@ -625,9 +625,9 @@ test("the published walk uses the selected station grid and a change of departur
   const story = page.locator(
     `article:has(a[href="${new URL(weather.slug, page.url()).pathname}"])`,
   );
-  const [fixed, flex] = counts(10);
-  await expect(story.locator("b")).toHaveText([
-    `${fixed} jours sur ${days.length}`,
-    `${flex} jours`,
-  ]);
+  const rainy = days.filter((starts) => !starts.every(Boolean));
+  const recovered = rainy.filter((starts) => starts.some(Boolean));
+  await expect(story.locator("b")).toHaveText(
+    `${recovered.length} de ces ${rainy.length} journées`,
+  );
 });

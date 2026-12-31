@@ -48,6 +48,7 @@ it("compares whole MB before rounding and carries the crossing into the still", 
   expect(r.crossing).toMatchObject({ mb: 67760, seconds: 246.4 });
   expect(describe(r).target).toBe(67760);
   expect(describe(r).minMbps).toBe(2791);
+  expect(describe(r).speed).toContain("about 2.79 Gbps");
   expect(r.tieMbps).toBeCloseTo(2790.993, 3);
   expect(printRace(r).graphic).toContain("89.925 GB");
   expect(printRace(r).title).toBe("Tape wins by 36.64 s.");

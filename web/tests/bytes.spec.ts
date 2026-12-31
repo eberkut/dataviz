@@ -163,7 +163,7 @@ test("phone shortcuts keep the verdict nearby and link back to its evidence", as
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(project.slug);
-  await page.getByRole("link", { name: /Compare countries/ }).click();
+  await page.getByRole("link", { name: /Compare network tests/ }).click();
   await page.locator('[data-peer="JP"]').click();
   const verdict = page.locator(".local-result");
   await expect(verdict).toBeInViewport();
@@ -183,6 +183,13 @@ test("a tape comparison carries both cartridges into the full read", async ({
 }) => {
   await page.goto(film);
   await page.getByRole("button", { name: "More tracks" }).click();
+  await expect(page.locator(".film-explain")).toContainText(
+    "8 h 20 min longer",
+  );
+  await page.getByText("Compare the specifications").click();
+  await expect(page.locator(".film details")).toContainText(
+    "Each tape occupies about 68 cm³.",
+  );
   await checkExport(page, "LTO-9");
   await page.getByRole("link", { name: /Compare full reads/ }).click();
   await expect(page.locator(".scan-selected")).toHaveCount(2);

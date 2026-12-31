@@ -29,9 +29,9 @@ const regions = new Intl.DisplayNames("en", {
 });
 export const name = (code: string) =>
   code === "GB" ? "United Kingdom" : (regions.of(code) ?? code);
-const subject = (code: string) =>
+const place = (code: string) =>
   (["GB", "NL", "US", "AE", "PH", "DO", "BS", "GM", "MV"].includes(code)
-    ? "The "
+    ? "the "
     : "") + name(code);
 export const count = (n: number) => n.toLocaleString("en-US");
 export const speed = (row: Observation, digits = 2) =>
@@ -141,15 +141,14 @@ export function compare(panel: Panel, state: State) {
   const [x, y] = leads(a[month], b[month]);
   const answer =
     x && x === y
-      ? subject(x > 0 ? pin : peer) +
-        " had faster downloads and a shorter round trip."
+      ? `Tests in ${place(x > 0 ? pin : peer)} had a higher median download speed and a shorter median round trip.`
       : [
           x
-            ? subject(x > 0 ? pin : peer) + " had faster downloads."
-            : "Download speeds tied.",
+            ? `Median download speed was higher in ${place(x > 0 ? pin : peer)}.`
+            : "Median download speeds tied.",
           y
-            ? subject(y > 0 ? pin : peer) + " had the shorter round trip."
-            : "Round-trip times tied.",
+            ? `Median round-trip time was shorter in ${place(y > 0 ? pin : peer)}.`
+            : "Median round-trip times tied.",
         ].join(" ");
   const changes = months.flatMap((_, i) =>
     i && leads(a[i], b[i]).some((v, k) => v !== leads(a[i - 1], b[i - 1])[k])
@@ -170,18 +169,7 @@ export function shortfall(places: Places, state: State) {
     .map((c) => {
       const counts = places[c].map((r) => r![0]);
       const low = Math.min(...counts);
-      return (
-        subject(c) +
-        " had " +
-        count(low) +
-        " tests in " +
-        dates[counts.indexOf(low)] +
-        ", " +
-        count(state.floor - low) +
-        " short of " +
-        count(state.floor) +
-        "."
-      );
+      return `In ${dates[counts.indexOf(low)]}, ${place(c)} had ${count(low)} tests, ${count(state.floor - low)} short of ${count(state.floor)}.`;
     })
     .join(" ");
 }

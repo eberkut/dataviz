@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { curves, illustration, params, playback, position } from "./rewind";
+import { rewind } from "../../../../data/waiting/waiting.json";
+
+it("keeps the two changes at step 42 distinct from the example timelines", () => {
+  const { values } = curves(rewind).mini;
+  expect(values.slice(41, 43)).toEqual([130, 130]);
+  const changes = rewind.mini.map(([, ...flips]) => flips);
+  expect(changes.slice(0, 8).some((flips) => flips.includes(42))).toBe(false);
+  expect(changes.filter((flips) => flips.includes(42))).toEqual([
+    [42],
+    [24, 42, 43, 47, 59],
+  ]);
+});
 
 // Include an immediate pass, a one-step recovery, a late loss and an unfinished run.
 const mini = [[1, 1], [71, 23, 31], [64, 14, 21, 23, 27, 31, 35, 54], [100]];

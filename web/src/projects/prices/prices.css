@@ -150,7 +150,7 @@
   border-radius: 1rem;
   vertical-align: middle;
 }
-.budget-key p:first-child span::before {
+.budget-key p:first-child > span::before {
   content: " · ";
 }
 .budget-key,
@@ -790,10 +790,10 @@ body:has(#fallback:not([hidden])) .enhanced {
     align-items: end;
     line-height: 1.22;
   }
-  .budget-key p:first-child span {
+  .budget-key p:first-child > span {
     display: block;
   }
-  .budget-key p:first-child span::before {
+  .budget-key p:first-child > span::before {
     content: none;
   }
   .pair-actions button {
@@ -1043,7 +1043,7 @@ body:has(#fallback:not([hidden])) .enhanced {
     color: #48614e;
   }
   #products td:last-child::before {
-    content: "Dans le budget";
+    content: "Semaines retenues";
   }
 }
 .inputs {

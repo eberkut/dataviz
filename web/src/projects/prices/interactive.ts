@@ -10,6 +10,7 @@ import {
   lastComparisonYear,
   latestObservation,
   descriptions,
+  limitLabel,
   showKey,
   nextThreshold,
   euro,
@@ -455,7 +456,7 @@ function updateLimit() {
   const loose = budget[0]!.count;
   const net = budget[1]!.count;
   const total = pair.common.length;
-  const counts = `Dans le budget · vrac\u00a0${loose}/${total} · filet\u00a0${net}/${total}`;
+  const counts = `${limitLabel(limit)} · vrac\u00a0${loose}/${total} · filet\u00a0${net}/${total}`;
   element("budget-count").textContent = counts;
   element("paired-limit").textContent =
     marker + "\n" + counts + "\nLes deux formats · " + both + "/" + total;
@@ -747,7 +748,7 @@ function updateCoverage(result: ReturnType<typeof stats>) {
     offerRecovery(independent, change);
   }
   element("budget-count").textContent = total
-    ? `Dans le budget · ${result.result}`
+    ? `${limitLabel(state.premium)} · ${result.result}`
     : state.matched
       ? "Aucune semaine commune"
       : result.result;
@@ -773,7 +774,7 @@ function updateCoverage(result: ReturnType<typeof stats>) {
     };
   }
   const gain = element("gain");
-  gain.hidden = !state.premium || !total;
+  gain.hidden = !additional;
   const format =
     state.product === "courgette"
       ? state.pack === "filet"
@@ -781,14 +782,11 @@ function updateCoverage(result: ReturnType<typeof stats>) {
         : " en vrac"
       : "";
   gain.textContent =
-    additional === 0
-      ? "Aucune semaine de plus" + format + " avec ce supplément."
-      : "Avec ce supplément, le produit français entre dans votre budget " +
-        (additional === 1
-          ? "une semaine de plus"
-          : additional + " semaines de plus") +
-        format +
-        ".";
+    (additional === 1
+      ? "Une semaine de plus"
+      : additional + " semaines de plus") +
+    format +
+    " avec ce supplément.";
 }
 
 function updateMarket(overview = false) {
@@ -952,6 +950,7 @@ function render(prior?: State) {
   premium.value = String(n);
   premium.setAttribute("aria-valuetext", euro(n));
   element("amount").textContent = euro(n);
+  element("limit-heading").textContent = limitLabel(n);
   element("story").textContent = headline(data, state);
   comparisonText("summary", summary(data, state, result));
   updateCoverage(result);

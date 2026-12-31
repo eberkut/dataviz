@@ -44,11 +44,9 @@ describe("five-way race", () => {
       ).result,
     ).toContain("first solution passed");
     expect(first.returned).toBe(1);
-    expect(first.result).toContain("It failed.");
+    expect(first.result).toContain("The first solution failed at 3:50.");
     expect(wait.returned).toBe(2);
-    expect(wait.result).toBe(
-      "You waited until 8:50. B’s passing solution arrived at 6:26, 2:23 early.",
-    );
+    expect(wait.result).toBe("B passed at 6:26, before your 8:50 deadline.");
     expect(wait.interval).toBe("E failed → B passed · +2:37");
     expect(wait.intervalWidth).toBeCloseTo(
       (100 * (386.42 - 229.687)) / wait.scale,
@@ -74,14 +72,24 @@ describe("five-way race", () => {
     ];
     expect(
       raceView(edge, { ...initial, delay: 1, decision: "reveal" }).result,
-    ).toContain("under a second late");
+    ).toContain("less than a second after the deadline");
     edge[1][1] = 1;
     expect(
       raceView(edge, { ...initial, delay: 1, decision: "wait" }).result,
-    ).toContain("right on the deadline");
+    ).toContain("on your 1:00 deadline");
     expect(
       raceView(chess, { ...initial, delay: 2, decision: "wait" }).result,
-    ).toContain("37 s late");
+    ).toContain("after your 5:50 deadline");
+  });
+  it.each([
+    [0.2, "under a second"],
+    [23, "23 s"],
+    [59.6, "1:00"],
+  ] as const)("labels a gap of %s seconds between answers", (gap, label) => {
+    const attempts: typeof chess = [...chess];
+    attempts[1] = [attempts[0][0] + gap, 1];
+    const view = raceView(attempts, { ...initial, decision: "wait" });
+    expect(view.interval).toBe("E failed → B passed · +" + label);
   });
   it("bounds and validates share parameters", () => {
     expect(

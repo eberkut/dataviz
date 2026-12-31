@@ -81,7 +81,7 @@ function controls(panels: Panel[]) {
  <div class="scroll" tabindex="0" role="region" aria-label="Coverage by minimum"><table>
  <thead><tr>${headings.map((t) => `<th scope="col">${t}</th>`).join("")}</tr></thead>
  <tbody>${panels.map((p) => `<tr><th scope="row">${count(p.floor)}</th>${[p.codes.length, p.pairs, ...p.totals, p.strong].map((n) => `<td>${count(n)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
- <p>Each pair counts once. A trade-off means the same place had faster downloads and a longer round trip every month. The last column counts trade-offs with both gaps at least 20% each month.</p></details>
+ <p>Each pair counts once. In a trade-off, one place had both the higher median speed and the longer median round trip every month. The last column counts trade-offs with both gaps at least 20% each month.</p></details>
  <details class="monthly"><summary>Monthly values for both places</summary><div class="records scroll" tabindex="0" role="region" aria-label="All monthly values"></div></details>
  <p>${source} Participation, devices, routes and servers vary.</p></div>`;
 }
@@ -133,7 +133,7 @@ const experiment: Experiment = {
             (c) =>
               `<button data-peer="${c}" aria-pressed="${state.peer === c}" aria-label="${c} · Compare with ${esc(name(c))}" title="${esc(name(c))}">${c}</button>`,
           )
-          .join("") || "No partners in this group at the current minimum.";
+          .join("") || "No other places in this group at the current minimum.";
     }
     function update(next: State) {
       const changed =
@@ -194,9 +194,9 @@ const experiment: Experiment = {
         get(".partners").hidden = !panel.rows[pin];
         get(".partners h2").textContent =
           name(pin) +
-          " and its " +
+          " compared with " +
           (panel.codes.length - 1) +
-          " partners · Nov 2025 – Oct 2026";
+          " other places · Nov 2025 – Oct 2026";
         lists = partners(panel, pin);
         group = pair?.group ?? 0;
         showGroup();

@@ -20,7 +20,6 @@ import {
   scope,
   weave,
   boundaries,
-  question,
   guide,
   answer,
   heading,
@@ -39,18 +38,23 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
 );
 ---
 
-<Page path={project.slug} title={project.title} description={project.question}>
+<Page path={project.slug} title={project.title} description={project.headline}>
   <Snapshot data={data} sha256={sha256} />
   <div class="mast">
     <h1>
       The Second <em>Label</em>
     </h1>
     <p>
-      A “Made in” label names one country. How much value do its suppliers add
-      abroad?
+      A “Made in” label names one country. How much value do producers and
+      suppliers add at home and abroad?
     </p>
   </div>
   <section aria-labelledby="question">
+    <p id="basis">
+      Each estimate starts with €100 of final demand for an industry’s goods.
+      That’s the value of goods bought for end use, before retail margins and
+      taxes on the final sale.
+    </p>
     <div class="tools enhance" hidden>
       <label>
         Industry
@@ -90,7 +94,7 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
         <p id="scope" class="eyebrow">
           {scope(opening.state)}
         </p>
-        <h2 id="question">{question(opening.state)}</h2>
+        <h2 id="question">Value added at home and abroad</h2>
         <div id="fold-tools">
           <div class="settings enhance" hidden>
             <div role="group" aria-label="Count value added by">
@@ -112,9 +116,13 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
             </label>
           </div>
           <button id="example" class="enhance" hidden>
-            Compare Austria and Spain. Who leads when suppliers count? →
+            Compare Austria and Spain →
           </button>
         </div>
+        <details id="weighting">
+          <summary>Weighting countries by output</summary>
+          <div id="weights" set:html={weighting(opening)} />
+        </details>
         <div class="readout">
           <p id="answer" tabindex="-1">
             {answer(opening)}
@@ -241,22 +249,8 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
           ))}
           <p id="detail">{detail(opening)}</p>
         </div>
-        <details id="weighting">
-          <summary>Does industry size change the answer?</summary>
-          <div id="weights" set:html={weighting(opening)} />
-        </details>
-        <p id="illustration">
-          <a href="#boundaries">
-            Why Austria and Spain swap places twice in motor vehicles
-            (2024)&nbsp;↓
-          </a>
-        </p>
-        <p id="hint">
-          The model follows suppliers all the way back. It estimates value added
-          at basic prices for an industry, before retail margins.
-        </p>
         <button class="enhance" id="switch" hidden>
-          Which foreign countries contribute most?&nbsp;→
+          Foreign contributors&nbsp;→
         </button>
       </div>
     </div>
@@ -277,7 +271,8 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
     <h2 id="all">Compare the accounts</h2>
     <p>
       “Total at home” adds home suppliers to the producer. “Total in EU” also
-      includes suppliers in other EU countries. Totals use unrounded figures.
+      includes suppliers in other EU countries. Totals use unrounded figures, so
+      adding the amounts shown can give a different result by a cent.
     </p>
     <p>
       * Annual industry output below €5 billion. Small industries can be
@@ -291,9 +286,9 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
       <table id="accounts" set:html={ledger(opening)} />
     </div>
   </section>
-  <section class="example" id="boundaries">
-    <h2>How far from the factory?</h2>
-    <div>
+  <details id="boundaries">
+    <summary>Worked example · Motor vehicles, 2024</summary>
+    <div class="example">
       <p>
         In 2024 Austria’s motor vehicle industry added more value directly than
         Spain’s per €100 of demand. Count suppliers at home and Spain pulls
@@ -328,13 +323,8 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
           ))}
         </tbody>
       </table>
-      <p>
-        In Spain, the producer (€18.12), home suppliers (€34.36) and other EU
-        suppliers (€22.07) add up to €74.55 after rounding. Adding the unrounded
-        amounts first gives €74.54.
-      </p>
     </div>
-  </section>
+  </details>
   <section id="sources">
     <div>
       <h2>Sources and methods</h2>
@@ -351,22 +341,21 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
     </div>
     <div>
       <details>
-        <summary>What does €100 buy?</summary>
+        <summary>Industry averages at basic prices</summary>
         <p>
-          The model starts with €100 of final demand for an industry’s output at
-          basic prices. That’s the value producers receive, before retail
-          margins and taxes on the final sale. Each industry adds value through
-          wages, operating surplus and other income from production.
+          The model estimates industry averages at basic prices. It cannot
+          describe the price of an individual product. Each industry adds value
+          through wages, operating surplus and other income from production.
         </p>
         <p>
-          Suppliers need inputs too. We count their suppliers and follow the
-          chain back. The producer’s own industry can appear again as a home
-          supplier. Product taxes on inputs, less subsidies, account for the
-          difference between value added and €100. Subsidies can outweigh taxes.
+          The estimates include indirect suppliers. The producer’s own industry
+          can appear again as a home supplier. Product taxes on inputs, less
+          subsidies, account for the difference between value added and €100.
+          Subsidies can outweigh taxes.
         </p>
       </details>
       <details>
-        <summary>What can a connection tell us?</summary>
+        <summary>Reading the connections</summary>
         <p>
           The links trace where the model places value added, even if it passes
           through other countries. They don’t show shipments, a particular
@@ -381,7 +370,7 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
         </p>
       </details>
       <details>
-        <summary>How comparable are the estimates?</summary>
+        <summary>Comparing countries and years</summary>
         <p>
           Eurostat combines national accounts with trade data and estimates
           gaps. The model uses the average input mix of each industry. Prices

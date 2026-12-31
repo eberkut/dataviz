@@ -69,7 +69,7 @@ it("exports full widths even for negative net taxes and marks both compared acco
   values.forEach((value, i) => expect(widths[i]).toBeCloseTo(2.2 * value, 8));
   expect(svg.match(/font-weight="bold"/g)).toHaveLength(2);
   expect(svg.match(/opacity="0.23"/g)).toHaveLength(81);
-  expect(svg).toContain("← Home country");
+  expect(svg).toContain("← All domestic firms");
   expect(draw({ part: "away", cut: "withinEU" })).toContain(">€21.13</text>");
   expect(svg).toMatch(/>\w+ \*<\/text>/);
   expect(draw({ pin: "ES", cut: "withinEU" })).toContain(">€74.54</text>");

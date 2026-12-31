@@ -24,7 +24,9 @@ test.describe("static opening", () => {
   }) => {
     await page.goto(route + canals);
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-    await expect(page.locator("#answer .reading")).toContainText("45,57");
+    await expect(page.locator("#answer .reading")).toContainText(
+      "environ 46 litres",
+    );
     const july = (await monthly(page)).nth(6);
     for (const value of ["juillet", "3 221,30", "1 467,84", "10,46", "29,24"])
       await expect(july).toContainText(value, { ignoreCase: true });
@@ -36,15 +38,15 @@ test("a change of use preserves July and reset restores the national balance", a
 }) => {
   await page.goto(route);
   const answer = page.locator("#answer .reading");
-  await expect(answer).toContainText("45,57");
+  await expect(answer).toContainText("environ 46 litres");
   const irrigation = page.locator("#uses button[data-use=irrigation]");
   if (test.info().project.use.hasTouch) await irrigation.tap();
   else await irrigation.press("Enter");
   await expect(page.locator("#use")).toHaveValue("irrigation");
-  await expect(answer).toContainText("86,89");
+  await expect(answer).toContainText("environ 87 litres");
   await expect(page.locator("#summary")).toContainText("86,89");
   await page.locator("#use").selectOption("energie");
-  await expect(answer).toContainText("4,04");
+  await expect(answer).toContainText("environ 4 litres");
   await page.locator("#basin").selectOption("Corse");
   await expect(
     page.locator("#answer > p").filter({ hasText: missing }),
@@ -54,7 +56,7 @@ test("a change of use preserves July and reset restores the national balance", a
   await expect(page.locator("#basin")).toHaveValue("");
   await expect(page.locator("#use")).toHaveValue("");
   await expect(page.locator("#month")).toHaveValue("7");
-  await expect(answer).toContainText("45,57");
+  await expect(answer).toContainText("environ 46 litres");
   await expectAccessible(page);
 });
 
@@ -91,6 +93,10 @@ test("August's exception opens Charente and history restores the national calend
     "aria-pressed",
     "true",
   );
+  await page.locator("#use").selectOption("irrigation");
+  await expect(months.nth(6)).toHaveAccessibleName(/juillet.*Indéterminé.*40/);
+  await expect(months.nth(6).locator("b")).toHaveText("—");
+  await expect(months.first().locator("b + span")).toHaveText("(8)");
 });
 
 test("a zero annual denominator preserves the other share and its monthly volumes", async ({
@@ -104,7 +110,9 @@ test("a zero annual denominator preserves the other share and its monthly volume
   const month = page.locator('#calendar button[data-month="7"]');
   await expect(month).toHaveAccessibleName(/juillet.*23/i);
   await page.locator("#partage").click();
-  await expect(page.locator("#answer .reading")).toContainText("0,00");
+  await expect(page.locator("#answer .reading")).toContainText(
+    "consommation estimée est nulle",
+  );
   await page.locator("#basin").selectOption("Seine aval");
   await expect(page.locator("#answer .reading")).toContainText(
     "Prélèvement nul",
@@ -296,7 +304,16 @@ test("the mobile atlas keeps the selection and line key beside distant profiles"
   const profile = page.locator('#profiles [data-basin="Lot"]');
   await profile.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const key = page.locator(".atlas-key");
-  await expect(key).toBeInViewport({ ratio: 1 });
+  // IntersectionObserver can round a sticky edge by a fraction of a pixel.
+  await expect(key).toBeVisible();
+  expect(
+    await key.evaluate((el) => {
+      const { top, bottom, left, right } = el.getBoundingClientRect();
+      return (
+        top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth
+      );
+    }),
+  ).toBe(true);
   for (const label of [
     "août 2020",
     "Irrigation",

@@ -157,7 +157,10 @@ test("one status explains both estimates and keeps the reader’s choice separat
   await expect(status).toContainText(
     "Counting each task equally: −5.89 points. No interval calculated.",
   );
-  await expect(status).toContainText("You chose to wait.");
+  await expect(page.locator("#still-wait")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page).toHaveURL(/elapsed=30&left=10&decision=wait/);
   await page.goBack();
   await expect(status).toContainText("+8.77");
@@ -185,7 +188,7 @@ test("elapsed time changes task support, and weighting can reverse the gap", asy
   await expect(page.locator("#still-difference")).toContainText("+6.50");
   await expect(page.locator("#still-sensitivity")).toContainText("−5.89");
   await expect(page.locator("#still-result")).toContainText(
-    "Counting each task equally favours restarting.",
+    "Restarting led when each task counted equally.",
   );
   await expect(page.locator("#still-restart")).toHaveAttribute(
     "aria-pressed",
@@ -204,7 +207,7 @@ test("elapsed time changes task support, and weighting can reverse the gap", asy
     "Each ongoing run counts once",
     "+6.50",
     "Counting each task equally: −5.89 points. No interval calculated.",
-    "You chose to restart.",
+    "Choice · restart",
   ])
     expect(svg).toContain(value);
 });
@@ -361,7 +364,7 @@ test("the stepped edge separates a waiting lead from an unclear result below the
   await expect(page.locator("#still-direction")).toContainText(
     "In all 486, the gap favours waiting by run and restarting by task.",
   );
-  await expect(page.locator("#still-result")).toContainText("Waiting leads");
+  await expect(page.locator("#still-result")).toContainText("Waiting led");
   await expect(page.locator("#still-difference")).toContainText("+2.93");
   expect(
     await edge.evaluate((path: SVGPathElement) =>

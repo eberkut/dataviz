@@ -1,52 +1,42 @@
 ---
-import ProjectLinks from "../../components/ProjectLinks.astro";
-import { href, type Project } from "../../lib/registry";
+import ProjectCard from "../../components/ProjectCard.astro";
+import type { Project } from "../../lib/registry";
 import { initial, site } from "./data";
 import { edition } from "./model";
+import { rainyDays } from "./view";
 
 interface Props {
   project: Project;
 }
 const { project } = Astro.props;
-const { counts, coverage } = initial;
+const { wet, recovered } = rainyDays(initial);
 ---
 
 <article class="feature weather-feature" lang={project.lang}>
-  <div class="illustration">
-    <img src={href(project.image)} alt="" width="640" height="304" />
-  </div>
-  <div class="story">
-    <p class="eyebrow">{project.title}</p>
-    <h2>{project.question}</h2>
+  <ProjectCard {project}>
     <p>
-      À la station de {site.name}, on compte{" "}
+      À la station de {site.name}, il a plu entre 9 h et 18 h pendant {wet} des{" "}
+      {initial.coverage.complete} journées étudiées. Pourtant,{" "}
       <b>
-        {counts.fixed}&nbsp;jours sur&nbsp;{coverage.complete}
+        {recovered} de ces {wet} journées
       </b>{" "}
-      sans pluie de 10&nbsp;h à 13&nbsp;h. En choisissant après coup un départ
-      entre 9 et 11 h, on arrive à <b>{counts.flex}&nbsp;jours</b>.
+      offraient trois heures de suite sans pluie.
     </p>
     <small>
-      Météo-France · 10–16 janvier, <span>{edition.replace("-", "–")}</span>
+      Météo-France · Du 10 au 16 janvier de chaque année, de{" "}
+      <span>{edition.replace("-", " à ")}</span>
     </small>
-    <ProjectLinks project={project} />
-  </div>
+  </ProjectCard>
 </article>
 
 <style>
   .weather-feature {
-    --explore-hover: #006862;
     --ink: #123954;
     --red: #006862;
     color: var(--ink);
     background: #e8f4f8;
-  }
-  .illustration {
-    background: #ccedf8;
-  }
-  .illustration img {
-    height: 100%;
-    object-fit: cover;
+    --art: #ccedf8;
+    --fit: cover;
   }
   small span {
     white-space: nowrap;

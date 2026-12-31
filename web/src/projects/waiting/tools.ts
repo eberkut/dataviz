@@ -40,7 +40,7 @@ export function frame(
   <text x="1156" y="56" text-anchor="end" font-family="monospace" font-size="22">${edition}</text>
   <path d="M44 86H1156 M44 ${h - 74}H1156" stroke="#1b2546"/>
   <g transform="translate(0 100)">${content}</g>
-  <text x="44" y="${h - 32}" font-size="21">Terminal-Bench 2.0 · Yoonho Lee · Independent analysis · eberkut.github.io/dataviz</text>
+  <text x="44" y="${h - 32}" font-size="21">Terminal-Bench 2.0 · Yoonho Lee · eberkut.github.io/dataviz</text>
   </svg>`;
 }
 

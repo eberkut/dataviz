@@ -52,6 +52,7 @@ it("pairs annual shares with the respective volumes and marks the selected month
     "40 sur 40",
   ])
     expect(july).toContain(value);
+  expect(july).toContain("24 bassins sur 40");
   expect(july.match(/data-month="[0-9]+" aria-pressed/g)).toHaveLength(12);
   expect(monthly(lookup({}))).toContain(
     'aria-current="true"><th scope="row">juillet',
@@ -116,12 +117,60 @@ it("qualifies Sambre irrigation in the verdict, monthly table and atlas", () => 
     use: "irrigation",
     view: "almanach",
   });
-  expect(answer(selection)).toContain("Aucun écart concluant");
-  expect(answer(selection)).toContain("dans 40 bassins");
+  const html = answer(selection);
+  expect(html).toContain("Indéterminé dans les 40 bassins");
+  expect(html).toContain("30 000 m³ sur 120 000 m³");
+  expect(html).toContain("juil.<b>—</b><span>(40)</span>");
+  expect(html).toContain("janv.<b>0</b><span>(8)</span>");
+  expect(html).not.toContain("Parts égales dans les données publiées");
   expect(monthly(selection)).toContain(
     "25,00 % · Écart explicable par l’arrondi",
   );
   expect(answer(lookup({ ...selection.state, view: "bassins" }))).toContain(
     "Sens de l’écart incertain",
   );
+});
+
+it("distinguishes small amounts from the rounded endpoints", () => {
+  const panel = lookup({});
+  for (const [litres, wording] of [
+    [0, "Après arrondi, la consommation estimée est nulle"],
+    [0.2, "moins d’un litre"],
+    [1.1, "environ 1 litre<"],
+    [99.9, "plus de 99 litres"],
+  ] as const) {
+    panel.current.litres = litres;
+    expect(answer(panel)).toContain(wording);
+  }
+  expect(answer(lookup({ use: "irrigation", basin: "Sambre" }))).toContain(
+    "30 000</strong>",
+  );
+});
+
+it("does not infer full consumption from equal rounded volumes in the Sambre", () => {
+  const june = lookup({ basin: "Sambre", use: "irrigation", month: 6 });
+  expect(june.current).toMatchObject({ withdrawn: 0.03, consumed: 0.03 });
+  expect(answer(june)).toContain(
+    "Après arrondi, les volumes prélevé et consommé sont identiques.",
+  );
+});
+
+it("switches units without pluralising a single million", () => {
+  const local = { basin: "Sambre", use: "residentiel" };
+  expect(answer(lookup(local))).toContain(
+    '1,11</strong> <span class="unit">million de m³',
+  );
+  expect(answer(lookup({ ...local, view: "almanach" }))).toContain(
+    "0,19 sur 1,56 million de m³",
+  );
+});
+
+it("keeps published ties out of the uncertainty key", () => {
+  const tied = structuredClone(data);
+  for (const account of Object.values(tied.basins)) account[0]!.fill([10, 5]);
+  const html = answer(
+    select(tied, { ...defaults, view: "almanach", use: "canaux" }),
+  );
+  expect(html).toContain("Parts égales dans les données publiées&nbsp;: 40");
+  expect(html).not.toContain("Entre parenthèses");
 });

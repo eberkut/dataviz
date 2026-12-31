@@ -40,21 +40,26 @@ export const marginLabel = (minutes: State["flex"]) =>
 const days = (n: number) => n + (n <= 1 ? " jour" : " jours");
 
 export const introduction =
-  "Combien de jours pouvait-on marcher au sec entre 9 h et 18 h ? Comparez un départ à heure fixe avec une balade décalée pour éviter la pluie.";
+  "La même balade, à heure fixe ou en choisissant après coup l’heure de départ.";
 
 export function lead(result: Study) {
   if (!result.coverage.eligible) return introduction;
   const { fixed, flex } = result.counts;
-  return `Du 10 au 16 janvier, la station de La Rochelle n’a mesuré aucune pluie de 10 h à 13 h pendant ${fixed} des ${result.coverage.complete} journées étudiées. En choisissant après coup le départ entre 9 h et 11 h, on aurait pu marcher trois heures au sec ${flex} jours sur ${result.coverage.complete}.`;
+  return `À La Rochelle, sur les ${result.coverage.complete} journées étudiées du 10 au 16 janvier, on aurait gagné ${days(flex - fixed)} de balade au sec en choisissant après coup le départ entre 9 h et 11 h plutôt qu’à 10 h pile.`;
 }
 
-export function rainContext(r: Study) {
+export function rainyDays(r: Study) {
   const rainy = r.rows.filter(
     (d) => d.complete && d.slots.some((v) => v === 2 || v === 4),
   );
   const recovered = rainy.filter((d) => d.any !== null).length;
+  return { wet: rainy.length, recovered };
+}
+
+export function rainContext(r: Study) {
+  const { wet, recovered } = rainyDays(r);
   if (!recovered || !r.coverage.eligible) return "";
-  return `La station a enregistré de la pluie entre 9 h et 18 h pendant ${days(rainy.length)}. On pouvait quand même marcher ${r.duration / 60} h au sec ${recovered} fois sur ${rainy.length}.`;
+  return `La station a enregistré de la pluie entre 9 h et 18 h pendant ${days(wet)}. On pouvait quand même marcher ${r.duration / 60} h au sec ${recovered} fois sur ${wet}.`;
 }
 
 export function scenario(state: State) {
@@ -85,14 +90,15 @@ export function answer(state: State, result: Study) {
 }
 export function qualityNote(result: Study) {
   if (!result.provisional) return "Qualité des relevés";
-  const share = (
-    result.provisional /
-    (90 * result.coverage.complete)
-  ).toLocaleString("fr-FR", { style: "percent", maximumFractionDigits: 2 });
+  const n = result.coverage.complete - result.strict.complete;
+  const count =
+    n === 1
+      ? "Une journée inclut"
+      : result.strict.complete
+        ? `${n} journées sur ${result.coverage.complete} incluent`
+        : `Les ${n} journées incluent toutes`;
   return (
-    share +
-    " des relevés n’ont eu qu’un premier contrôle." +
-    (result.strict.complete === 0 ? " Sans eux, aucune journée complète." : "")
+    count + " des relevés qui n’ont passé que le premier niveau de contrôle."
   );
 }
 
@@ -100,7 +106,11 @@ export function quality(study: Study) {
   const total = study.coverage.complete * 90;
   if (!total) return "Aucune journée entièrement renseignée.";
   const strict = study.strict;
-  return `Sur les ${total.toLocaleString("fr-FR")} relevés des journées complètes, ${study.provisional.toLocaleString("fr-FR")} portent le code 9 (premier niveau de contrôle). Sans ces relevés, ${strict.complete === 0 ? "aucune journée n’est complète." : "il reste " + days(strict.complete) + (strict.eligible ? "." : ", trop peu pour une estimation.")}`;
+  const share = (study.provisional / total).toLocaleString("fr-FR", {
+    style: "percent",
+    maximumFractionDigits: 2,
+  });
+  return `Sur les ${total.toLocaleString("fr-FR")} relevés des journées complètes, ${study.provisional.toLocaleString("fr-FR")} portent le code 9 (premier niveau de contrôle), soit ${share}. Sans ces relevés, ${strict.complete === 0 ? "aucune journée n’est complète." : "il reste " + days(strict.complete) + (strict.eligible ? "." : ", trop peu pour une estimation.")}`;
 }
 export function benefit(s: State, r: Study) {
   const c = r.counts;
@@ -177,7 +187,7 @@ export function curve(s: State, r: Study) {
  <rect x="${x((r.best.from - 540) / 6)}" y="0" width="${x((r.best.until - r.best.from) / 6)}" height="100" fill="#d7efea"/>
  <polyline points="${points}" stroke="#123954" fill="none" stroke-width="3" vector-effect="non-scaling-stroke"/>
  </svg>
- <div class="ceiling" style="top:${y(r.counts.any)}%"><span>Sans contrainte · ${days(r.counts.any)}</span></div>
+ <div class="ceiling" style="top:${y(r.counts.any)}%"><span>${departures(s)[2]} · ${days(r.counts.any)}</span></div>
  ${r.peak.count && (100 * gap) / (high - low) >= 28 ? `<span class="peak-label" style="left:clamp(5.1em,${peak}%,100% - 5.1em);bottom:${100 - y(r.peak.count)}%">${hour(r.peak.start)} · ${days(r.peak.count)}</span>` : ""}
  <div class="needle" style="left:${x(pos)}%;top:${y(r.counts.fixed)}%"></div>
  ${r.best.count && r.best.start !== s.departure ? marker((r.best.start - 540) / 6, "peak") : ""}${marker(pos, "current")}
@@ -338,6 +348,16 @@ export function calendar(rows: Day[], s: State, day: Day | null, heading = "") {
   }
   return '<div class="year">' + html + "</div>";
 }
+function timingDifference(rows: [Day, Day], names: string[]) {
+  for (const i of [0, 1]) {
+    const last = rows[i].starts.at(-1);
+    const first = rows[1 - i].starts[0];
+    if (last !== undefined && first !== undefined && last < first)
+      return `${names[i]} · Dernier départ possible à ${hour(last)}. ${names[1 - i]} · Premier départ possible à ${hour(first)}.`;
+  }
+  return "Aucune heure de départ ne convenait aux deux stations ce jour-là.";
+}
+
 function pairedExample(rows: [Day, Day], names: string[], slots: number) {
   const starts = rows.map((row, i) => {
     const ranges = startRanges(row.starts);
@@ -418,7 +438,7 @@ export function pair(site: Site, r: Study, other: Site, b: Study, s: State) {
     )
     .join("");
   const example = selected
-    ? `<label>Comparer les départs possibles<select id="paired-date">${options}</select></label><p>Aucune heure de départ ne convenait aux deux stations ce jour-là.</p>` +
+    ? `<label>Comparer les départs possibles<select id="paired-date">${options}</select></label><p>${timingDifference(selected, names)}</p>` +
       pairedExample(selected, names, r.curve.length)
     : "";
   const exceptions = (
@@ -435,7 +455,7 @@ export function pair(site: Site, r: Study, other: Site, b: Study, s: State) {
     `
     <table><caption>Jours au sec · ${support}</caption><thead><tr><th>Départ</th>${stations}</tr></thead><tbody>${rows}</tbody></table>
     <p>Les dates, la durée et les plages de départ sont identiques. L’heure de départ peut varier d’une station à l’autre.</p>
-    <section class="overlap"><h3>Sans contrainte, les mêmes jours&nbsp;?</h3>
+    <section class="overlap"><h3>Les jours au sec aux deux stations · ${labels[2]}</h3>
     <p>${overlap}${timing}${difference}</p>
     <div class="exceptions">${exceptions}</div>
     ${example}

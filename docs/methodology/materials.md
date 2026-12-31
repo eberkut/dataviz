@@ -47,6 +47,11 @@ led every year in ten of the twelve ore categories.
 | Lead (`MF223`) | Electrical equipment (`CPA_C27`) | 2,094,662 | 6,110,122 | 34.3% |
 | Tin (`MF225`) | Computers, electronics and optics (`CPA_C26`) | 745,518 | 2,314,126 | 32.2% |
 
+In 2024, construction accounted for 39,191,699 tonnes of iron ore (`MF21`) and 56,975,857 tonnes
+of copper ore (`MF221`). Their sum, 96,167,556 tonnes, exceeded the 71,476,506 tonnes of all metal
+ores (`MF2`) attributed to motor vehicles and trailers (`CPA_C29`). The comparison held every year
+from 2010 to 2024. The smallest difference was 1,932,163 tonnes in 2017.
+
 Construction ranked first for all metal ores combined every year from 2010 to 2024.
 It led for five of the 12 individual ore categories in 2024. The aggregate weights each
 category by tonnage, so copper contributes far more than tin. Eurostat gives no uncertainty

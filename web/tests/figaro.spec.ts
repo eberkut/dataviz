@@ -62,10 +62,16 @@ test("the collection opens a breakdown with selectable countries and contributio
   page,
 }) => {
   await page.goto("./");
-  await expect(page.locator("article.label")).toContainText("€50.14");
-  await page.getByRole("link", { name: "Explore The Second Label" }).click();
+  await expect(page.locator("article.label")).toContainText(/€47.*€58/s);
+  await page.getByRole("link", { name: /^The Second Label / }).click();
   await expect(page.locator("#view-tools")).toBeVisible();
+  const weighting = page.locator("#weighting");
+  await page.locator("#answer").scrollIntoViewIfNeeded();
+  await expect(weighting.locator("summary")).toBeInViewport();
+  await weighting.locator("summary").press("Enter");
+  await expect(weighting.getByText("€58.28")).toBeVisible();
   await page.locator('#chart [data-producer="AT"]').click();
+  await expect(weighting).toBeHidden();
   await expect(page.locator("#producer")).toHaveValue("AT");
   await expect(ticket(page)).toHaveText([
     "€23.17",
@@ -295,11 +301,15 @@ test("the pinned comparison stays in sight and the worked example names its indu
   await page.locator("#example").click();
   await expect(page.locator("#paired")).toBeInViewport({ ratio: 1 });
   await page.locator("#industry").selectOption("C21");
-  await page.locator('[data-cut="withinEU"]').click();
+  await page.locator('button[data-cut="withinEU"]').click();
   await expect(page.locator("#paired b")).toHaveText(["€83.14", "€83.28"]);
-  await expect(page.locator("#illustration")).toContainText(
-    "motor vehicles (2024)",
+  const example = page.locator("#boundaries");
+  await expect(example.locator("summary")).toContainText(
+    "Motor vehicles, 2024",
   );
+  await expect(example.locator("table")).toBeHidden();
+  await example.locator("summary").click();
+  await expect(example.locator("table")).toContainText("€74.54");
 });
 
 test("the boundary moves through the same accounts and the pair survives Connections", async ({
@@ -311,7 +321,11 @@ test("the boundary moves through the same accounts and the pair survives Connect
   await expect(page.locator("#example")).toBeInViewport();
   await page.locator("#example").press("Enter");
   await expect(page.locator("#scope")).toBeInViewport();
-  await expect(page.locator("#question")).toContainText("suppliers");
+  await expect(page.locator("button[data-cut]")).toHaveText([
+    "Producer only",
+    "All domestic firms",
+    "All EU firms",
+  ]);
   const rows = page.locator(".strip");
   const order = await rows.evaluateAll((nodes) =>
     nodes.map((n) => n.getAttribute("data-producer")),

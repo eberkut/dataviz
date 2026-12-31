@@ -57,7 +57,7 @@ productionTest(
     }
     expect(card.labels).toContain("Une colonne par semaine commune");
     const overlap =
-      "Les deux formats dans le budget · " +
+      "Les deux formats sans surcoût · " +
       (await page.locator("#overlap b").innerText());
     expect(card.labels).toContain(overlap);
     expect(card.description).toContain(overlap);
