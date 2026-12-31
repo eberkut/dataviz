@@ -1,5 +1,6 @@
 import {
   categories,
+  constructionComparison,
   metals,
   product,
   ranked,
@@ -25,6 +26,13 @@ const oreNames = {
   tin: "Tin",
 } satisfies Record<Exclude<Metal, "all">, string>;
 const minerals = Object.keys(oreNames) as (keyof typeof oreNames)[];
+
+export function excavation(data: Data, { year, metal, category }: State) {
+  const pair = constructionComparison(data, year);
+  if (metal !== "all" || category !== "CPA_F" || !pair)
+    return "The EU’s footprint includes ore mined anywhere in the world to make the goods and services it buys, even when the finished product is imported.";
+  return `In ${year}, EU construction accounted for ${Math.round(pair.construction / 1e6)} million tonnes of iron and copper ores alone. For motor vehicles and trailers, all metal ores together came to ${Math.round(pair.vehicles / 1e6)} million tonnes.`;
+}
 
 export function overview(data: Data, s: State) {
   const rows = ranked(data, s);
@@ -57,11 +65,10 @@ export function overview(data: Data, s: State) {
   const hi = Math.max(0, ...shown.map(({ cell }) => cell.t ?? 0));
   const pos = (n: number) => (100 * (n - lo)) / (hi - lo || 1);
   const shareOfTotal = ratio(best.cell, total);
-  const leadCount = columns.filter(({ top }) => top === best.code).length;
   const intro =
     shareOfTotal === null || incomplete
       ? `${metals[s.metal]} · ${s.year} · No complete comparison available.`
-      : `${metals[s.metal]} · In ${s.year}, EU demand accounted for <strong>${tonnes(total)}</strong> of ore before refining. <strong>${categories[best.code]}</strong> ranked first at <strong>${tonnes(best.cell)}</strong> (${share(shareOfTotal)}).`;
+      : `${metals[s.metal]} · The EU footprint in ${s.year} was <strong>${tonnes(total)}</strong> of ore before refining. <strong>${categories[best.code]}</strong> ranked first at <strong>${tonnes(best.cell)}</strong> (${share(shareOfTotal)}).`;
   const gold = product(data, { ...s, metal: "gold" });
   const goldShare = share(ratio(gold.CPA_C31_32, gold.TOTAL));
   const chart = `<div class="matrix-head"><div><b>Final use · top eight</b><span>Million tonnes (Mt)</span></div>
@@ -86,7 +93,7 @@ export function overview(data: Data, s: State) {
    .join("")}</div></div>`;
    })
    .join("")}
-   <div class="compact-only leaders"><h3>Which use leads for each ore in ${s.year}?</h3>${compact}</div>`;
+   <div class="compact-only leaders"><h3>Leading use by ore in ${s.year}</h3>${compact}</div>`;
   const selected = categories[s.category];
   const details = columns
     .map(
@@ -96,8 +103,6 @@ export function overview(data: Data, s: State) {
     .join("");
   return {
     intro: s.metal === "gold" ? intro + " " + furnitureNote : intro,
-    leadCount: incomplete ? null : leadCount,
-    leader: incomplete ? null : categories[best.code].toLowerCase(),
     chart,
     goldShare,
     details: `<table><caption>${selected} · share of each ore’s EU footprint in ${s.year}</caption><thead><tr><th>Ore</th><th>Share</th><th>Leading use</th></tr></thead><tbody>${details}</tbody></table>`,

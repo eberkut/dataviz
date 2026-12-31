@@ -16,7 +16,7 @@
     "alt": "An opened data cartridge with 1,337 metres of magnetic tape",
     "active": true,
     "fixtureNotice": "M-Lab tests and device specifications",
-    "question": "Can a faster connection finish last?"
+    "headline": "What determines how long a transfer takes?"
   },
   {
     "id": "water",
@@ -30,7 +30,7 @@
     "alt": "Un héron guette un poisson entre les roseaux",
     "active": true,
     "fixtureNotice": "Simulation de 2020",
-    "question": "Que devient l’eau que l’on prélève ?"
+    "headline": "L’eau prélevée, l’eau consommée"
   },
   {
     "id": "figaro",
@@ -44,7 +44,7 @@
     "alt": "A woven label stitched with four coloured threads",
     "active": true,
     "fixtureNotice": "FIGARO 2026 accounts",
-    "question": "How much of what a country makes comes from abroad?"
+    "headline": "Where products acquire their value"
   },
   {
     "id": "ports",
@@ -58,7 +58,7 @@
     "alt": "A container ship passes a lighthouse and a pair of dock cranes",
     "active": true,
     "fixtureNotice": "Eurostat maritime traffic",
-    "question": "How much container traffic travels empty?"
+    "headline": "The geography of empty containers"
   },
   {
     "id": "materials",
@@ -72,7 +72,7 @@
     "alt": "A yellow excavator in front of a city skyline",
     "active": true,
     "fixtureNotice": "Eurostat material footprints",
-    "question": "What do we mine for?"
+    "headline": "What do we mine for?"
   },
   {
     "id": "weather",
@@ -86,7 +86,7 @@
     "alt": "Un phare à la pointe d’un cap, entre l’averse et le soleil",
     "active": true,
     "fixtureNotice": "six sites en Bretagne",
-    "question": "Et si on décalait la balade ?"
+    "headline": "Et si on décalait la balade ?"
   },
   {
     "id": "waiting",
@@ -100,7 +100,7 @@
     "alt": "A reel-to-reel recorder with a gold playhead",
     "active": true,
     "fixtureNotice": "December 2026 research data",
-    "question": "Was the coding agent already done?"
+    "headline": "Waiting for coding agents"
   },
   {
     "id": "prices",
@@ -114,6 +114,6 @@
     "alt": "Deux courgettes vertes et une fleur jaune",
     "active": true,
     "fixtureNotice": "relevés de juin uniquement",
-    "question": "Quand acheter français sans payer plus cher ?"
+    "headline": "Quand acheter français sans payer plus cher ?"
   }
 ]

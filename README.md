@@ -3,8 +3,7 @@
 dataviz is a [collection of interactive stories](https://eberkut.github.io/dataviz/) built from
 public data.
 
-Explore a question in the browser, then follow a result back to its source. Each publication
-includes the data and the steps to reproduce its calculations.
+Each publication includes the data and the steps to reproduce its calculations.
 
 ## Publications
 

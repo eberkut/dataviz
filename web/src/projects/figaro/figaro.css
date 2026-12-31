@@ -91,6 +91,10 @@ label {
   font-size: 0.81rem;
   min-width: 0;
 }
+#basis {
+  max-width: 84ch;
+  margin-bottom: 1rem;
+}
 .tools {
   border-block: 1px dashed var(--line);
   padding: 0.45rem 0;
@@ -138,12 +142,10 @@ label {
 }
 #guide,
 #key,
-#illustration,
-#hint,
+#basis,
 #detail,
 .ticket > p:first-of-type,
 #all ~ p,
-.example p:last-child,
 #sources p:last-of-type {
   font-size: 0.92rem;
   color: #ead6e6;
@@ -337,11 +339,12 @@ th:first-child,
 .example,
 #sources {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.62fr);
+}
+#sources {
   padding-block: 2rem 0;
   margin-top: 3rem;
   border-top: 1px solid var(--line);
 }
-.example p:last-child,
 #sources p {
   margin-block: 0.85rem;
 }
@@ -470,6 +473,7 @@ summary {
   border-block: 1px dashed var(--line);
   padding-block: 0.25rem;
 }
+#boundaries summary,
 #industries summary {
   font-family: "Fraunces Variable", serif;
   font-size: 1.55rem;

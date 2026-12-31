@@ -30,14 +30,14 @@ test("the historical result and the quality sensitivity agree before scripts run
         /^M30 0h2v10/,
       );
       await expect(page.locator("#intro")).toContainText(
-        /97 des 140.*110 jours/,
+        /gagné 13 jours.*entre 9 h et 11 h.*10 h/,
       );
       await expect(page.locator("#rain-context")).toContainText(
         "58 fois sur 65",
       );
     }
     await expect(page.locator("#quality-link")).toContainText(
-      "Sans eux, aucune journée complète",
+      "n’ont passé que le premier niveau de contrôle",
     );
   } finally {
     await page.close();
@@ -132,7 +132,7 @@ productionTest(
     await expect(pair.locator(".overlap")).toContainText("116 jours");
     await expect(pair.locator(".overlap")).toContainText("16 janvier 2008");
     await expect(pair.locator(".overlap")).toContainText(
-      "Aucune heure de départ ne convenait aux deux stations",
+      /Paris–Montsouris.*Dernier départ possible à 13 h 06.*La Rochelle.*Premier départ possible à 13 h 12/,
     );
     await expect(pair.locator(".overlap")).toContainText("13 h 12–15 h");
     await expect(pair.locator(".overlap")).toContainText("9 h–13 h 06");
@@ -162,7 +162,7 @@ productionTest(
     await expect(pair.locator("tbody th")).toHaveText([
       /Heure fixe.*À 10 h/,
       /Avec votre marge.*À 10 h/,
-      /Sans contrainte.*De 9 h à 15 h/,
+      /Tous les horaires.*De 9 h à 15 h/,
     ]);
     await page.reload();
     await expect(pair).toContainText("Paris–Montsouris");
@@ -227,13 +227,13 @@ test("a later-only departure at the end of the day explains the unrestricted ben
 }) => {
   await page.goto(path + "?depart=15-00&retard=1");
   await expect(page.locator("#gain")).toContainText("dernier horaire");
-  await expect(page.locator("#intro")).not.toContainText("110 jours");
+  await expect(page.locator("#intro")).not.toContainText("gagné 13 jours");
   await expect(page.locator("#margin-key")).toBeHidden();
   await expect(page.locator("#explain")).toContainText(/hors de votre marge/i);
   await expect(page.locator("#answer b")).toHaveText([
     "Heure fixe",
     "Avec votre marge",
-    "Sans contrainte",
+    "Tous les horaires",
   ]);
 });
 

@@ -13,9 +13,8 @@ const initial = playback(data, state);
 
 <section class="rewind" aria-label="Choose a stopping step">
   <p class="rw-lede">
-    A coding agent can fix a bug, then break the fix. Choose a step limit for
-    500 tasks. How many solutions would pass the tests if the agent stopped
-    there?
+    A coding agent’s patch can pass the tests at one step and fail them at the
+    next. How many of these 500 runs would pass if the agent stopped here?
   </p>
   <div class="rw-toolbar">
     <select id="rw-agent" aria-label="Agent framework" disabled>
@@ -63,7 +62,7 @@ const initial = playback(data, state);
     <span id="rw-units" hidden>
       Each block below the curve marks a change since the previous step.
       <button id="rw-offset" hidden>
-        Step 41 → 42 · See what changed behind a flat count
+        Step 41 → 42 · Same total, different passes
       </button>
     </span>
   </p>
@@ -159,6 +158,10 @@ const initial = playback(data, state);
         <path id="rw-falling" stroke="var(--red)" />
       </svg>
     </div>
+    <p id="rw-switch" class="rw-caption" hidden>
+      At step 42, one run passed for the first time. Another failed, then passed
+      again at step 43. Neither is among the eight examples below.
+    </p>
     <div class="rw-rows">
       {initial.lanes.map((lane, index) => (
         <button
@@ -250,7 +253,7 @@ const initial = playback(data, state);
       all 500 runs. Only recorded steps beyond your limit count as steps saved.
     </p>
     <p>
-      This independent replay uses{" "}
+      This replay uses{" "}
       <a href="https://huggingface.co/datasets/musacim/termination-lag-trajectories">
         Termination Lag trajectories
       </a>{" "}
@@ -311,6 +314,8 @@ const initial = playback(data, state);
     step.value = String(state.step);
     el("number").textContent = step.value;
     el("offset").hidden = state.framework !== "mini";
+    el("switch").hidden =
+      !state.reveal || state.framework !== "mini" || state.step !== 42;
     el("grade").textContent = state.reveal ? "Final" : "At " + step.value;
     el("trend").hidden = el("units").hidden = !state.reveal;
     if (state.reveal) {

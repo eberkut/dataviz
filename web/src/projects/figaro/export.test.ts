@@ -16,7 +16,7 @@ it("exports the opening answer and its denominator, method, edition and link", (
   const svg = render({});
   for (const text of [
     "The Second Label · Motor vehicles · 2024",
-    "Where is the value created?",
+    "Value added by producers and suppliers",
     "Average across 27 countries",
     "Each country counts equally",
     "per €100 of final demand",
@@ -32,7 +32,7 @@ it("exports the opening answer and its denominator, method, edition and link", (
     "Eurostat FIGARO · 2026 edition",
     "SHA-256 1234567890ab",
     'href="' + base + 'year=2024&amp;industry=C29"',
-    "Boundary · Home country",
+    "All domestic firms",
     "Width shows euros per €100",
     "Net product taxes can be negative",
   ])
@@ -49,7 +49,7 @@ it("compares both countries at the selected boundary and keeps the unrounded tot
     order: "abroad",
   });
   for (const text of [
-    "Boundary · EU",
+    "All EU firms",
     "Home suppliers per €100 · Austria €13.76 / Spain €34.36",
     "€76.87",
     "€74.54",
@@ -85,7 +85,7 @@ it("preserves signed taxes for both accounts", () => {
 
 it("shows the leading countries for all producers or the recipients of one origin", () => {
   const overview = render({ view: "connections" });
-  expect(overview).toContain("Which foreign countries contribute most?");
+  expect(overview).toContain("Foreign contributors");
   expect(overview).toContain("Germany · DE");
   expect(overview).toContain("20 of 27");
   const trace = render({ view: "connections", origin: "DE" });

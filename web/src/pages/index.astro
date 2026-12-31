@@ -11,15 +11,9 @@ const teasers = import.meta.glob<AstroInstance>("../projects/*/Teaser.astro");
   description="Des histoires interactives à partir de données publiques. Interactive stories from public data."
   path=""
 >
-  <div class="intro">
-    <h1>
-      À vous de jouer. <em lang="en">Your turn.</em>
-    </h1>
-    <p>
-      Explorez les données publiques.{" "}
-      <span lang="en">Explore public data.</span>
-    </p>
-  </div>
+  <h1>
+    La collection <span lang="en">The collection</span>
+  </h1>
   <div class="collection">
     {projects.map(async (project) => {
       const load = teasers[`../projects/${project.id}/Teaser.astro`];
@@ -29,3 +23,13 @@ const teasers = import.meta.glob<AstroInstance>("../projects/*/Teaser.astro");
     })}
   </div>
 </Page>
+
+<style>
+  h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+</style>

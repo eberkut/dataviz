@@ -351,12 +351,37 @@ to dragging and make details available without hovering. Test those paths separa
 The [W3C guidance on dragging](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
 explains why arrow keys alone can leave a touchscreen user without an alternative.
 
-## Edit the result for reuse
+## Edit the story
 
-Write in the publication’s language. Read the title, controls, changing sentences and fallback
-messages together. Check a single observation, a tie and a missing result. Name the unit and
-the direction of a difference. If rounding would turn a small lead into an apparent tie, show
-enough digits to explain the verdict.
+Read the collection card, opening paragraph, first chart and first action in order. If the
+chart gives the answer at a glance, spend the sentence above it on something the chart cannot
+show. A question works when readers can try an answer of their own. Sometimes the observation
+itself is enough. “At step 41, 130 patches pass. At step 42, the total is still 130. One patch
+starts passing and another stops.”
+
+Read the neighbouring cards together. Listen for repeated invitations and openings that would
+fit any subject. Give each story its own voice through the details it picks out and the words
+people use for them. Keep the author’s private life out of the copy.
+
+When adding an explanation, decide what it replaces. A selected button rarely needs a sentence
+confirming the choice. Keep feedback beside a control if the result can scroll out of sight.
+A text alternative gives someone another way to read a chart and needs to make sense on its own.
+
+Open a shared link for another place or year. Check that the first sentence still describes the
+selection. Read the changing text aloud in the publication’s language. Try one observation,
+none, a tie and a result that holds every time or never. “It cost more in all 22 weeks” is
+easier to follow than “It cost the same or less in 0 of 22 weeks.”
+
+Check what the words imply at zero, at equality and at 100%. If two volumes match after
+rounding, can you really say that all the water withdrawn was consumed? Distinguish a missing
+observation from a measured zero. When an observation is excluded, name the calculation or
+comparison that leaves it out and check where it still appears.
+
+Round to the precision the evidence supports. Keep enough digits to explain a close result.
+If rounding hides the difference, a pair of neighbouring settings can show where the lead
+changes. Leave the full calculation in the method.
+
+## Edit the result for reuse
 
 Read each claim without the controls. “Waiting improves the pass rate” leaves out the
 selection rule. Try “Five minutes after the first answer, a perfect checker could identify

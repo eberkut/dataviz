@@ -1,16 +1,42 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../../../data/materials/materials.json";
 import { comparison, historyPlot } from "./history";
-import { categoryCodes, product, readState } from "./model";
+import {
+  categoryCodes,
+  constructionComparison,
+  product,
+  readState,
+  years,
+} from "./model";
 import { parse } from "./schema";
 import { exact, share } from "./format";
-import { overview } from "./view";
+import { excavation, overview } from "./view";
 
 const data = parse(raw);
 const state = (query = "") =>
   readState(new URLSearchParams(query + "&year=2024"), data);
 
 describe("EU final uses", () => {
+  it("compares two construction ores with the entire vehicle footprint for the same year", () => {
+    for (const year of years(data)) {
+      const pair = constructionComparison(data, year)!;
+      expect(pair.construction).toBeGreaterThan(pair.vehicles);
+    }
+    expect(excavation(data, state("metal=gold"))).not.toContain("construction");
+    expect(excavation(data, state("category=CPA_C29"))).not.toContain(
+      "construction",
+    );
+    expect(excavation(data, state())).toMatch(
+      /2024.*96 million.*iron and copper.*all metal ores.*71 million/,
+    );
+    expect(excavation(data, state("year=2010"))).toMatch(
+      /2010.*93 million.*67 million/,
+    );
+    const sample = structuredClone(data);
+    sample.products[2010].MF21.CPA_F.t = null;
+    expect(excavation(sample, state("year=2010"))).not.toContain("million");
+  });
+
   it("includes each ore's leader, even outside the eight largest EU uses", () => {
     const { intro, chart, table, details } = overview(data, state());
     expect(intro).toMatch(/670\.00 Mt.*Construction.*124\.29 Mt.*18\.6%/);

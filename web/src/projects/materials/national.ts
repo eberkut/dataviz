@@ -148,7 +148,7 @@ export function countryTable(data: Data, s: State) {
   const names = new Intl.ListFormat("en-GB").format(persistent);
   return `<div>${nationalPlot(data, s)}</div>
   ${names ? `<p class="group-note">In ${names}, domestic extraction exceeded demand every year from ${period[0]} to ${data.latestCommonYear}.</p>` : ""}
-  <details id="country-numbers"><summary>Exact figures for all EU countries</summary>
+  <details id="country-numbers"><summary>Figures for all 27 EU countries</summary>
   <table><caption>All metal ores · ${s.year} · tonnes</caption><thead><tr><th>Country</th><th>Mined domestically</th><th>Mined for domestic demand</th></tr></thead><tbody>${(
     Object.keys(countries) as Country[]
   )

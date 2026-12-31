@@ -6,26 +6,27 @@ export const chapters = [
     name: "Same bytes",
     title: "Can the faster connection finish last?",
     description:
-      "Split a download into more requests. Where does the extra time go?",
+      "One download, split into requests that each wait for a reply.",
   },
   {
     id: "race",
     name: "The race",
     title: "When does tape beat a hard drive?",
-    description: "Give a hard drive a head start. Can magnetic tape catch up?",
+    description: "A hard disk starts first. Magnetic tape reads faster.",
   },
   {
     id: "scan",
     name: "Reading everything",
     title: "How much can you read in one hour?",
-    description: "Read for an hour. Which drive gets closest to the end?",
+    description:
+      "A full read takes under two hours on some drives and over a day on others.",
   },
   {
     id: "film",
     name: "Making room",
     title: "How do you fit another ten terabytes inside?",
     description:
-      "Find out how much tape fits in a cartridge the size of your palm.",
+      "Thinner tape leaves room for hundreds of extra metres in the same shell.",
   },
 ] as const;
 export type Chapter = (typeof chapters)[number]["id"];

@@ -13,8 +13,29 @@ import { months, shortMonths, uses } from "./state";
 const missing = "Usage non renseigné";
 const zero = "Prélèvement nul ce mois-ci";
 const name = (basin: string) => escapeText(basinName(basin));
+const cubicMetres = (n: number) =>
+  Math.round(n * 1_000_000).toLocaleString("fr-FR");
 const amount = (n: number) =>
-  `<strong>${format(n)}</strong> <span class="unit">million${n >= 2 ? "s" : ""} de m³</span>`;
+  n < 1
+    ? `<strong>${cubicMetres(n)}</strong> <span class="unit">m³</span>`
+    : `<strong>${format(n)}</strong> <span class="unit">million${n >= 2 ? "s" : ""} de m³</span>`;
+
+function reading(litres: number | null, withdrawn: number | null) {
+  if (withdrawn === null)
+    return "Le modèle ne donne aucun volume pour cet usage dans ce bassin.";
+  if (litres === null) return zero;
+  if (litres === 0) return "Après arrondi, la consommation estimée est nulle.";
+  if (litres === 100)
+    return "Après arrondi, les volumes prélevé et consommé sont identiques.";
+  const rounded = Math.round(litres);
+  const volume =
+    litres < 1
+      ? "moins d’un litre"
+      : litres > 99
+        ? "plus de 99 litres"
+        : `environ ${rounded} litre${rounded > 1 ? "s" : ""}`;
+  return `Pour 100 litres prélevés, on consomme <strong>${volume}</strong>.`;
+}
 
 function balance({ current: c, byUse, state, allUses }: Selection) {
   const { litres, withdrawn, consumed } = c;
@@ -24,8 +45,8 @@ function balance({ current: c, byUse, state, allUses }: Selection) {
       : `<div class="fork">
  <div class="inlet"><h2>Eau prélevée</h2>${amount(withdrawn)}<p>L’eau puisée dans les rivières, les lacs et les nappes.</p></div>
  ${litres === null ? "<p>Impossible de ramener ce volume à 100 litres.</p>" : stream(litres)}
- <div class="outlets"><div><h2>Eau consommée</h2>${amount(consumed!)}<p>La part qui ne revient pas directement au milieu naturel, par exemple à cause de l’évaporation.</p></div>
- <div><h2>Retour estimé</h2>${amount(withdrawn - consumed!)}<p>Ce qui reste après déduction de l’eau consommée. On ne sait ni où ni quand cette eau revient.</p></div></div></div>`;
+ <div class="outlets"><div><h2>Eau consommée</h2>${amount(consumed!)}<p>Elle ne revient pas directement au milieu naturel. Elle s’évapore, passe par les plantes ou entre dans la composition des produits.</p></div>
+ <div><h2>Retour estimé</h2>${amount(withdrawn - consumed!)}<p>C’est la différence entre prélèvement et consommation. On ne sait ni où ni quand cette eau revient.</p></div></div></div>`;
   const rows = Object.entries({ ...byUse, "": allUses })
     .sort(([, a], [, b]) => (b.litres ?? -1) - (a.litres ?? -1))
     .map(([key, row]) => {
@@ -35,9 +56,8 @@ function balance({ current: c, byUse, state, allUses }: Selection) {
           : `<span class="meter"><i style="width:${row.litres}%"></i></span><b>${format(row.litres)} L</b>`;
       return `<button disabled data-use="${key}" aria-pressed="${key === state.use}"><span class="use-name">${uses[key]}</span>${bar}</button>`;
     });
-  return `${diagram}
- <div class="reading">${litres === null ? (withdrawn === null ? "Le modèle ne donne aucun volume pour cet usage dans ce bassin." : zero) : `Consommation en ${months[state.month - 1]}&nbsp;: <strong>${format(litres)} L</strong> sur 100 litres prélevés.`}</div>
- <div class="compare"><div><h2>D’un usage à l’autre</h2><p>Sur 100 litres prélevés, combien sont consommés&nbsp;?</p><p class="legend"><span>Consommation</span> <span>Retour estimé</span></p>
+  return `<div class="reading">${reading(litres, withdrawn)}</div>${diagram}
+ <div class="compare"><div><h2>D’un usage à l’autre</h2><p>Volumes pour 100 litres prélevés.</p><p class="legend"><span>Consommation</span> <span>Retour estimé</span></p>
  <div class="next">${!state.use && !state.basin && state.month === 7 ? `<p>Juillet concentre ${share(c.consumptionShare)} de l’eau consommée dans l’année, contre ${share(c.withdrawalShare)} de l’eau prélevée.</p>` : ""}<button disabled data-view="almanach">Voir les douze mois →</button></div></div>
  <div id="uses">${rows.join("")}</div></div>`;
 }
@@ -52,24 +72,33 @@ function calendar({ state, counts, profiles }: Selection) {
         )
       : [];
   const month = months[state.month - 1];
-  const lead = count.uncertain
-    ? `En ${month}, l’arrondi peut expliquer l’écart dans ${count.uncertain} bassin${count.uncertain > 1 ? "s" : ""}. Impossible alors de savoir quelle part est la plus élevée.`
-    : count.higher === count.eligible
-      ? `Dans tous les bassins comparables, ${month} pèse davantage dans la consommation annuelle que dans les prélèvements annuels.`
-      : count.higher === 0
-        ? `En ${month}, la part de la consommation ne dépasse celle des prélèvements dans aucun bassin comparable.`
-        : `Dans ${count.higher} bassin${count.higher > 1 ? "s" : ""}, ${month} pèse davantage dans la consommation annuelle que dans les prélèvements annuels.`;
+  const unresolved = count.uncertain === count.eligible;
+  const lead = unresolved
+    ? `En ${month}, les chiffres sont trop arrondis pour trancher dans les ${count.eligible} bassins comparables.`
+    : count.uncertain
+      ? `En ${month}, l’arrondi peut expliquer l’écart dans ${count.uncertain} bassin${count.uncertain > 1 ? "s" : ""}. Impossible alors de savoir quelle part est la plus élevée.`
+      : count.higher === count.eligible
+        ? `Dans tous les bassins comparables, ${month} pèse davantage dans la consommation annuelle que dans les prélèvements annuels.`
+        : count.higher === 0
+          ? `En ${month}, la part de la consommation ne dépasse celle des prélèvements dans aucun bassin comparable.`
+          : `Dans ${count.higher} bassin${count.higher > 1 ? "s" : ""}, ${month} pèse davantage dans la consommation annuelle que dans les prélèvements annuels.`;
   return `<div class="calendar">
-  <h2>Et dans les 40 bassins&nbsp;?</h2>
-  <p>Dans combien de bassins le mois pèse-t-il davantage dans la consommation annuelle que dans les prélèvements annuels&nbsp;? On compte les écarts que l’arrondi seul ne peut pas expliquer.</p>
+  <h2>Les 40 bassins au fil des mois</h2>
+  <p>Nombre de bassins où le mois pèse davantage dans la consommation annuelle que dans les prélèvements annuels, au-delà de l’arrondi.</p>
   <div id="calendar">${months
     .map((m, i) => {
       const { higher, eligible, uncertain } = counts[i];
-      return `<button data-month="${i + 1}" aria-pressed="${i + 1 === state.month}"><span aria-hidden="true">${shortMonths[i]}</span><span class="sr">${m}</span> <b>${higher}</b><span class="sr"> sur ${eligible}, ${uncertain} cas indéterminés</span></button>`;
+      const unknown = uncertain === eligible;
+      const label = unknown
+        ? `Indéterminé dans les ${eligible} bassins`
+        : `${higher} sur ${eligible}, ${uncertain} cas indéterminés`;
+      return `<button data-month="${i + 1}" aria-pressed="${i + 1 === state.month}"><span class="sr">${m} · ${label}</span><span aria-hidden="true">${shortMonths[i]}<b>${unknown ? "—" : higher}</b>${uncertain ? `<span>(${uncertain})</span>` : ""}</span></button>`;
     })
-    .join("")}</div></div>
- <div class="tally"><h2>${count.uncertain === count.eligible ? "Aucun écart concluant" : `${count.higher} sur ${count.eligible}`}</h2>
- <p>${lead}</p><small>Le mois pèse plus dans les prélèvements&nbsp;: ${count.lower}. Parts égales dans les données publiées&nbsp;: ${count.equal}.</small>
+    .join("")}</div>
+ ${counts.some((c) => c.uncertain) ? "<small>Entre parenthèses, les cas indéterminés. Un tiret indique qu’on ne peut trancher dans aucun bassin.</small>" : ""}
+ </div>
+ <div class="tally"><h2>${unresolved ? "Indéterminé" : `${count.higher} sur ${count.eligible}`}</h2>
+ <p>${lead}</p>${unresolved ? "" : `<small>Le mois pèse plus dans les prélèvements&nbsp;: ${count.lower}. Parts égales dans les données publiées&nbsp;: ${count.equal}.</small>`}
  <p id="exceptions">${exceptions.length ? `Part du mois plus élevée dans ${minority === "higher" ? "la consommation annuelle" : "les prélèvements annuels"}&nbsp;: ${exceptions.map((p) => `<button data-basin="${escapeText(p.basin)}">${name(p.basin)} →</button>`).join(" ")}` : ""}</p>
  ${count.zero || count.missing ? `<small>Hors comparaison&nbsp;: ${count.zero} avec un total annuel nul, ${count.missing} sans données.</small>` : ""}
  ${!state.use && state.month === 7 ? '<button data-month="8" data-basin="Charente">En août, seule la Charente fait exception →</button>' : ""}
@@ -88,9 +117,10 @@ function almanach(s: Selection) {
     n: number,
     total: number,
   ) =>
-    `<p>${label} <b class="${part === null ? "undefined" : ""}">${share(part)}</b> ${format(n)} sur ${format(total)} million${total >= 2 ? "s" : ""} de m³</p>`;
+    `<p>${label} <b class="${part === null ? "undefined" : ""}">${share(part)}</b> ${total < 1 ? `${cubicMetres(n)}\u00a0m³ sur ${cubicMetres(total)}\u00a0m³` : `${format(n)} sur ${format(total)} million${total >= 2 ? "s" : ""} de m³`}</p>`;
   const month = months[state.month - 1];
   return `<h2>${month[0].toUpperCase() + month.slice(1)} dans le bilan annuel</h2>
+ ${!state.use && !state.basin ? "<p>Dans la simulation de 2020, 24 bassins sur 40 concentrent plus de la moitié de leur consommation annuelle de juin à août. Si l’on exclut l’irrigation du calcul, aucun bassin ne dépasse ce seuil.</p>" : ""}
  <div class="year"><div>${
    annual?.withdrawn
      ? `${legend("Part de la consommation annuelle", "Part des prélèvements annuels")}<div class="plot"><span>${max}&nbsp;%</span>${season(profile, state.month, max)}<span>0&nbsp;%</span></div>

@@ -1,46 +1,32 @@
 ---
-import ProjectLinks from "../../components/ProjectLinks.astro";
-import { href, type Project } from "../../lib/registry";
+import ProjectCard from "../../components/ProjectCard.astro";
+import type { Project } from "../../lib/registry";
 import { data, editionLabel } from "./data";
-import { playback, position } from "./rewind";
+import { curves } from "./rewind";
 interface Props {
   project: Project;
 }
 const { project } = Astro.props;
-const { passing: passed } = playback(
-  data.rewind,
-  position(new URLSearchParams()),
-);
+const { values } = curves(data.rewind).mini;
 ---
 
 <article class="feature guide-feature" lang="en">
-  <div class="illustration">
-    <img src={href(project.image)} alt="" width="640" height="480" />
-  </div>
-  <div class="story">
-    <p class="eyebrow">{project.title}</p>
-    <h2>{project.question}</h2>
+  <ProjectCard {project}>
     <p>
-      With a 25-step limit,{" "}
-      <b>
-        {passed} of {data.rewind.mini.length}
-      </b>{" "}
-      runs would pass. Would you stop there?
+      At step 41, {values[41]} of {data.rewind.mini.length} patches pass the
+      tests. At step 42, the total is still {values[42]}. One patch starts
+      passing and another stops.
     </p>
     <small>mini-SWE-agent · SWE-bench Verified · {editionLabel}</small>
-    <ProjectLinks project={project} />
-  </div>
+  </ProjectCard>
 </article>
 <style>
   .guide-feature {
-    --explore-hover: #364375;
     --ink: #1b2546;
     --red: #7d3925;
     color: var(--ink);
     background: #f4eee2;
-  }
-  .illustration {
-    background: #1b2546;
+    --art: #1b2546;
   }
   small {
     color: #495473;

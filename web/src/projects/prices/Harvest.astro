@@ -58,30 +58,14 @@ const featured = examples.flatMap(([key, period]) => {
 const seasonal =
   featured.length === examples.length &&
   featured.every(({ month, period }) => month === period);
-const onion = featured.find(({ item }) => item.key === "oignon-jaune");
-const clementine = featured.find(({ item }) => item.key === "clementine-bio");
 ---
 
 <section id="harvest" tabindex="-1">
   <div class="market-intro">
     <p>
-      {onion && clementine ? (
-        <>
-          De {start.slice(0, 4)} à {end.slice(0, 4)}, le prix français au kilo
-          ne dépassait pas celui du produit importé{" "}
-          <strong>{onion.result}</strong> pour les oignons jaunes en filet en{" "}
-          {months[onion.month - 1]}, contre{" "}
-          <strong>
-            {clementine.count} sur {clementine.total}
-          </strong>{" "}
-          pour les clémentines bio en {months[clementine.month - 1]}.
-        </>
-      ) : (
-        <>
-          En vert, les semaines où le produit français ne coûtait pas plus cher
-          au kilo que son équivalent importé.
-        </>
-      )}
+      En grande surface, la réponse change avec le mois, la variété et même le
+      conditionnement. Chaque calendrier compare les prix moyens au kilo du
+      produit français et de son équivalent importé.
     </p>
     <div class="crop-choice">
       <p id="catalogue-fallback">
@@ -108,10 +92,10 @@ const clementine = featured.find(({ item }) => item.key === "clementine-bio");
   </div>
   <div class="market-key">
     <span>
-      <i class="lower"></i>Prix français inférieur ou égal
+      <i class="lower"></i>Sans surcoût
     </span>
     <span>
-      <i class="higher"></i>Prix supérieur
+      <i class="higher"></i>Produit français plus cher
     </span>
     <span>
       <i class="missing"></i>Comparaison impossible

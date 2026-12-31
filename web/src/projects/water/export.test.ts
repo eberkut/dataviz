@@ -81,7 +81,7 @@ it("marks unresolved shares in both seasonal exports", () => {
   for (const view of ["almanach", "bassins"] as const) {
     const svg = render({ view, basin: "Sambre", use: "irrigation" });
     expect(svg).toContain("25,00 % *");
-    expect(svg).toContain("indéterminé (40)");
+    expect(svg).toContain("indéterminé dans les 40 bassins comparables");
     expect(svg).toContain("L’arrondi des données peut suffire");
     expect(svg).not.toContain("5,77 points");
   }

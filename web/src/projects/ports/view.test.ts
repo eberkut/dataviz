@@ -5,6 +5,7 @@ import {
   comparison,
   exampleLabel,
   finding,
+  introduction,
   quarters,
   readout,
   register,
@@ -14,6 +15,23 @@ import {
 } from "./view";
 
 const { select, years } = createModel(parseSnapshot(raw));
+
+it("keeps the combined share and port average with the selected population", () => {
+  expect(introduction(select())).toMatch(
+    /EU countries.*2025.*20\.11%.*71 ports/,
+  );
+  const spain = { country: "ES", year: 2018 };
+  const lead = introduction(select(spain));
+  expect(lead).toMatch(/Spain.*2018.*23\.54%.*12 ports.*34\.13%/);
+  expect(introduction(select({ ...spain, weight: "pooled" }))).toBe(lead);
+  expect(introduction(select({ history: true }))).toMatch(
+    /20\.45%.*58 ports.*every year/,
+  );
+  expect(introduction(select({ country: "CY" }))).not.toContain("equal weight");
+  expect(introduction(select({ scope: "all" }))).toContain(
+    "All reporting countries",
+  );
+});
 
 it("reports the selected annual sample and the scale of the gap", () => {
   const opening = select();
@@ -82,6 +100,7 @@ it("gives a way out of empty selections without claiming zero traffic", () => {
     select({ country: "CY", floor: 1_000_000 }),
   ]) {
     expect(finding(empty)).toMatch(/minimum|area/i);
+    expect(introduction(empty)).toBe("");
     expect(summary(empty)).toBe("");
     expect(reversal(empty)).toBe("");
     expect(register(empty)).toBe("");
@@ -160,14 +179,18 @@ it("explains a reversal with the busiest ports only when both support it", () =>
   );
 });
 
-it("keeps the Eurostat count and explains the conflicting Ravenna report", () => {
-  const { port, peer } = select({
-    year: 2020,
-    port: "IT_0ITRAN",
-    peer: "IT_0ITSVN",
-  });
-  expect(exampleLabel(port!, peer!)).toContain("Ravenna · IT and Savona · IT");
-  expect(comparison(port!)).toContain("0.00% empty");
-  expect(comparison(port!)).toContain("44,957 of 194,868");
-  expect(comparison(peer!)).toContain("&lt;0.01% empty");
-});
+it.each([
+  [2020, "0.00%", "44,957 of 194,868"],
+  [2021, "&lt;0.01%", "50,374 of 212,926"],
+] as const)(
+  "flags Ravenna as Savona’s closest match in %i",
+  (year, share, report) => {
+    const { port, peer, example } = select({ year, port: "IT_0ITSVN" });
+    expect(exampleLabel(port!, peer!)).toContain(
+      "Savona · IT and Ravenna · IT",
+    );
+    expect(comparison(peer!)).toContain(share + " empty");
+    expect(comparison(peer!)).toContain(report);
+    expect(example).not.toContain(peer);
+  },
+);

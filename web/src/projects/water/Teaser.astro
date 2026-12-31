@@ -1,6 +1,6 @@
 ---
-import ProjectLinks from "../../components/ProjectLinks.astro";
-import { href, type Project } from "../../lib/registry";
+import ProjectCard from "../../components/ProjectCard.astro";
+import type { Project } from "../../lib/registry";
 import { opening } from "./data";
 interface Props {
   project: Project;
@@ -9,21 +9,15 @@ const { project } = Astro.props;
 ---
 
 <article class="feature water" lang={project.lang}>
-  <div class="illustration">
-    <img src={href(project.image)} alt={project.alt} width="640" height="304" />
-  </div>
-  <div class="story">
-    <p class="eyebrow">{project.title}</p>
-    <h2>{project.question}</h2>
+  <ProjectCard {project}>
     <p>
-      En juillet 2020, l’irrigation consomme{" "}
-      {Math.round(opening.byUse.irrigation.litres!)} litres sur 100 qu’elle
-      prélève, contre {Math.round(opening.byUse.energie.litres!)} sur 100 pour
-      le secteur de l’énergie. Suivez l’eau au fil des saisons dans 40 bassins.
+      Dans la simulation de France Stratégie pour juillet 2020, l’irrigation
+      consomme {Math.round(opening.byUse.irrigation.litres!)} litres sur 100
+      prélevés, contre {Math.round(opening.byUse.energie.litres!)} pour le
+      secteur de l’énergie.
     </p>
-    <small>France Stratégie · Simulation de 2020</small>
-    <ProjectLinks project={project} />
-  </div>
+    <small>40 bassins en France métropolitaine</small>
+  </ProjectCard>
 </article>
 <style>
   .water {
@@ -32,8 +26,6 @@ const { project } = Astro.props;
     --paper: #f1f6f8;
     color: var(--ink);
     background: var(--paper);
-  }
-  .illustration {
-    background: #dceef4;
+    --art: #dceef4;
   }
 </style>

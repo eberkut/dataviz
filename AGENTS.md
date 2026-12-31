@@ -14,6 +14,7 @@ For a new story, follow [Developing a publication](docs/design.md#developing-a-p
 Reproduce the finding from source records and compare rendered prototypes before choosing
 a production design. Seek an independent editorial and visual review of the finished page.
 
+Use [Edit the story](docs/design.md#edit-the-story) when revising public copy.
 Follow the [visual and editorial review](CONTRIBUTING.md#visual-and-editorial-review).
 Inspect the hierarchy, typography, marks and controls on phone and desktop layouts in a
 browser. Report what you saw, which states you tried and what remains uncertain. Distinguish

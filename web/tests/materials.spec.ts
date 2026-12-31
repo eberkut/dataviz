@@ -16,6 +16,9 @@ test("the starting comparison and its exact figures work without scripts", async
     await expect(page.locator("#ore-year")).toBeHidden();
     await expect(page.locator('#history input[value="2012"]')).toBeDisabled();
     await expect(page.locator("h1")).toHaveText("What do we mine for?");
+    await expect(page.locator("#excavation")).toContainText(
+      /2024.*96 million.*71 million/,
+    );
     await expect(page.locator("#lead")).toContainText(
       /2024.*670\.00 Mt.*Construction.*124\.29 Mt.*18\.6%/,
     );
@@ -258,6 +261,7 @@ test("a negative use outside the leading categories survives sharing and export"
   await page.locator("#metal").selectOption("aluminium");
   await expect(page.locator("#view-download")).toBeHidden();
   await expect(page.locator("#lead")).toContainText(/bauxite/i);
+  await expect(page.locator("#excavation")).not.toContainText("construction");
   await page.goBack();
   await expect(page.locator("#metal")).toHaveValue("copper");
   await expect(page.locator("#history p")).toContainText("-42,684");
@@ -476,6 +480,7 @@ test("the country plot, close comparison and exact table follow the selected yea
   await page.locator("#compare-countries").click();
   await expect(page.locator("#country")).toBeFocused();
   await expect(page.locator("#country-summary")).toContainText("France · 2023");
+  await expect(page.locator("#excavation")).toBeHidden();
   await page.locator("#contrast-country").click();
   await expect(page.locator("#country")).toHaveValue("SE");
   await expect(page.locator('[data-country="SE"]')).toHaveAttribute(

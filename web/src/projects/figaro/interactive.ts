@@ -41,7 +41,6 @@ import {
   leaders,
   ledger,
   originsTable,
-  question,
   rankingTitle,
   scope,
 } from "./view";
@@ -75,15 +74,17 @@ function render() {
   const connections = state.view === "connections";
   for (const view of ["fold", "connections"])
     get(view).setAttribute("aria-pressed", String(state.view === view));
-  get("switch").textContent =
-    question({ view: connections ? "fold" : "connections" }) + "\u00a0→";
+  get("switch").textContent = connections
+    ? "Value breakdown →"
+    : "Foreign contributors →";
   const factor = traceScale(current.rows, state.origin);
   get("scale").textContent = factor > 1 ? " · widths ×" + factor : "";
   const pin = !connections
     ? current.rows.find((row) => row.code === state.pin)
     : undefined;
-  get("question").textContent =
-    pin && producer ? "Who leads when suppliers count?" : question(state);
+  get("question").textContent = connections
+    ? "Foreign contributors"
+    : "Count value added by";
   get("guide").textContent = guide(current);
   get("example").hidden =
     requested.year !== defaults.year ||

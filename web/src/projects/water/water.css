@@ -161,6 +161,9 @@ select {
 .reading strong {
   color: var(--red);
 }
+.compare {
+  margin-top: 1.35rem;
+}
 .compare,
 #sources {
   align-items: start;
@@ -273,6 +276,7 @@ tr[aria-current] {
 }
 #calendar b {
   display: block;
+  margin-block: 0.2rem;
   font-size: 1.34rem;
 }
 .calendar,
@@ -652,18 +656,6 @@ caption {
   }
   #calendar {
     grid-template-columns: repeat(6, 1fr);
-  }
-  #answer:has(.reading) {
-    display: flex;
-    flex-direction: column;
-  }
-  .reading {
-    order: -1;
-    margin: 0.25rem 0 1rem;
-  }
-  #answer:has(.reading) .eyebrow {
-    order: -2;
-    margin-bottom: 0.3rem;
   }
   .compare {
     margin-top: 1rem;

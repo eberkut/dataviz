@@ -35,7 +35,7 @@ export function hour(minutes: number) {
 export const departureModes = [
   "Heure fixe",
   "Avec votre marge",
-  "Sans contrainte",
+  "Tous les horaires",
 ];
 
 function departureWindow({ departure, duration, flex, later }: State) {

@@ -1,29 +1,51 @@
 ---
-import ProjectLinks from "../../components/ProjectLinks.astro";
-import { href, type Project } from "../../lib/registry";
-import { years } from "./data";
-import { credit } from "./model";
+import ProjectCard from "../../components/ProjectCard.astro";
+import type { Project } from "../../lib/registry";
+import { data, years } from "./data";
+import { individual, initial, observations } from "./model";
 
 interface Props {
   project: Project;
 }
 const { project } = Astro.props;
+function gaps(key: string, month: number) {
+  if (!data.series.some((s) => s.key === key)) return [];
+  return observations(data, individual(initial, key, month), month).flatMap(
+    ({ gap }) => (gap === null ? [] : [gap]),
+  );
+}
+const onions = gaps("oignon-jaune", 7);
+const clementines = gaps("clementine-bio", 12);
+const contrast =
+  onions.length >= 5 &&
+  onions.every((gap) => gap < 0) &&
+  clementines.length >= 5 &&
+  clementines.every((gap) => gap > 0);
 ---
 
 <article class="feature" lang={project.lang}>
-  <div class="illustration">
-    <img src={href(project.image)} alt="" width="640" height="480" />
-  </div>
-  <div class="story">
-    <p class="eyebrow">{project.title}</p>
-    <h2>{project.question}</h2>
+  <ProjectCard {project}>
     <p>
-      Comparez les prix des fruits et légumes français et importés, mois par
-      mois, à partir des relevés en grande surface.
+      {contrast ? (
+        <>
+          En juillet, les oignons jaunes français en filet ont coûté moins cher
+          que les importés{" "}
+          <b>
+            {onions.length} semaines sur {onions.length}
+          </b>
+          . En décembre, c’était l’inverse pour les clémentines bio,{" "}
+          <b>
+            {clementines.length} semaines sur {clementines.length}
+          </b>
+          .
+        </>
+      ) : (
+        <>
+          Les prix des fruits et légumes français et importés, mois par mois,
+          sur les semaines où les deux prix sont connus.
+        </>
+      )}
     </p>
-    <small>
-      {credit} · {years}
-    </small>
-    <ProjectLinks project={project} />
-  </div>
+    <small>FranceAgriMer · Prix moyens en grande surface · {years}</small>
+  </ProjectCard>
 </article>

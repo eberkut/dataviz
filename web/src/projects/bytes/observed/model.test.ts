@@ -80,10 +80,12 @@ describe("fixed monthly panels", () => {
     const result = compare(p, opening)!;
     expect(result.digits).toBe(6);
     expect(speed(same[0], result.digits)).toBe("10.000001");
-    expect(result.answer).toContain("Round-trip times tied");
+    expect(result.answer).toContain("Median round-trip times tied");
     expect(strips(result, opening, 310)).toContain("Oct · Tie");
     same[11][1]--;
-    expect(compare(p, opening)?.answer).toContain("Download speeds tied");
+    expect(compare(p, opening)?.answer).toContain(
+      "Median download speeds tied",
+    );
   });
 });
 describe("observation state and graphics", () => {
@@ -119,7 +121,7 @@ describe("observation state and graphics", () => {
       1,
     );
     expect(compare(panel, { ...opening, pin: "DE", peer: "NL" })?.answer).toBe(
-      "The Netherlands had faster downloads and a shorter round trip.",
+      "Tests in the Netherlands had a higher median download speed and a shorter median round trip.",
     );
     expect(
       print(places, panels[0], { ...opening, floor: 1000 }).graphic,
@@ -129,7 +131,9 @@ describe("observation state and graphics", () => {
     );
     expect(
       compare(panel, { ...opening, pin: "GB", peer: "FR" })?.answer,
-    ).toContain("France had faster downloads");
+    ).toContain(
+      "Median download speed was higher in France. Median round-trip time was shorter in the United Kingdom.",
+    );
     const output = print(places, panel, opening);
     expect(output.graphic).toContain("2,487,662 tests");
     expect(output.notes.join(" ")).toContain("466 of 3,081");

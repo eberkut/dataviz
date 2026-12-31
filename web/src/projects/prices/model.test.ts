@@ -23,6 +23,7 @@ import {
   products,
   queryOf,
   latestObservation,
+  limitLabel,
   lastComparisonYear,
   readState,
   stats,
@@ -31,6 +32,10 @@ import { snapshot } from "./schema";
 
 const data = snapshot.parse(fixture);
 describe("weekly comparison", () => {
+  it("labels the permitted premium rather than a total price", () => {
+    expect(limitLabel(0)).toBe("Sans surcoût");
+    expect(limitLabel(25)).toBe("Dans la limite choisie");
+  });
   it("counts only closed survey months when dating old comparisons", () => {
     expect(lastComparisonYear("2026-12-17", "2024-12-05")).toBeNull();
     expect(lastComparisonYear("2026-12-31", "2024-12-05")).toBe(2024);
@@ -93,7 +98,9 @@ describe("weekly comparison", () => {
     expect(stats(sample, view).basis).toContain(
       "En filet, une seule semaine comparable",
     );
-    expect(summary(sample, independent)).toContain("1 semaine sur 1 en filet");
+    expect(summary(sample, independent)).toContain(
+      "en filet de 1 kg ne coûtait pas plus cher",
+    );
     const loose = sample.series.find((s) => s.key === "courgette-vrac")!;
     loose.values[1] = [150, 130];
     expect(stats(sample, view).alternative).toBe("vrac");
@@ -116,8 +123,18 @@ describe("weekly comparison", () => {
     net.values[1] = [160, 130];
     expect(summary(sample, view)).toContain("les deux formats dépassaient");
     expect(summary(sample, { ...view, premium: 20 })).toContain("seul le vrac");
+    expect(summary(sample, independent)).toContain(
+      "jamais en vrac (1 semaine)",
+    );
+    net.values[0] = [170, 130];
+    expect(summary(sample, { ...independent, premium: 20 })).toContain(
+      "1 semaine sur 1 en vrac, jamais en filet de 1 kg (2 semaines)",
+    );
+    expect(summary(sample, { ...independent, premium: 50 })).toContain(
+      "0,50 €/kg",
+    );
     net.values.fill([null, null]);
-    expect(summary(sample, independent)).toContain("0 semaine sur 1 en vrac");
+    expect(summary(sample, independent)).toContain("en vrac coûtait plus cher");
     net.values.fill([120, 130]);
     const netView = { ...independent, pack: "filet" as const };
     expect(stats(sample, netView).basis).toContain(
@@ -211,11 +228,14 @@ describe("weekly comparison", () => {
     const view = { ...initial, product: item.key, matched: false, month: 1 };
     item.values[0] = [130, 100];
     expect(summary(sample, view)).toBe(
-      "Sur la seule semaine comparable, le prix français dépassait celui du produit importé.",
+      "Le produit français coûtait plus cher que le produit importé pendant la seule semaine comparable.",
+    );
+    expect(summary(sample, { ...view, premium: 30 })).toContain(
+      "ne dépassait pas 0,30 €/kg",
     );
     item.values[1] = [140, 100];
     expect(summary(sample, { ...view, premium: 25 })).toBe(
-      "Sur les 2 semaines comparables, le prix français dépassait celui du produit importé de plus de 0,25 €/kg.",
+      "Le supplément pour le produit français dépassait 0,25 €/kg pendant les 2 semaines comparables.",
     );
   });
   it("retains fractional means and rounds halves away from zero", () => {
@@ -397,10 +417,10 @@ describe("weekly comparison", () => {
   });
   it("reports both denominators and formats prices and dates for French readers", () => {
     expect(summary(data, initial)).toBe(
-      "Sur les mêmes semaines, le prix français était inférieur ou égal à celui du produit importé 16 semaines sur 17 en vrac et 3 sur 17 en filet de 1 kg.",
+      "Sur les mêmes semaines, le prix français ne dépassait pas celui du produit importé 16 semaines sur 17 en vrac et 3 sur 17 en filet de 1 kg.",
     );
     expect(summary(data, { ...initial, matched: false })).toBe(
-      "Le prix français était inférieur ou égal à celui du produit importé 17 semaines sur 18 en vrac et 8 sur 25 en filet de 1 kg.",
+      "Le prix français ne dépassait pas celui du produit importé 17 semaines sur 18 en vrac et 8 sur 25 en filet de 1 kg.",
     );
     expect(euro(-6)).toBe("-0,06 €/kg");
     expect(euro(0)).toBe("0,00 €/kg");
@@ -447,7 +467,7 @@ describe("links", () => {
     expect(view).toEqual({ ...initial, product: "ail-blanc", matched: false });
     expect(headline(data, view)).toBe("Ail blanc sec en vrac · juin");
     expect(summary(data, view)).toBe(
-      "Le prix français était inférieur ou égal à celui du produit importé 10 semaines sur 26.",
+      "Le prix français ne dépassait pas celui du produit importé 10 semaines sur 26.",
     );
     const query = new URLSearchParams(queryOf(view, data.edition));
     expect(query.has("format")).toBe(false);

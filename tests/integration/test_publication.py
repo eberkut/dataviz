@@ -307,10 +307,10 @@ def add_example(key, registry, selection, monkeypatch):
     project.mkdir()
     (project / "Teaser.astro").write_text(
         """---
-import ProjectLinks from "../../components/ProjectLinks.astro";
+import ProjectCard from "../../components/ProjectCard.astro";
 const {project} = Astro.props;
 ---
-<article lang={project.lang}><ProjectLinks project={project} /></article>"""
+<article lang={project.lang}><ProjectCard project={project} /></article>"""
     )
     pages = Path("web/src/pages")
     (pages / f"{key}.astro").write_text(

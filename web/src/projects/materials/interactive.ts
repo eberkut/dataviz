@@ -18,7 +18,7 @@ import {
   writeState,
 } from "./model";
 import { exact } from "./format";
-import { overview } from "./view";
+import { excavation, overview } from "./view";
 import { historyPlot } from "./history";
 import { countryFocus, countryTable } from "./national";
 
@@ -42,6 +42,8 @@ function render() {
   const { view, metal, year } = state;
   const eu = view === "products";
 
+  const example = get("excavation");
+  example.hidden = !eu;
   get("ores").hidden = get("products").hidden = !eu;
   get("nation").hidden = get("countries").hidden = eu;
   for (const button of views)
@@ -53,6 +55,7 @@ function render() {
     String(year === data.latestCommonYear),
   );
   if (eu) {
+    example.textContent = excavation(data, state);
     metalMenu.value = metal;
     category.value = state.category;
     const { intro, chart, table, details, goldShare } = overview(data, state);
@@ -79,7 +82,7 @@ function render() {
     const name =
       state.country === "NL" ? "the Netherlands" : countries[state.country];
     get("lead").textContent =
-      `The first circle counts all metal ores mined in ${name}, including exports. The second counts ore mined anywhere to meet demand in ${name}.`;
+      `Domestic extraction counts ore even if it is exported. Ore mined for ${name} can come from anywhere in the world.`;
     country.value = state.country;
     get("contrast-country").textContent =
       state.country === "FR"
@@ -256,8 +259,10 @@ chart.onclick = (event) => {
     (ore ? '[data-ore="' + ore + '"]' : ".use") + '[data-use="' + use + '"]',
   )!;
   // Keyboard activation can move a low-ranked use to the first row.
-  next.focus({ preventScroll: event.detail !== 0 });
-  if (!ore && event.detail) get("history").scrollIntoView({ block: "nearest" });
+  next.focus({ preventScroll: true });
+  if (!event.detail)
+    next.scrollIntoView({ block: "nearest", inline: "nearest" });
+  else if (!ore) get("history").scrollIntoView({ block: "nearest" });
 };
 get("history").onclick = (event) => {
   const plot =

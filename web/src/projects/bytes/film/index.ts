@@ -41,6 +41,7 @@ function body(c: Comparison) {
     new URLSearchParams({ mode: "full", first: first.id, second: second.id }),
   );
   const shorter = Math.min(first.length, second.length);
+  const [a, b] = pair.map((t) => Math.round(volume(t)));
   const aramid = pair.some((t) => t.id === "lto10pa");
   return `
     ${columns((t, i) => `<div class="film-art">${cutaway(t, i)}</div><p class="film-edge"><span class="film-label">${escape(t.name)} </span><strong>${t.thickness.toFixed(1)} µm</strong> thick</p>`)}
@@ -70,12 +71,12 @@ function body(c: Comparison) {
     )}
     <div class="film-explain">
       <p>${escape(c.density)} Track count alone cannot predict capacity.</p>
-      ${c.estimate ? `<p><b>What if only length changed?</b> ${escape(c.estimate)} This hypothetical estimate holds the average bytes per metre constant.</p>` : ""}
-      <p>${aramid ? "Aramid film helps fit more tape into the PA cartridge. " : ""}Multiplying length by thickness and the common ${widthMm} mm width gives about <b>${number(volume(first))} and ${number(volume(second))} cm³</b> of solid tape. These estimates use nominal dimensions and omit gaps between windings.</p>
-      <p><b>Calculated full read.</b> ${escape(c.read)} This assumes continuous reading at the specified rates. <a href="${escape(scan)}">Compare full reads</a></p>
-      <p>Native capacity excludes compression. Formatting and application overhead can reduce the space available. The bands illustrate relative track density across the tape. They do not measure bit spacing along it.</p>
+      ${c.estimate ? `<p>${escape(c.estimate)}</p>` : ""}
+      <p>${escape(c.read)} <a href="${escape(scan)}">Compare full reads</a></p>
     </div>
     <details><summary>Compare the specifications</summary>
+      <p>${aramid ? "Aramid film helps fit more tape into the PA cartridge. " : ""}${a === b ? `Each tape occupies about ${a} cm³.` : `The first tape occupies about ${a} cm³ and the second about ${b} cm³.`} These estimates use the nominal length, thickness and ${widthMm} mm width, excluding gaps between windings.</p>
+      <p>Full reads assume continuous reading at the specified rates. Native capacity excludes compression. Formatting and application overhead can reduce the space available. The bands show relative track density across the tape, not bit spacing along it.</p>
       <table><caption>Specified media and drive rates</caption>
         <thead><tr><th scope="col">Cartridge</th>${pair.map((t) => `<th scope="col">${escape(t.name)}</th>`).join("")}</tr></thead>
         <tbody>${(

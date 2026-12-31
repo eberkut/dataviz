@@ -50,7 +50,15 @@ export function volume(tape: Tape) {
 
 function clock(seconds: number) {
   const n = Math.round(Math.abs(seconds));
-  return `${Math.floor(n / 3600)} h ${Math.floor(n / 60) % 60} min ${n % 60} s`;
+  const hours = Math.floor(n / 3600);
+  const minutes = Math.floor(n / 60) % 60;
+  return [
+    hours && hours + " h",
+    minutes && minutes + " min",
+    n % 60 && (n % 60) + " s",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function compare(first: Tape, second: Tape) {
@@ -98,7 +106,7 @@ export function compare(first: Tape, second: Tape) {
   const estimate =
     length === 0
       ? ""
-      : `At ${first.name}’s average ${number((first.gb * 1000) / first.length)} MB per metre, ${number(second.length)} m would hold about ${number((first.gb * second.length) / first.length / 1000)} TB.`;
+      : `At ${first.name}’s capacity per metre, ${second.name} would hold about ${number((first.gb * second.length) / first.length / 1000)} TB. It holds ${number(second.gb / 1000)} TB.`;
   return {
     first,
     second,

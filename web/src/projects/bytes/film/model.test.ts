@@ -54,6 +54,7 @@ it("distinguishes equal length from equal dimensions", () => {
     "the same thickness and the same length. It holds 12 TB more",
   );
   expect(nine.estimate).toBe("");
+  expect(nine.read).toContain("8 h 20 min longer");
   expect(print(nine).notes.join(" ")).not.toContain("Hypothetical");
   expect(print(nine).notes.join(" ")).toContain("track density");
   expect(nine.first.tracks).toBe(8960);

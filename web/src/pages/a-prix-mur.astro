@@ -49,14 +49,14 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
   title={prices.title}
   path={prices.slug}
   lang={prices.lang}
-  description={prices.question}
+  description={prices.headline}
 >
   <div class="mast">
     <div>
       <p class="eyebrow">
         {prices.title} &nbsp; / &nbsp; {years}
       </p>
-      <h1>{prices.question}</h1>
+      <h1>{prices.headline}</h1>
     </div>
     <img src={href(prices.image)} width="210" height="158" alt="" />
   </div>
@@ -86,7 +86,7 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
     <a href="#produit" class="mobile-select">
       Choisir ↓
     </a>
-    <a href="#season">Le marché ↓</a>
+    <a href="#season">Produits du mois ↓</a>
   </div>
   <section class="explorer" aria-label="Comparaison des prix">
     <div class="filters">
@@ -153,10 +153,12 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
         <div id="budget-pairs" hidden={!paired.common.length}>
           <div class="budget-key">
             <p aria-hidden="true">
-              1 colonne = 1 semaine<span>En vert, dans le budget</span>
+              1 colonne = 1 semaine
+              <span>En vert, seuil respecté</span>
             </p>
             <p id="overlap" role="status">
-              Les deux formats<span class="spoken"> dans le budget</span> ·{" "}
+              Les deux formats
+              <span class="spoken"> dans la limite choisie</span> ·{" "}
               <b>
                 {budget.both}/{budget.joined.length}
               </b>
@@ -378,15 +380,16 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
           ))}
         </div>
         <small>
-          Les barres indiquent la part des semaines où le produit français entre
-          dans votre budget, de 0 à 100 %. Les hachures signalent moins de cinq
-          semaines comparables. Un tiret indique qu’il n’y en a aucune.
+          Les barres indiquent la part des semaines où l’écart de prix ne
+          dépasse pas le supplément choisi, de 0 à 100 %. Les hachures signalent
+          moins de cinq semaines comparables. Un tiret indique qu’il n’y en a
+          aucune.
         </small>
       </div>
       <section id="season" tabindex="-1">
         <h2>Qu’acheter ce mois-là ?</h2>
         <label>
-          Au marché en
+          Les produits en
           <select id="season-month">
             {months.map((label, i) => (
               <option value={i + 1}>{label}</option>
@@ -406,7 +409,9 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
             Trier par
             <select id="sort">
               <option value="gap">Écart de prix croissant</option>
-              <option value="share">Part des semaines dans le budget</option>
+              <option value="share">
+                Part des semaines sous le seuil ou à égalité
+              </option>
               <option value="name">Nom du produit</option>
             </select>
           </label>
@@ -416,7 +421,9 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
               <tr>
                 <th scope="col">Produit</th>
                 <th scope="col">Écart moyen</th>
-                <th scope="col">Dans le budget</th>
+                <th scope="col" id="limit-heading">
+                  Sans surcoût
+                </th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -544,8 +551,8 @@ const method = /^[0-9a-f]{40}$/.test(build.revision)
         On compare les prix au kilo quand seule l’origine change dans le libellé
         du RNM. La comparaison tient compte de la variété, du calibre ou du
         conditionnement si le libellé les précise. On soustrait le prix du
-        produit importé à celui du produit français. Si l’écart ne dépasse pas
-        le supplément accepté, le produit français entre dans votre budget.
+        produit importé à celui du produit français. On compte les semaines où
+        cet écart ne dépasse pas le supplément choisi.
       </p>
       <p>
         Chaque semaine compte autant que les autres. Le jeudi détermine le mois.

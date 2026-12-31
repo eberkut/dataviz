@@ -165,7 +165,7 @@ for (const story of [undefined, ...stories]) {
     if (metrics.ready! > 2000) console.warn("Chart ready after two seconds");
     if (story.id === "figaro") return measureFigaro(page);
     if (story.id === "water")
-      return measureSelect(page, "#month", "#answer .reading");
+      return measureSelect(page, "#month", '#uses button[data-use=""] b');
     if (story.slug.endsWith("/making-room/"))
       return measureSelect(page, ".film select:first-child", ".film-answer");
     if (story.slug.endsWith("/reading-everything/"))

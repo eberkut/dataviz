@@ -9,7 +9,7 @@ const { edition, sha256 } = build.datasets.bytes;
 
 <Page
   title={project.title}
-  description="Explore what sets the speed of a download or a restore, from the first request to the last byte."
+  description="Four experiments in download speed, waiting time and the limits of disks and magnetic tape."
   path={project.slug}
 >
   <section class="cover">
@@ -19,24 +19,9 @@ const { edition, sha256 } = build.datasets.bytes;
         <span>Byte</span>
       </h1>
       <p class="lead">
-        A connection ten times as fast can still finish last. A tape drive can
-        catch a hard drive. What decides when the last byte arrives?
+        A download can spend more time waiting for replies than moving data. A
+        tape drive can spend longer finding a file than reading it.
       </p>
-      <div class="entry">
-        <a class="start" href={experimentLink("same")}>
-          Split a download →
-        </a>
-        <a
-          href={
-            experimentLink(
-              "same",
-              new URLSearchParams({ view: "observations" }),
-            ) + "#measurements"
-          }
-        >
-          Compare countries →
-        </a>
-      </div>
     </div>
     <a href={experimentLink("film")} aria-label="Look inside the cartridge">
       <img
@@ -49,63 +34,78 @@ const { edition, sha256 } = build.datasets.bytes;
   </section>
   <nav class="contents" aria-label="Experiments">
     {chapters.map(({ id, name, description }, i) => (
-      <a href={experimentLink(id)}>
-        <span class="eyebrow">0{i + 1} ↗</span>
-        <h2>{name}</h2>
-        <svg
-          viewBox="0 0 174 48"
-          fill="none"
-          stroke="var(--cyan)"
-          aria-hidden="true"
-        >
-          {id === "same" && (
-            <g stroke-width="12">
-              <path d="M0 10H165 M0 36H165" stroke="var(--amber)" />
-              <path d="M0 10H165" stroke-dasharray="16 4" />
-              <path d="M0 36H165" stroke-dasharray="2 18" />
-            </g>
-          )}
-          {id === "race" && (
-            <g stroke-width="2">
-              <path
-                d="M1 43L166 5"
-                stroke-dasharray="6 4"
-                stroke="currentColor"
-              />
-              <path d="M1 43H38" stroke="var(--amber)" />
-              <path d="M38 43L145 5" />
-              <circle cx="106" cy="19" r="4" fill="var(--paper)" />
-            </g>
-          )}
-          {id === "scan" &&
-            [0, 1, 2, 3].map((j) => (
-              <g transform={"translate(0 " + j * 12 + ")"}>
+      <div>
+        <a class="chapter" href={experimentLink(id)}>
+          <span class="eyebrow">0{i + 1} ↗</span>
+          <h2>{name}</h2>
+          <svg
+            viewBox="0 0 174 48"
+            fill="none"
+            stroke="var(--cyan)"
+            aria-hidden="true"
+          >
+            {id === "same" && (
+              <g stroke-width="12">
+                <path d="M0 10H165 M0 36H165" stroke="var(--amber)" />
+                <path d="M0 10H165" stroke-dasharray="16 4" />
+                <path d="M0 36H165" stroke-dasharray="2 18" />
+              </g>
+            )}
+            {id === "race" && (
+              <g stroke-width="2">
                 <path
-                  stroke-width="7"
-                  d={"M0 6h" + (22 + j * 16) + "M86 6h" + (70 - j * 21)}
-                />
-                <rect
-                  x="86"
-                  y="1"
-                  width="78"
-                  height="10"
+                  d="M1 43L166 5"
+                  stroke-dasharray="6 4"
                   stroke="currentColor"
                 />
+                <path d="M1 43H38" stroke="var(--amber)" />
+                <path d="M38 43L145 5" />
+                <circle cx="106" cy="19" r="4" fill="var(--paper)" />
               </g>
-            ))}
-          {id === "film" &&
-            Array.from({ length: 7 }, (_, j) => (
-              <g stroke="var(--amber)">
-                <ellipse cx="28" cy="24" rx={10 + j * 2.7} ry={7 + j * 2.5} />
-                <path
-                  d="M28 27C79 40 93 -6 164 8"
-                  transform={"translate(0 " + j * 3 + ")"}
-                />
-              </g>
-            ))}
-        </svg>
-        <p>{description}</p>
-      </a>
+            )}
+            {id === "scan" &&
+              [0, 1, 2, 3].map((j) => (
+                <g transform={"translate(0 " + j * 12 + ")"}>
+                  <path
+                    stroke-width="7"
+                    d={"M0 6h" + (22 + j * 16) + "M86 6h" + (70 - j * 21)}
+                  />
+                  <rect
+                    x="86"
+                    y="1"
+                    width="78"
+                    height="10"
+                    stroke="currentColor"
+                  />
+                </g>
+              ))}
+            {id === "film" &&
+              Array.from({ length: 7 }, (_, j) => (
+                <g stroke="var(--amber)">
+                  <ellipse cx="28" cy="24" rx={10 + j * 2.7} ry={7 + j * 2.5} />
+                  <path
+                    d="M28 27C79 40 93 -6 164 8"
+                    transform={"translate(0 " + j * 3 + ")"}
+                  />
+                </g>
+              ))}
+          </svg>
+          <p>{description}</p>
+        </a>
+        {id === "same" && (
+          <a
+            class="measurements"
+            href={
+              experimentLink(
+                "same",
+                new URLSearchParams({ view: "observations" }),
+              ) + "#measurements"
+            }
+          >
+            Compare network tests →
+          </a>
+        )}
+      </div>
     ))}
   </nav>
   <section id="sources">
@@ -167,25 +167,10 @@ const { edition, sha256 } = build.datasets.bytes;
     line-height: 1.42;
     text-wrap: pretty;
   }
-  .entry {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 22px;
-    margin-top: 24px;
-    font-size: clamp(14px, 1.15vw, 17px);
-  }
-  .start {
+  .measurements {
     display: inline-block;
-    text-decoration: none;
-    padding: 11px 17px;
-    border-radius: 4px;
-    background: var(--cyan);
-    color: var(--paper);
-    font-weight: 650;
-  }
-  .start:hover {
-    background: var(--amber);
+    font-size: 0.94rem;
+    padding-block: 0.5rem;
   }
   .contents {
     display: grid;
@@ -194,7 +179,8 @@ const { edition, sha256 } = build.datasets.bytes;
     gap: 26px;
     border-top: 1px solid var(--line);
   }
-  .contents a {
+  .chapter {
+    display: block;
     padding: 18px 0;
     text-decoration: none;
     color: var(--ink);
@@ -248,10 +234,6 @@ const { edition, sha256 } = build.datasets.bytes;
     }
     .lead {
       font-size: 17px;
-    }
-    .entry {
-      margin-top: 15px;
-      gap: 10px 14px;
     }
     .contents p {
       font-size: 14px;

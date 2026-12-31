@@ -178,5 +178,11 @@ test("a flat step can conceal two changes", async ({ page }) => {
   await expect(page.locator("#rw-gained")).toHaveText("1");
   await expect(page.locator("#rw-lost")).toHaveText("1");
   await expect(page.locator("#rw-number")).toHaveText("42");
+  await expect(page.locator("#rw-switch")).toContainText(
+    "passed again at step 43",
+  );
+  await page.locator("#rw-agent").selectOption("openHands");
+  await expect(page.locator("#rw-switch")).toBeHidden();
+  await page.goBack();
   await expect(page.locator("#rw-count")).toContainText("130");
 });

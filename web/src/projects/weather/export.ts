@@ -101,7 +101,7 @@ function comparisonPanel(
   });
   const overlap = coverage.eligible
     ? `<g font-size="23">
-    <text x="60" y="${y}" font-weight="bold">Sans contrainte · Balade possible aux deux stations · ${both} j sur ${coverage.complete}</text>
+    <text x="60" y="${y}" font-weight="bold">${labels[2]} · Balade possible aux deux stations · ${both} j sur ${coverage.complete}</text>
     <text x="60" y="${y + 32}">Même heure de départ possible · ${sameTime} j. Horaires différents nécessaires · ${both - sameTime} j.</text>
     <text x="60" y="${y + 64}">Première station seulement · ${onlyA.length} j. Seconde seulement · ${onlyB.length} j. Aucune des deux · ${neither} j.</text>
     </g>`
@@ -109,7 +109,7 @@ function comparisonPanel(
   if (coverage.eligible) y += 107;
   let detail = "";
   if (coverage.eligible && example) {
-    detail += `<text x="60" y="${y}" font-weight="bold">Départs possibles le ${date(example[0].date)} · sans contrainte</text>`;
+    detail += `<text x="60" y="${y}" font-weight="bold">Départs possibles le ${date(example[0].date)} · tous les horaires</text>`;
     y += 33;
     for (const [i, row] of example.entries()) {
       const starts = startRanges(row.starts).map(({ first, last }) =>
@@ -299,7 +299,7 @@ export function weatherImage(
   <g transform="translate(0 ${fieldPlot.height})">
   <rect y="482" width="1200" height="395" fill="#eaf5fa"/>
   <text x="60" y="531" font-size="24" font-weight="bold">${bestNote}</text>
-  <text x="1140" y="531" text-anchor="end" font-size="22" fill="${orange}">– – Sans contrainte · ${counts.any} j</text>
+  <text x="1140" y="531" text-anchor="end" font-size="22" fill="${orange}">– – ${labels[2]} · ${counts.any} j</text>
   <text x="98" y="579" text-anchor="end">${total}</text><text x="98" y="757" text-anchor="end">0</text>
   <path d="M120 570h960M120 750h960" stroke="#90afbf"/>
   <rect x="${x(best.from)}" y="570" width="${x(best.until) - x(best.from)}" height="180" fill="#c7e9e3"/>

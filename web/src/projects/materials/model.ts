@@ -125,6 +125,16 @@ export function product(
   return data.products[year][codes[metal]];
 }
 
+export function constructionComparison(data: Data, year: number) {
+  const { MF21, MF221, MF2 } = data.products[year];
+  const iron = MF21.CPA_F.t;
+  const copper = MF221.CPA_F.t;
+  const vehicles = MF2.CPA_C29.t;
+  return iron === null || copper === null || vehicles === null
+    ? null
+    : { construction: iron + copper, vehicles };
+}
+
 export function ranked(data: Data, state: Pick<State, "year" | "metal">) {
   const row = product(data, state);
   // Stable sorting preserves CPA order for ties. Even a negative adjustment is known.

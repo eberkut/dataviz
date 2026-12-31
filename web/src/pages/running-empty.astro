@@ -11,7 +11,7 @@ import {
   finding,
   register,
   sample,
-  share,
+  introduction,
   summary,
   volume,
 } from "../projects/ports/view";
@@ -24,19 +24,14 @@ const period = edition.replace("-", "–");
 const source = sourceRoot(build.revision);
 ---
 
-<Page path={project.slug} title={project.title} description={project.question}>
+<Page path={project.slug} title={project.title} description={project.headline}>
   <Snapshot data={data} sha256={sha256} />
   <div class="masthead">
     <div>
       <h1>
         Running <em>Empty</em>
       </h1>
-      <p>
-        In {opening.state.year}, empty containers accounted for{" "}
-        <strong>{share(opening.alternative!.overall)}</strong> of the combined
-        container capacity handled at {opening.rows.length} EU ports, measured
-        in twenty-foot equivalent units (TEU).
-      </p>
+      <p id="intro" set:html={introduction(opening)} />
     </div>
     <img src={href(project.image)} alt="" width="640" height="304" />
   </div>
@@ -105,8 +100,8 @@ const source = sourceRoot(build.revision);
         {example && exampleLabel(...example)}
       </button>
       <div class="group" role="group" aria-label="Weighting">
-        <button id="equal">Equal ports</button>
-        <button id="pooled">By traffic</button>
+        <button id="equal">Each port counts equally</button>
+        <button id="pooled">Weight by traffic</button>
       </div>
     </div>
     <p id="panel" hidden>
@@ -156,8 +151,8 @@ const source = sourceRoot(build.revision);
       <div id="summary" set:html={summary(opening)} />
       <p id="reversal" hidden></p>
       <p id="weights">
-        The average gives each port equal weight. All traffic pools the TEU
-        handled by every port in the selection.
+        One twenty-foot container counts as one twenty-foot equivalent unit
+        (TEU), a forty-foot container as two.
       </p>
     </div>
     <div class="discover enhance" hidden>
@@ -237,9 +232,8 @@ const source = sourceRoot(build.revision);
     </div>
     <div>
       <p>
-        A twenty-foot container counts as one TEU and a forty-foot container as
-        two. The empty share is the fraction of that capacity carried in empty
-        containers. The same container can count at several ports.
+        The empty share measures capacity in empty containers as a fraction of
+        all container capacity handled. A container can count at several ports.
       </p>
       <details>
         <summary>Which ports count?</summary>
@@ -252,8 +246,9 @@ const source = sourceRoot(build.revision);
         <p>
           A statistical port can cover several terminals or towns. We keep new
           groupings such as Antwerp-Bruges and HAROPA separate from their
-          predecessors. Both changed in 2022. We exclude HaminaKotka · FI while
-          its figures disagree with Finnish sources.
+          predecessors. Both changed in 2022. We exclude HaminaKotka · FI
+          because in every year, Eurostat’s total was lower than the
+          international traffic alone reported by Statistics Finland.
         </p>
         <p>
           Eurostat records zero empty TEU at Ravenna in 2020 and four in 2021.
@@ -262,16 +257,18 @@ const source = sourceRoot(build.revision);
             port authority (table 4)
           </a>
           reports 44,957 and 50,374 respectively. Total traffic also differs.
-          The cause is unclear. We retain the Eurostat series throughout.
+          The cause is unknown. In both years, Ravenna counts towards the totals
+          and can appear as a port’s closest match. We exclude it from the
+          featured pairs with opposite traffic patterns.
         </p>
       </details>
       <details>
         <summary>Why does weighting matter?</summary>
         <p>
-          With <b>Equal ports</b>, a small port has as much influence as a large
-          one. With <b>By traffic</b>, we divide the total empty TEU by all TEU
-          handled. For arrivals, only incoming traffic counts. For departures,
-          only outgoing traffic counts.
+          A simple average gives small and large ports equal weight. To weight
+          by traffic, we divide total empty TEU by total TEU handled. For
+          arrivals, only incoming traffic counts. For departures, only outgoing
+          traffic counts.
         </p>
         <p>
           A busy port can handle more empty containers in one direction even

@@ -63,39 +63,33 @@ export function raceView(attempts: Attempts, state: RaceState) {
   const lane = (rank: number) => String.fromCharCode(65 + order.indexOf(rank));
   let interval = `${delay} min extra`;
   let span = deadline - first;
-  let result = "Use the first solution or wait?";
-  let context = "Choose now to see how all five runs finished.";
+  let result = "";
+  let context = "";
   if (decision) {
     const cutoff = clock(deadline);
-    const choice =
-      decision === "first"
-        ? `You used the first solution at ${cutoff}.`
-        : decision === "wait"
-          ? `You waited until ${cutoff}.`
-          : "All five results.";
-    let outcome = "All five solutions failed.";
+    result = "All five solutions failed.";
     interval = "No solution passed";
     span = 0;
     if (firstPass === 0) {
-      outcome = "The first solution passed.";
+      result = `The first solution passed at ${clock(first)}.`;
       interval = `${lane(0)} passed first`;
     } else if (firstPass > 0) {
       const time = attempts[firstPass][0];
       span = time - first;
       interval = `${lane(0)} failed → ${lane(firstPass)} passed · +${elapsed(span)}`;
-      const gap = Math.abs(time - deadline);
-      const margin =
-        gap === 0
-          ? "right on the deadline"
-          : elapsed(gap) + (time > deadline ? " late" : " early");
-      const arrival = `${lane(firstPass)}’s passing solution arrived at ${clock(time)}, ${decision === "first" ? elapsed(span) + " later" : margin}.`;
-      outcome =
-        time <= deadline
-          ? arrival
-          : (decision === "first" ? "It failed. " : "No pass in time. ") +
-            arrival;
+      const arrival = `${lane(firstPass)} passed at ${clock(time)}`;
+      if (decision === "first") {
+        result = `The first solution failed at ${cutoff}. ${arrival}.`;
+      } else {
+        const deadlineLabel = decision === "wait" ? "your" : "the";
+        const when =
+          time === deadline ? "on" : time < deadline ? "before" : "after";
+        result =
+          clock(time) === cutoff && time !== deadline
+            ? `${arrival}, less than a second ${when} ${deadlineLabel} deadline.`
+            : `${arrival}, ${when} ${deadlineLabel} ${cutoff} deadline.`;
+      }
     }
-    result = choice + " " + outcome;
     const passes = byDeadline.filter(([, passed]) => passed).length;
     context = `${byDeadline.length} of 5 finished by ${cutoff}. ${passes} passed in time.`;
     if (passes && passes < byDeadline.length)

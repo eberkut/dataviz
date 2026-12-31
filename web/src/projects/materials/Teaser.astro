@@ -1,9 +1,13 @@
 ---
-import ProjectLinks from "../../components/ProjectLinks.astro";
-import { href, type Project } from "../../lib/registry";
-import { data, initial } from "./data";
-import { overview } from "./view";
-const { leader, leadCount } = overview(data, initial);
+import ProjectCard from "../../components/ProjectCard.astro";
+import type { Project } from "../../lib/registry";
+import { data } from "./data";
+import { constructionComparison, firstYear, years } from "./model";
+
+const persistent = years(data).every((year) => {
+  const pair = constructionComparison(data, year);
+  return pair && pair.construction > pair.vehicles;
+});
 
 interface Props {
   project: Project;
@@ -12,30 +16,22 @@ const { project } = Astro.props;
 ---
 
 <article class="feature ore-feature" lang="en">
-  <div class="illustration">
-    <img src={href(project.image)} alt={project.alt} width="640" height="304" />
-  </div>
-  <div class="story">
-    <p class="eyebrow">{project.title}</p>
-    <h2>{project.question}</h2>
+  <ProjectCard {project}>
     <p>
-      In {data.latestCommonYear}, {leader} accounted for more metal ore than any
-      other use in the EU. Why did it lead for only {leadCount} of the 12 ores?
+      {persistent
+        ? `Every year from ${firstYear} to ${data.latestCommonYear}, EU construction accounted for more iron and copper ore alone than motor vehicles and trailers did for all metal ores combined.`
+        : "The ore mined within a country’s borders can be a fraction of the ore mined worldwide to meet its demand."}
     </p>
-    <small>Eurostat · 2010–{data.latestCommonYear}</small>
-    <ProjectLinks project={project} />
-  </div>
+    <small>Eurostat · EU demand · 12 ore categories</small>
+  </ProjectCard>
 </article>
 <style>
   .ore-feature {
-    --explore-hover: #00685e;
     --ink: #172f32;
     --red: #9f3f1e;
     color: var(--ink);
     background: #f4ead6;
-  }
-  .illustration {
-    background: #faf6ea;
+    --art: #faf6ea;
   }
   small {
     color: #465958;

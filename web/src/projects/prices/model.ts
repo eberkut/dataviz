@@ -205,10 +205,12 @@ export function observations(data: Data, s: State, month?: number) {
   return rows;
 }
 export type Row = ReturnType<typeof observations>[number];
+export const limitLabel = (premium: number) =>
+  premium ? "Dans la limite choisie" : "Sans surcoût";
 export const descriptions = {
   missing: "Prix manquant",
   excluded: "Autre format incomplet",
-  lower: "Prix français inférieur ou égal",
+  lower: "Sans surcoût",
   within: "Supplément accepté",
   higher: "Supplément dépassé",
   future: "Hors période",
@@ -396,26 +398,31 @@ export function summary(data: Data, s: State, row = stats(data, s)) {
     ? " ne dépassait pas celui du produit importé de plus de " +
       euro(s.premium) +
       " pendant"
-    : " était inférieur ou égal à celui du produit importé";
+    : " ne dépassait pas celui du produit importé";
   const criterion = "Le prix français" + predicate;
-  if (s.product !== "courgette") {
-    if (!row.total) return "Aucune semaine comparable ce mois-ci.";
-    if (!row.count) {
-      const excess = s.premium ? " de plus de " + euro(s.premium) : "";
-      const period =
-        row.total === 1
-          ? "la seule semaine comparable"
-          : "les " + row.total + " semaines comparables";
-      return (
-        "Sur " +
-        period +
-        ", le prix français dépassait celui du produit importé" +
-        excess +
-        "."
-      );
-    }
-    return criterion + " " + row.result + ".";
+  function outcome(
+    sample: Pick<typeof row, "total" | "count" | "result">,
+    label = "",
+  ) {
+    if (!sample.total) return "Aucune semaine comparable ce mois-ci.";
+    if (sample.count && sample.count !== sample.total)
+      return criterion + " " + sample.result + label + ".";
+    const period =
+      sample.total === 1
+        ? "la seule semaine comparable"
+        : "les " + sample.total + " semaines comparables";
+    const comparison = s.premium
+      ? "Le supplément pour le produit français" +
+        label +
+        (sample.count ? " ne dépassait pas " : " dépassait ") +
+        euro(s.premium)
+      : "Le produit français" +
+        label +
+        (sample.count ? " ne coûtait pas plus cher" : " coûtait plus cher") +
+        " que le produit importé";
+    return comparison + " pendant " + period + ".";
   }
+  if (s.product !== "courgette") return outcome(row);
   const rows = observations(
     data,
     { ...s, pack: s.pack === "filet" ? "vrac" : "filet" },
@@ -435,29 +442,44 @@ export function summary(data: Data, s: State, row = stats(data, s)) {
       s.pack === missing
         ? "Aucune semaine comparable en " + missing + ". "
         : "";
-    const answer = loose.total
-      ? loose.result + " en vrac."
-      : net.result + " en filet de 1 kg.";
-    return notice + criterion + " " + answer;
+    return (
+      notice +
+      (loose.total
+        ? outcome(loose, " en vrac")
+        : outcome(net, " en filet de 1 kg"))
+    );
   }
   if (s.matched && loose.total === 1) {
     const week = loose.rows.find(
       (w) => w.status !== "missing" && w.status !== "excluded",
     )!;
-    const outcome = loose.count
+    const verdict = loose.count
       ? net.count
-        ? "les deux formats respectaient votre budget"
-        : "seul le vrac respectait votre budget"
+        ? "les deux formats respectaient le seuil choisi"
+        : "seul le vrac respectait le seuil choisi"
       : net.count
-        ? "seul le filet respectait votre budget"
-        : "les deux formats dépassaient votre budget";
+        ? "seul le filet respectait le seuil choisi"
+        : "les deux formats dépassaient le seuil choisi";
     return (
       "Les quatre prix ne sont connus que pour la semaine du " +
       french(week.date) +
       ". Cette semaine-là, " +
-      outcome +
+      verdict +
       "."
     );
+  }
+  if (!loose.count || !net.count) {
+    const limit = s.premium
+      ? "Avec un supplément maximal de " + euro(s.premium)
+      : "Sans surcoût";
+    const weeks = (
+      { count, total, result }: Pick<typeof row, "total" | "count" | "result">,
+      pack: string,
+    ) =>
+      count
+        ? result + " en " + pack
+        : `jamais en ${pack} (${total} semaine${total > 1 ? "s" : ""})`;
+    return `${limit} pour les courgettes françaises · ${weeks(loose, "vrac")}, ${weeks(net, "filet de 1 kg")}.`;
   }
   const comparison = s.matched
     ? "Sur les mêmes semaines, le prix français" + predicate

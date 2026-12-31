@@ -12,7 +12,7 @@ test("the collection links to the port study and its sources", async ({
   await expect(
     page.getByRole("link", { name: "Sources and methods · Running Empty" }),
   ).toHaveAttribute("href", new URL(route, page.url()).pathname + "#sources");
-  await page.getByRole("link", { name: "Explore Running Empty" }).click();
+  await page.getByRole("link", { name: /^Running Empty / }).click();
   await expect(page).toHaveURL(
     new URL(route, test.info().project.use.baseURL).href,
   );
@@ -33,6 +33,9 @@ test.describe("static opening", () => {
     await expect(page.locator("#quay [data-port]").last()).toBeInViewport();
     await expect(page.locator("#view-static")).toBeVisible();
     await expect(page.locator("#sample")).toContainText("71");
+    await expect(page.locator("#intro")).toContainText(
+      /2025.*20\.11%.*71 ports/,
+    );
     await expect(page.locator("#summary .current")).toContainText(
       /23\.11%.*24\.74%/s,
     );
@@ -129,6 +132,7 @@ test("fixed cohorts survive year changes, history and reload", async ({
   await expect(page.locator("#tide")).toBeVisible();
   await expect(page.locator("#sample")).toContainText("58 ports");
   await expect(page.locator("#annual-size")).toContainText("71 ports");
+  await expect(page.locator("#intro")).toContainText(/20\.45%.*58 ports/);
   await expect(page.locator("#finding")).toContainText(/2022.*2024/s);
   await expect(page.locator("#summary .current")).toContainText(
     /16\.73%.*24\.28%/s,
@@ -224,7 +228,10 @@ test("Spain’s weighting reversal and threshold sensitivity travel with the cha
     Object.defineProperty(navigator, "share", { value: undefined });
     Object.defineProperty(navigator, "clipboard", { value: undefined });
   });
-  await page.goto(route);
+  await page.goto(route + "?country=ES&year=2018");
+  await expect(page.locator("#intro")).toContainText(
+    /Spain.*2018.*23\.54%.*12 ports.*34\.13%/,
+  );
   await page.locator("#spain").click();
   await expect(page.locator("#country")).toHaveValue("ES");
   await expect(page.locator("#finding")).toContainText(

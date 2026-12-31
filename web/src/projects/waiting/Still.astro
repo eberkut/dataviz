@@ -74,7 +74,6 @@ const initial = compare(data[10][9]);
         <p id="still-difference"></p>
         <p id="still-interval"></p>
         <p id="still-sensitivity"></p>
-        <p id="still-choice"></p>
       </div>
       <noscript>
         <p>
@@ -406,7 +405,6 @@ const initial = compare(data[10][9]);
         "interval",
         "difference",
         "sensitivity",
-        "choice",
         "compare",
       ])
         el(id).textContent = "";
@@ -423,14 +421,13 @@ const initial = compare(data[10][9]);
           ? "No clear advantage across runs."
           : alternative.reversed
             ? direction === "wait"
-              ? "Waiting leads across runs. Counting each task equally favours restarting."
-              : "Restarting leads across runs. Counting each task equally favours waiting."
+              ? "Waiting led when each run counted equally. Restarting led when each task counted equally."
+              : "Restarting led when each run counted equally. Waiting led when each task counted equally."
             : direction === "wait"
               ? "Waiting leads across runs."
               : "Restarting leads across runs.";
     el("result").dataset.direction = elapsed === 0 ? "tie" : direction;
     el("result").textContent = outcome;
-    el("choice").textContent = "You chose to " + decision + ".";
     el("compare").textContent =
       exampleElapsed() === 30
         ? "See how weighting flips the lead · 30 min elapsed, 10 left"
@@ -595,7 +592,7 @@ const initial = compare(data[10][9]);
     }
     const result = decision
       ? `<text x="65" y="826" font-size="19" font-weight="bold">${el("result").textContent}</text>
-  <text x="65" y="866">${el("choice").textContent} Wait ${el("bars").querySelector("strong")!.textContent} · Restart ${el("bars").querySelectorAll("strong")[1].textContent} across ongoing runs</text>
+  <text x="65" y="866">Choice · ${decision} · Wait ${el("bars").querySelector("strong")!.textContent} · Restart ${el("bars").querySelectorAll("strong")[1].textContent} across ongoing runs</text>
   <text x="65" y="916">By run</text><text x="200" y="916">${el("run-gap").textContent}</text>
   <text x="65" y="965">By task</text><text x="200" y="965">${el("task-gap").textContent}</text>
   <svg x="340" y="884" width="790" height="98">${el("gap-plot").innerHTML}</svg>

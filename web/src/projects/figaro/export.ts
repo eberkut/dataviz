@@ -8,7 +8,6 @@ import {
   focus,
   heading,
   leaders,
-  question,
   rankingTitle,
   scope,
 } from "./view";
@@ -116,7 +115,7 @@ function fold(selection: Selection) {
     note: "Net product taxes can be negative. Add them to the four contributions for €100 before rounding.",
     panel: `${part ? `<text x="1154" y="140" text-anchor="end" fill="${colors[part]}">${labels[part]} highlighted</text>` : ""}
     <g transform="translate(728 246)">
-      <text font-family="Georgia,serif" font-size="30" font-weight="bold">Boundary · ${cuts[cut]}</text>
+      <text font-family="Georgia,serif" font-size="30" font-weight="bold">${cuts[cut]}</text>
       <text y="46" font-size="20">Per €100</text>
       ${accounts.map((row, i) => `<text x="${pin && !i ? 302 : 426}" y="46" text-anchor="end" fill="${i ? "#fff1df" : colors.home}">${row ? row.code : "Mean"}</text>`).join("")}
       ${line(88, cuts[cut], (row) => row[cut], colors.home)}
@@ -152,7 +151,7 @@ export function chart(
     <g fill="#fff1df" font-family="Arial,sans-serif" font-size="23">
       <text x="46" y="77" font-family="Georgia,serif" font-size="65" font-weight="bold">The Second <tspan fill="${colors.direct}" font-style="italic">Label</tspan></text>
       <text x="1154" y="72" text-anchor="end" font-size="26" fill="${colors.home}">${scope(state)}</text>
-      <text x="46" y="140" font-family="Georgia,serif" font-size="39">${question(state)}</text>
+      <text x="46" y="140" font-family="Georgia,serif" font-size="39">${state.view === "fold" ? "Value added by producers and suppliers" : "Foreign contributors"}</text>
       <text x="46" y="185" fill="${colors.home}" font-size="22">${escapeText(emphasis)}</text>
       <svg x="20" y="205" width="680" height="680">${graphic(selection)}</svg>
       ${panel}
@@ -160,7 +159,7 @@ export function chart(
         <path d="M0 -19H1108" stroke="#fff1df" opacity=".45"/>
         <text y="16">${key}. Width shows euros per €100 of final demand.</text>
         <text y="49">${note}</text>
-        <text y="82">Modelled industry averages at basic prices cover all supplier rounds. They do not measure shipments or retail prices.</text>
+        <text y="82">Industry averages at basic prices include indirect suppliers. They do not measure shipments or retail prices.</text>
         <text y="127" fill="${colors.home}">Eurostat FIGARO · 2026 edition · naio_10_fcp_ii4 · SHA-256 ${escapeText(digest.slice(0, 12))}</text>
         <text y="158">Author’s calculations. Eurostat is not responsible for these results or their interpretation.</text>
         <a href="${escapeText(url)}" fill="#fff1df">

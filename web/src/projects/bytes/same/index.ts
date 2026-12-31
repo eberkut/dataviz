@@ -58,8 +58,8 @@ const experiment: Experiment = {
  </div>
  <div class="crossing">
  <div class="curves">${threshold(result, 510)}</div>
- <div><h2>How many requests can you afford?</h2>
- <p id="threshold">${result.threshold}</p>
+ <div><h2 id="threshold">${result.threshold}</h2>
+ <p id="cost"></p>
  <p class="hint" id="batch">${batch(result)}</p><button hidden id="together">Try one request</button></div></div>
  <p class="hint">Each request adds one round trip, the time for a signal to go there and back. Both connections are open and sustain the selected rate. The model omits server work and packet loss. <a href="https://datatracker.ietf.org/doc/html/rfc6349">TCP throughput limits</a> can slow a real transfer.</p>
  </section>`;
@@ -106,13 +106,9 @@ const experiment: Experiment = {
       get<HTMLButtonElement>("[data-remove]").disabled = n === 1;
       get<HTMLButtonElement>("[data-add]").disabled = n === bounds.requests;
       get(".winner").textContent = result.outcome;
-      get("#threshold").textContent =
-        result.threshold +
-        " Each extra request costs " +
-        waitA +
-        " ms on A and " +
-        waitB +
-        " ms on B.";
+      get("#threshold").textContent = result.threshold;
+      get("#cost").textContent =
+        `Each extra request costs ${waitA} ms on A and ${waitB} ms on B.`;
       get("#batch").textContent = batch(result);
       get<HTMLButtonElement>("#together").disabled = n === 1;
       draw();

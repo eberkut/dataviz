@@ -205,7 +205,7 @@ it("prints the selected exception with all departure windows, even when one site
     result: study(b, selected),
   });
   expect(svg).toContain(
-    "Départs possibles le 2 janvier 2006 · sans contrainte",
+    "Départs possibles le 2 janvier 2006 · tous les horaires",
   );
   expect(svg).toContain("9 h ou 11 h ou 13 h");
   expect(svg).toContain("15 h–15 h 06 ou 17 h");

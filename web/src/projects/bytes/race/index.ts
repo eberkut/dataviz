@@ -93,15 +93,15 @@ function initial(data: Data) {
  </fieldset>
  <div class="race-facts">
   <a class="local-result" href="#race-result"><span>${title}</span> <b>See race ↑</b></a>
-  <div><h3>Where do they draw level?</h3><p id="race-cross">${crossing}</p>
+  <div><h3>Break-even file size</h3><p id="race-cross">${crossing}</p>
    <button type="button" id="race-target" hidden></button></div>
-  <div><h3>How fast a link does tape need?</h3><p id="race-speed">${speed}</p>
+  <div><h3>Link speed</h3><p id="race-speed">${speed}</p>
    <button type="button" id="race-below" hidden></button> <button type="button" id="race-above" hidden></button></div>
  </div>
  <details><summary>How the model works</summary>
   <p>Each drive reads one contiguous file on its own identical link. Divide Mbps by eight to get MB/s. The slower of link and drive sets the rate. Add the initial wait to the file size in MB divided by that rate. The bars show the fraction of the file delivered. Sizes are decimal.</p>
   <p>The Seagate Exos M ST30000NM004K peaks at ${disk.rate} MB/s on the outer tracks. Assume negligible access time when ready or a typical ${disk.standby} s spin-up. LTO-10 streams at up to ${tape.rate} MB/s. Allow ${tape.load} s to load and an average ${tape.position} s (LA) or ${pa.position} s (PA) to position the tape. <a href="${escapeText(experimentLink("film"))}">See how ${pa.gb / 1000} TB fits.</a></p>
-  <p>The file fits after the start. Delays stay fixed. Assume sustained rated speeds and a fast receiver. No library robot, queues, cache, protocol overhead, retries or compression. Small differences in the arithmetic cannot predict a real finish.</p>
+  <p>The initial delays stay fixed as the file grows. Assume sustained rated speeds and a fast receiver. No library robot, queues, cache, protocol overhead, retries or compression. Small differences in the arithmetic cannot predict a real finish.</p>
  </details></div>`;
 }
 

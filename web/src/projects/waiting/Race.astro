@@ -25,8 +25,8 @@ const format = (n: number) => n.toLocaleString("en-US");
 
 <section class="race" aria-label="Five attempts">
   <p>
-    A coding agent tries the same task five times in parallel. One solution is
-    ready. Would you use it now or wait for another that might pass the tests?
+    We replay five attempts at the same task as if they started together. The
+    first answer is in. Would you use it or wait?
   </p>
   <div class="race-board">
     <div class="race-heading">
@@ -103,8 +103,8 @@ const format = (n: number) => n.toLocaleString("en-US");
     </div>
   </div>
   <p>
-    If you wait, you can instantly test every solution ready by the deadline and
-    use one that passes.
+    If you wait, assume an instant, perfect test that finds a passing solution
+    whenever one is ready by the deadline.
   </p>
   <div class="race-controls">
     <label for="race-delay">
@@ -122,7 +122,7 @@ const format = (n: number) => n.toLocaleString("en-US");
     <button id="race-first-choice" disabled>
       Use the first solution
     </button>
-    <button class="primary" id="race-wait" disabled>
+    <button id="race-wait" disabled>
       Wait 5 more minutes
     </button>
     <button id="race-reveal" disabled>
@@ -139,8 +139,8 @@ const format = (n: number) => n.toLocaleString("en-US");
     aria-atomic="true"
     aria-describedby="race-interval"
   >
-    <strong id="race-outcome">{view.result}</strong>
-    <span id="race-context">{view.context}</span>
+    <strong id="race-outcome"></strong>
+    <span id="race-context"></span>
   </div>
   <figure id="race-selection" hidden>
     <figcaption>
@@ -343,6 +343,11 @@ const format = (n: number) => n.toLocaleString("en-US");
     document.getElementById("snapshot")!.textContent!,
   );
   const { blindSixtieths } = sensitivity();
+  const choices = [
+    ["first", el("first-choice")],
+    ["wait", el("wait")],
+    ["reveal", el("reveal")],
+  ] as const;
   const select = el("case") as HTMLSelectElement;
   const sliders = document.querySelectorAll<HTMLInputElement>(
     '.race input[type="range"]',
@@ -370,6 +375,8 @@ const format = (n: number) => n.toLocaleString("en-US");
         delay === 1 ? "1 minute" : delay + " minutes",
       );
     }
+    for (const [choice, button] of choices)
+      button.setAttribute("aria-pressed", String(choice === decision));
     el("model").textContent = item.agent + " · " + item.model;
     el("minutes").textContent = delay + " min";
     el("wait").textContent =
@@ -461,13 +468,12 @@ const format = (n: number) => n.toLocaleString("en-US");
       );
     };
   }
-  function choose(decision: NonNullable<RaceState["decision"]>) {
-    change({ ...state, decision });
-    el("answer").scrollIntoView({ block: "nearest" });
+  for (const [decision, button] of choices) {
+    button.onclick = () => {
+      change({ ...state, decision });
+      el("answer").scrollIntoView({ block: "nearest" });
+    };
   }
-  el("first-choice").onclick = () => choose("first");
-  el("wait").onclick = () => choose("wait");
-  el("reveal").onclick = () => choose("reveal");
   el("reset").onclick = () =>
     change(readRace(new URLSearchParams(), race.cases.length));
   window.addEventListener("popstate", () => {
@@ -511,6 +517,11 @@ const format = (n: number) => n.toLocaleString("en-US");
     <text x="880" y="${y}" font-size="22">${row.time} ${row.label}${row.late ? " late" : ""}</text>`;
       })
       .join("");
+    const choice = {
+      first: "Use the first solution",
+      wait: "Wait",
+      reveal: "All five results",
+    };
     const comparison =
       state.decision === "first"
         ? `What if you waited ${state.delay} min after the first solution?`
@@ -542,13 +553,13 @@ const format = (n: number) => n.toLocaleString("en-US");
       "First Isn’t Always Best",
       edition,
       `<g font-size="25" font-family="monospace" fill="#1b2546">
-  <text x="64" y="36">Handpicked race · ${item.task} · ${item.agent} · ${item.model}</text>
-  <text x="64" y="91" font-size="22">First solution ${clock(view.first)} · Deadline ${clock(view.deadline)} · From launch 0–${clock(view.scale)} (min:sec)</text>
+  <text x="64" y="36" font-size="21">Handpicked replay · shared start · ${item.task} · ${item.agent} · ${item.model}</text>
+  <text x="64" y="91" font-size="22">First solution ${clock(view.first)} · Deadline ${clock(view.deadline)} · Replay 0–${clock(view.scale)} (min:sec)</text>
   ${bracket}<text x="${gap ? first + gap + 12 : 145}" y="133" font-size="19" font-weight="bold">${view.interval}</text>
   <path stroke="#1b2546" stroke-dasharray="4 5" d="M${first} 148v248"/>
   ${rows}<path stroke="#a06508" stroke-width="5" d="M${x} 148v248"/>
-  <text x="64" y="438" font-weight="bold" font-size="18">${view.result}</text>
-  <text x="64" y="479" font-size="19">Gold = deadline · ${state.decision ? "Dashed = still running at deadline" : "Grades hidden until you choose"} · Clocks and gaps are rounded separately.</text>
+  <text x="64" y="438" font-weight="bold" font-size="18">${state.decision ? `${choice[state.decision]} · ${view.result}` : "Grades hidden until you choose."}</text>
+  <text x="64" y="479" font-size="19">Gold = deadline · ${state.decision ? "Dashed = still running at deadline" : "Four attempts still running"} · Clocks and gaps are rounded separately.</text>
   <text x="64" y="540" font-weight="bold">${comparison}</text>
   <g font-size="21">
     <text x="64" y="582">Pass rates across ${race.groups.toLocaleString("en-US")} groups of five · extra minutes after the first solution</text>

@@ -38,14 +38,14 @@ export const name = (row: Row) => row.name + " · " + row.country;
 // Publisher-supplied labels only appear in text nodes.
 
 export const exampleLabel = (a: Row, b: Row) =>
-  `Similar empty shares, opposite directions. Compare ${name(a)} and ${name(b)} →`;
+  `Compare ${name(a)} and ${name(b)} →`;
 
 export function sample(s: Selection) {
   const size = s.state.history ? s.panelSize : s.rows.length;
   return (
     size +
     (size === 1 ? " port" : " ports") +
-    (s.state.history ? " every year" : " along the quay")
+    (s.state.history ? " every year" : "")
   );
 }
 
@@ -53,6 +53,30 @@ export function focus(s: Selection) {
   return s.state.history
     ? s.history.find((item) => item.year === s.state.year)!
     : s;
+}
+
+export function area({ country, scope }: Selection["state"]) {
+  return country
+    ? countryName(country)
+    : scope === "eu"
+      ? "EU countries"
+      : "All reporting countries";
+}
+
+export function introduction(s: Selection) {
+  const { summary, alternative } = focus(s);
+  const { state } = s;
+  if (!summary || !alternative) return "";
+  const [traffic, average] =
+    state.weight === "pooled" ? [summary, alternative] : [alternative, summary];
+  const count = state.history ? s.panelSize : s.rows.length;
+  const ports = count === 1 ? "one port" : `${count} ports`;
+  const panel = state.history ? " that qualified every year" : "";
+  const lead = `${escapeText(area(state))} · In ${state.year}, empty containers accounted for <strong>${escapeText(share(traffic.overall))}</strong> of the capacity handled at ${ports}${panel}.`;
+  return count === 1
+    ? lead
+    : lead +
+        ` With equal weight for each port, the share was <strong>${escapeText(share(average.overall))}</strong>.`;
 }
 
 function historyFinding(s: Selection) {
@@ -75,7 +99,7 @@ function historyFinding(s: Selection) {
   if (pooledYear && equalYear) {
     if (pooledYear === equalYear)
       return `Departures first had the higher empty share in ${pooledYear}.`;
-    return `Across the same ${s.panelSize} ports, departures first had the higher empty share in ${pooledYear} by traffic and in ${equalYear} when each port counted equally.`;
+    return `Across the same ${s.panelSize} ports, departures first had the higher empty share in ${pooledYear} when weighted by traffic and in ${equalYear} when each port counted equally.`;
   }
   return `Departures had the higher empty share in ${traffic.length} of ${n} years by traffic and ${equal.length} of ${n} years when each port counted equally.`;
 }
@@ -90,7 +114,7 @@ export function finding(s: Selection) {
     return `At ${name(row)}, the empty share was ${pair.arriving} on arrival and ${pair.departing} on departure.`;
   }
   if (!s.state.split)
-    return "From the lowest empty share to the highest. Separate the directions to see what the overall figure hides.";
+    return "The overall share includes both arrivals and departures.";
   if (reversal(s)) {
     const traffic = s.state.weight === "pooled" ? s.summary! : s.alternative!;
     const [a, b] = s.rows.toSorted((x, y) => y.total - x.total);

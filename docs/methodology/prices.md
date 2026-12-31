@@ -109,7 +109,7 @@ appear last, in alphabetical order.
 
 ## Reproduce the June example
 
-Start the [local preview](../../CONTRIBUTING.md#local-preview) and choose **Explorer À prix mûr**.
+Start the [local preview](../../CONTRIBUTING.md#local-preview) and choose **À prix mûr**.
 The [example dataset](../../tests/fixtures/prices.json) contains June prices from 2021 through
 2026, extracted from RNM on 22 December 2026. Other months are deliberately blank.
 

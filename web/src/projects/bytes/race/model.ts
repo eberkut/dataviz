@@ -230,6 +230,6 @@ export function describe(r: Result) {
           ? `At ${number(r.tapeMbps)} Mbps or above they tie. Disk wins below that.`
           : delay === 0
             ? `They tie up to ${number(tieMbps!)} Mbps. Above that, tape wins.`
-            : `At ${size(mb)}, they draw level at ${number(tieMbps!, 5)} Mbps. The first whole Mbps where tape wins is ${number(minMbps!)}.`;
+            : `For this ${size(mb)} file, tape starts to win at about ${number(tieMbps! / 1000)} Gbps.`;
   return { title, reason, crossing, target, minMbps, speed };
 }
