@@ -356,8 +356,8 @@ explains why arrow keys alone can leave a touchscreen user without an alternativ
 Read the collection card, opening paragraph, first chart and first action in order. If the
 chart gives the answer at a glance, spend the sentence above it on something the chart cannot
 show. A question works when readers can try an answer of their own. Sometimes the observation
-itself is enough. “At step 41, 130 patches pass. At step 42, the total is still 130. One patch
-starts passing and another stops.”
+itself is enough. “With a 41-step limit, 130 of 500 runs pass the tests. Allow one more step
+and the total stays at 130. One run starts passing and another stops.”
 
 Read the neighbouring cards together. Listen for repeated invitations and openings that would
 fit any subject. Give each story its own voice through the details it picks out and the words

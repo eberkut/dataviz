@@ -65,7 +65,13 @@ test("the collection opens a breakdown with selectable countries and contributio
   await expect(page.locator("article.label")).toContainText(/€47.*€58/s);
   await page.getByRole("link", { name: /^The Second Label / }).click();
   await expect(page.locator("#view-tools")).toBeVisible();
+  const weighting = page.locator("#weighting");
+  await page.locator("#answer").scrollIntoViewIfNeeded();
+  await expect(weighting.locator("summary")).toBeInViewport();
+  await weighting.locator("summary").press("Enter");
+  await expect(weighting.getByText("€58.28")).toBeVisible();
   await page.locator('#chart [data-producer="AT"]').click();
+  await expect(weighting).toBeHidden();
   await expect(page.locator("#producer")).toHaveValue("AT");
   await expect(ticket(page)).toHaveText([
     "€23.17",

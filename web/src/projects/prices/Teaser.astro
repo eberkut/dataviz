@@ -28,16 +28,11 @@ const contrast =
     <p>
       {contrast ? (
         <>
-          En juillet, les oignons jaunes français en filet ont coûté moins cher
-          que les importés{" "}
-          <b>
-            {onions.length} semaines sur {onions.length}
-          </b>
-          . En décembre, c’était l’inverse pour les clémentines bio,{" "}
-          <b>
-            {clementines.length} semaines sur {clementines.length}
-          </b>
-          .
+          En juillet, les oignons jaunes français en filet étaient moins chers
+          que les importés chacune des <b>{onions.length} semaines</b> où les
+          deux prix étaient connus. En décembre, c’était l’inverse pour les
+          clémentines bio sur les{" "}
+          <b>{clementines.length} semaines comparables</b>.
         </>
       ) : (
         <>

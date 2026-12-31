@@ -12,11 +12,10 @@ const { project } = Astro.props;
 <article class="feature label" lang={project.lang}>
   <ProjectCard {project}>
     <p>
-      In 2024, motor vehicle manufacturers and their suppliers at home added €
-      {Math.round(opening.mean.domestic)} per €100 of final demand on average
-      across EU countries. The average rises to €
-      {Math.round(byOutput(opening.rows).domestic)} when each country counts in
-      proportion to its motor vehicle output.
+      For every €100 of final demand for motor vehicles, the domestic
+      contribution averaged €{Math.round(opening.mean.domestic)} across EU
+      countries in 2024. Weighting countries by output raised it to €
+      {Math.round(byOutput(opening.rows).domestic)}.
     </p>
     <small>Eurostat FIGARO · 27 EU countries · 2022–2024 estimates</small>
   </ProjectCard>

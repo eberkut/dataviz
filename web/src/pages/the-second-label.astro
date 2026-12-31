@@ -119,6 +119,10 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
             Compare Austria and Spain →
           </button>
         </div>
+        <details id="weighting">
+          <summary>Weighting countries by output</summary>
+          <div id="weights" set:html={weighting(opening)} />
+        </details>
         <div class="readout">
           <p id="answer" tabindex="-1">
             {answer(opening)}
@@ -245,10 +249,6 @@ const [austria, spain] = ["AT", "ES"].map((code) =>
           ))}
           <p id="detail">{detail(opening)}</p>
         </div>
-        <details id="weighting">
-          <summary>Equal weights or industry output</summary>
-          <div id="weights" set:html={weighting(opening)} />
-        </details>
         <button class="enhance" id="switch" hidden>
           Foreign contributors&nbsp;→
         </button>
